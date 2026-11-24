@@ -1,0 +1,357 @@
+{
+  "weighed": {
+    "reader": "weighed",
+    "date": "2026-11-22",
+    "machine": "Darwin arm64, Python 3.11.15",
+    "corpus": {
+      "kit": "arm-1",
+      "part_drawings": 26
+    },
+    "engines": [
+      "pdfium 156.0.8076.0",
+      "pypdfium2 5.14.0",
+      "tesseract 5.5.2",
+      "eslav_PP-OCRv5_mobile_rec onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "pillow 13.0.0"
+    ],
+    "seconds": 28.0,
+    "sheets": 53,
+    "results": {
+      "raster:dimension_tolerance": {
+        "expected": 57,
+        "found": 4,
+        "valued": 3,
+        "value_right": 3,
+        "region_right": 4,
+        "extra": 5,
+        "precision": 0.444,
+        "recall": 0.07,
+        "f1": 0.121,
+        "value_share": 1.0,
+        "region_share": 1.0
+      },
+      "raster:geometric": {
+        "expected": 17,
+        "precision": null,
+        "recall": 0.0,
+        "f1": 0.0,
+        "value_share": null,
+        "region_share": null
+      },
+      "raster:roughness": {
+        "expected": 46,
+        "found": 29,
+        "valued": 29,
+        "value_right": 28,
+        "region_right": 23,
+        "extra": 3,
+        "precision": 0.906,
+        "recall": 0.63,
+        "f1": 0.743,
+        "value_share": 0.966,
+        "region_share": 0.793
+      },
+      "raster:всего": {
+        "expected": 120,
+        "found": 33,
+        "valued": 32,
+        "value_right": 31,
+        "region_right": 27,
+        "extra": 8,
+        "precision": 0.805,
+        "recall": 0.275,
+        "f1": 0.41,
+        "value_share": 0.969,
+        "region_share": 0.818
+      },
+      "класс —:всего": {
+        "expected": 120,
+        "found": 33,
+        "valued": 32,
+        "value_right": 31,
+        "region_right": 27,
+        "extra": 8,
+        "precision": 0.805,
+        "recall": 0.275,
+        "f1": 0.41,
+        "value_share": 0.969,
+        "region_share": 0.818
+      }
+    },
+    "misses": {
+      "Допуск размера: строка прочитана, параметр не разобран": 32,
+      "Допуск размера: строка не найдена": 21,
+      "Допуск формы/расположения: строка прочитана, параметр не разобран": 17,
+      "Шероховатость: строка прочитана, параметр не разобран": 13,
+      "Шероховатость: строка не найдена": 4
+    },
+    "failed_fragments": {},
+    "conflicts_total": 0
+  },
+  "ppocr+vlm": {
+    "reader": "ppocr+vlm",
+    "date": "2026-11-23",
+    "machine": "Darwin arm64, Python 3.11.15",
+    "corpus": {
+      "kit": "arm-1",
+      "part_drawings": 26
+    },
+    "engines": [
+      "pdfium 156.0.8076.0",
+      "pypdfium2 5.14.0",
+      "tesseract 5.5.2",
+      "eslav_PP-OCRv5_mobile_rec onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "pillow 13.0.0"
+    ],
+    "seconds": 25.2,
+    "sheets": 53,
+    "results": {
+      "raster:dimension_tolerance": {
+        "expected": 57,
+        "found": 40,
+        "region_right": 18,
+        "extra": 12,
+        "valued": 29,
+        "value_right": 29,
+        "precision": 0.769,
+        "recall": 0.702,
+        "f1": 0.734,
+        "value_share": 1.0,
+        "region_share": 0.45
+      },
+      "raster:geometric": {
+        "expected": 17,
+        "found": 5,
+        "valued": 5,
+        "value_right": 2,
+        "region_right": 2,
+        "precision": 1.0,
+        "recall": 0.294,
+        "f1": 0.454,
+        "value_share": 0.4,
+        "region_share": 0.4
+      },
+      "raster:roughness": {
+        "expected": 46,
+        "found": 37,
+        "valued": 37,
+        "value_right": 37,
+        "region_right": 31,
+        "extra": 2,
+        "precision": 0.949,
+        "recall": 0.804,
+        "f1": 0.871,
+        "value_share": 1.0,
+        "region_share": 0.838
+      },
+      "raster:всего": {
+        "expected": 120,
+        "found": 82,
+        "region_right": 51,
+        "valued": 71,
+        "value_right": 68,
+        "extra": 14,
+        "precision": 0.854,
+        "recall": 0.683,
+        "f1": 0.759,
+        "value_share": 0.958,
+        "region_share": 0.622
+      },
+      "класс —:всего": {
+        "expected": 120,
+        "found": 82,
+        "region_right": 51,
+        "valued": 71,
+        "value_right": 68,
+        "extra": 14,
+        "precision": 0.854,
+        "recall": 0.683,
+        "f1": 0.759,
+        "value_share": 0.958,
+        "region_share": 0.622
+      }
+    },
+    "misses": {
+      "Допуск размера: строка прочитана, параметр не разобран": 13,
+      "Допуск формы/расположения: строка прочитана, параметр не разобран": 12,
+      "Шероховатость: строка прочитана, параметр не разобран": 9,
+      "Допуск размера: строка не найдена": 4
+    },
+    "failed_fragments": {
+      "сервер http://127.0.0.1:9/v1 не отвечает: <urlopen error [Errno 61] Connection refused>": 2
+    },
+    "unlocated": 29,
+    "located_only": {
+      "results": {
+        "raster:dimension_tolerance": {
+          "expected": 57,
+          "found": 22,
+          "valued": 17,
+          "value_right": 17,
+          "region_right": 16,
+          "extra": 9,
+          "precision": 0.71,
+          "recall": 0.386,
+          "f1": 0.5,
+          "value_share": 1.0,
+          "region_share": 0.727
+        },
+        "raster:geometric": {
+          "expected": 17,
+          "found": 5,
+          "valued": 5,
+          "value_right": 2,
+          "region_right": 2,
+          "precision": 1.0,
+          "recall": 0.294,
+          "f1": 0.454,
+          "value_share": 0.4,
+          "region_share": 0.4
+        },
+        "raster:roughness": {
+          "expected": 46,
+          "found": 34,
+          "valued": 34,
+          "value_right": 34,
+          "region_right": 28,
+          "extra": 2,
+          "precision": 0.944,
+          "recall": 0.739,
+          "f1": 0.829,
+          "value_share": 1.0,
+          "region_share": 0.824
+        },
+        "raster:всего": {
+          "expected": 120,
+          "found": 61,
+          "valued": 56,
+          "value_right": 53,
+          "region_right": 46,
+          "extra": 11,
+          "precision": 0.847,
+          "recall": 0.508,
+          "f1": 0.635,
+          "value_share": 0.946,
+          "region_share": 0.754
+        },
+        "класс —:всего": {
+          "expected": 120,
+          "found": 61,
+          "valued": 56,
+          "value_right": 53,
+          "region_right": 46,
+          "extra": 11,
+          "precision": 0.847,
+          "recall": 0.508,
+          "f1": 0.635,
+          "value_share": 0.946,
+          "region_share": 0.754
+        }
+      },
+      "misses": {
+        "Допуск размера: строка прочитана, параметр не разобран": 23,
+        "Допуск размера: строка не найдена": 12,
+        "Допуск формы/расположения: строка прочитана, параметр не разобран": 12,
+        "Шероховатость: строка прочитана, параметр не разобран": 10,
+        "Шероховатость: строка не найдена": 2
+      }
+    },
+    "conflicts_total": 11
+  },
+  "weighed+vlm": {
+    "reader": "weighed+vlm",
+    "date": "2026-11-23",
+    "machine": "Darwin arm64, Python 3.11.15",
+    "corpus": {
+      "kit": "arm-1",
+      "part_drawings": 26
+    },
+    "engines": [
+      "pdfium 156.0.8076.0",
+      "pypdfium2 5.14.0",
+      "tesseract 5.5.2",
+      "eslav_PP-OCRv5_mobile_rec onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "qwen3.6-35b-a3b-mlx title_block_cell.v1 sha256:6052401c9576",
+      "qwen3.6-35b-a3b-mlx spec_row_cell.v1 sha256:255b3bc469e3",
+      "qwen3.6-35b-a3b-mlx tech_requirements.v1 sha256:95a734131986",
+      "qwen3.6-35b-a3b-mlx drawing_field.v1 sha256:44453a652297",
+      "pillow 13.0.0"
+    ],
+    "seconds": 55.5,
+    "sheets": 53,
+    "results": {
+      "raster:dimension_tolerance": {
+        "expected": 57,
+        "found": 40,
+        "region_right": 18,
+        "extra": 8,
+        "valued": 29,
+        "value_right": 29,
+        "precision": 0.833,
+        "recall": 0.702,
+        "f1": 0.762,
+        "value_share": 1.0,
+        "region_share": 0.45
+      },
+      "raster:geometric": {
+        "expected": 17,
+        "found": 5,
+        "valued": 5,
+        "value_right": 2,
+        "region_right": 2,
+        "precision": 1.0,
+        "recall": 0.294,
+        "f1": 0.454,
+        "value_share": 0.4,
+        "region_share": 0.4
+      },
+      "raster:roughness": {
+        "expected": 46,
+        "found": 37,
+        "valued": 37,
+        "value_right": 37,
+        "region_right": 30,
+        "extra": 2,
+        "precision": 0.949,
+        "recall": 0.804,
+        "f1": 0.871,
+        "value_share": 1.0,
+        "region_share": 0.811
+      },
+      "raster:всего": {
+        "expected": 120,
+        "found": 82,
+        "region_right": 50,
+        "valued": 71,
+        "value_right": 68,
+        "extra": 10,
+        "precision": 0.891,
+        "recall": 0.683,
+        "f1": 0.773,
+        "value_share": 0.958,
+        "region_share": 0.61
+      },
+      "класс —:всего": {
+        "expected": 120,
+        "found": 82,
+        "region_right": 50,
+        "valued": 71,
+        "value_right": 68,
+        "extra": 10,
+        "precision": 0.891,
+        "recall": 0.683,
+        "f1": 0.773,
+        "value_share": 0.958,
+        "region_share": 0.61
+      }
+    },
+    "misses": {
+      "Допуск размера: строка прочитана, параметр не разобран": 13,
+      "Допуск формы/расположения: строка прочитана, параметр не разобран": 12,
+      "Шероховатость: строка прочитана, параметр не разобран": 9,
+      "Допуск размера: строка не найдена": 4
+    },
+    "failed_fragments": {},
+    "conflicts_total": 0
+  }
+}

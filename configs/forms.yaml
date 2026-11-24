@@ -1,0 +1,229 @@
+# GOST form templates: where fields sit on a sheet and how far a real sheet may deviate from the template.
+# Lengths are millimetres unless a comment says otherwise; shares are fractions of the sheet width or height.
+
+sheet:
+  # Paper formats of GOST 2.301: short and long side. An image without its resolution that fits two formats equally
+  # is taken for the first one, so the main formats come first.
+  formats:
+    A4: [210, 297]
+    A3: [297, 420]
+    A2: [420, 594]
+    A1: [594, 841]
+    A0: [841, 1189]
+    A4x3: [297, 630]
+    A4x4: [297, 841]
+    A5: [148, 210]
+    A4x5: [297, 1051]
+    A4x6: [297, 1261]
+    A4x7: [297, 1471]
+    A4x8: [297, 1682]
+    A4x9: [297, 1892]
+    A3x3: [420, 891]
+    A3x4: [420, 1189]
+    A3x5: [420, 1486]
+    A3x6: [420, 1783]
+    A3x7: [420, 2080]
+    A2x3: [594, 1261]
+    A2x4: [594, 1682]
+    A2x5: [594, 2102]
+    A1x3: [841, 1783]
+    A1x4: [841, 2378]
+    A0x2: [1189, 1682]
+    A0x3: [1189, 2523]
+  format_tolerance: 0.03         # a sheet is of a format when each side differs from it by at most this share
+  frame_margin: 5                # the frame from the right and bottom edges of the sheet
+  binding_margin: 21             # text closer to the left edge lies in the 20 mm binding field
+  general_roughness_zone: [30, 90]  # the general roughness sign: within 30 mm of the top, 90 mm of the right edge
+
+title_block:                     # GOST 2.104
+  width: 185
+  forms:
+    1:                           # drawings
+      height: 55
+      labels:                    # column label centres from the top left corner of the block
+        лит: [142.5, 17.5]
+        масса: [158.5, 17.5]
+        масштаб: [176.0, 17.5]
+      min_labels: 2              # labels found on one row that place the block
+      sufficient_label: масштаб  # this label alone is enough
+      cells:                     # x0, y0, x1, y1 from the top left corner of the block
+        designation: [65, 0, 185, 15]
+        name: [65, 15, 135, 40]
+        material: [65, 40, 135, 55]
+        litera: [135, 20, 150, 35]
+        mass: [150, 20, 167, 35]
+        scale: [167, 20, 185, 35]
+        sheet: [135, 35, 155, 40]
+        sheets: [155, 35, 185, 40]
+        changes: [0, 0, 7, 20]   # the «Изм.» column over the header of the change record table
+      lines:                     # main ruled lines, x0, y0, x1, y1: they place the block on a page image
+        - [0, 0, 185, 0]
+        - [0, 55, 185, 55]
+        - [0, 0, 0, 55]
+        - [185, 0, 185, 55]
+        - [65, 0, 65, 55]
+        - [65, 15, 185, 15]
+        - [135, 15, 135, 55]
+        - [65, 40, 135, 40]
+        - [135, 35, 185, 35]
+        - [135, 40, 185, 40]
+      blank: [[65, 30, 185, 30]] # no line where form 2 has one: its line under the designation
+    2:                           # the first sheet of a specification
+      height: 40
+      labels:
+        лит: [142.5, 17.5]
+        лист: [157.5, 17.5]
+        листов: [175.0, 17.5]
+      min_labels: 2
+      cells:
+        designation: [65, 0, 185, 15]
+        name: [65, 15, 135, 40]
+        litera: [135, 20, 150, 25]
+        sheet: [150, 20, 165, 25]
+        sheets: [165, 20, 185, 25]
+        changes: [0, 0, 7, 20]
+      lines:
+        - [0, 0, 185, 0]
+        - [0, 40, 185, 40]
+        - [0, 0, 0, 40]
+        - [185, 0, 185, 40]
+        - [65, 0, 65, 40]
+        - [65, 15, 185, 15]
+        - [135, 15, 135, 40]
+        - [135, 25, 185, 25]
+      blank: [[65, 25, 135, 25]] # no line where form 1 has one: its line over the material
+  continuation:                  # form 2a of the later sheets: it ends the specification table there
+    height: 15
+    lines:
+      - [0, 0, 185, 0]
+      - [0, 15, 185, 15]
+      - [0, 0, 0, 15]
+      - [185, 0, 185, 15]
+      - [175, 0, 175, 15]
+      # the change record table and the «Лист» cell: with the outer lines alone the block fits table rows above it
+      # and fits one column in, at a scale 4 % off
+      - [7, 0, 7, 15]
+      - [17, 0, 17, 15]
+      - [40, 0, 40, 15]
+      - [55, 0, 55, 15]
+      - [65, 0, 65, 15]
+      - [0, 5, 65, 5]
+      - [0, 10, 65, 10]
+      - [175, 7, 185, 7]
+    blank: [[135, 0, 135, 15]]   # forms 1 and 2 have a line there
+    cells:
+      designation: [65, 0, 175, 15]
+      sheet: [175, 7, 185, 15]   # under its label
+    sheet_label: лист            # the label of the sheet cell, lower case and letters only
+  people:                        # names, signatures and dates; the core reads none of them (eval/mask_people.py)
+    columns: [17, 65]            # «№ докум.», «Подп.», «Дата» of the change record table and the name, signature
+                                 # and date of each signer, from the left edge of the block, in forms 1, 2 and 2a
+    margin_rows: [[25, 60], [110, 145]]  # columns 20 and 23 «Подп. и дата» in the binding field, mm above the
+                                 # bottom line of the frame: columns 19–23 are 25, 35, 25, 25 and 35 mm from below
+    labels: [изм, лист, листов, докум, подп, дата, разраб, пров, контр, утв, нач, отд, исп, согл, лит, масса,
+             масштаб]            # words of the form in those columns, lower case: the other capitalised words there
+                                 # are taken for surnames when masked sheets are checked
+    min_surname: 4               # letters: shorter capitalised words there are abbreviations or misread strokes
+  label_zone: [0.4, 0.5]         # labels lie right of this share of the width and below this share of the height
+  label_row_tolerance: 2.5       # labels of one row differ in height by less than this
+  scale_range: [0.6, 1.6]        # a scale measured between labels is used within this range of the nominal one
+  cell_padding: 0.8              # added around each cell
+  line_row_height: 4             # page units (pt or px): lines of a cell are read in rows of this height
+  edge_tolerance: 1              # text up to this far before the block's top left corner still belongs to the block
+  designation_overflow: [40, -6, 185, 18]  # a wider area: the designation sometimes sticks out of its cell
+  changes:                       # the «Изм.» column of the change record table
+    label: изм
+    label_area: [0, 0, 65, 30]   # where the label is looked for
+    header_y: 22.5               # the header row when the label is not found
+    column: [-1, 7.5]            # the column from the left edge of the block when the label is not found
+    label_column: [-1.5, 7]      # the column from the left edge of the label
+    top_tolerance: 1             # entries may start this far above the block
+    header_gap: 2                # entries end this far above the header row
+    row_tolerance: 2             # words of one entry differ in height by less than this
+    row_right: 66                # an entry starts left of this, from the left edge of the block
+  margin:                        # vertical columns in the left margin: archive number and first use
+    archive_label: подл          # «Инв. № подл.»
+    first_use_label: примен      # «Перв. примен.»
+    value_reach: 9               # a value starts within this distance right of its label
+    label_slack: 1               # page units: and no further left of the label's right edge than this
+    min_overlap: 0.4             # the label and the value share this part of the shorter one along the column
+    columns: [5, 7]              # on a page image: the label and the value columns left of the frame, mm
+    bottom: 145                  # columns 19–23 go up from the bottom line of the frame: 25, 35, 25, 25 and 35 mm
+    archive_rows: [0, 25]        # column 19, mm above the bottom line
+    first_use_rows: [0, 60]      # column 24, mm under the top line; columns 24–25 only on the first sheet of a drawing
+    reach: 1                     # mm: a line of the field lies this near where GOST 2.104 puts it
+
+specification:                   # GOST 2.106, form 1
+  columns:                       # left and right edges from the left edge of the table
+    format: [0, 6]
+    zone: [6, 12]
+    position: [12, 20]
+    designation: [20, 90]
+    name: [90, 153]
+    quantity: [153, 163]
+    note: [163, 185]
+  header_words:                  # beginnings of the column headers that place the table
+    designation: обозначен
+    name: наимен                 # form 5 of GOST 2.113 breaks it: «Наимено-вание»
+  header_pages: 2                # the header is looked for on this many first pages with text
+  header_zone: 0.3               # the header lies above this share of the sheet height
+  header_row_tolerance: 4        # the two headers differ in height by less than this
+  scale_range: [0.6, 1.6]        # a scale measured between the headers is used within this range of the nominal one
+  header_gap: 2                  # rows start this far below the headers
+  title_block_gap: 0.5           # rows end this far above a form 2 title block
+  bottom_margin: 21              # without one rows end this far above the bottom edge: form 2a, 15 mm high
+  continuation_top: 0.06         # on a sheet without headers rows start below this share of the height
+  continuation_bottom: 22        # and end this far above the bottom edge
+  word_range: [-2, 187]          # words between these distances from the left edge of the table belong to it
+  row_tolerance: 2.2             # words of one row differ in height by less than this
+  designation_zone: 0.8          # without a title block the designation is looked for below this share of the height
+  header_height: 15              # on a page image: the header row under the top line of the frame
+  row_height: 8                  # and the rows under it, down to the title block
+  frame_reach: 3                 # the outer column lines are looked for this far from the edges of the title block: a
+                                 # table drawn 1.2 % larger than its block has them at −0.5 and 186.8 mm, and its
+                                 # columns and rows in the same proportion
+  groups:                        # group specifications of GOST 2.113 by variant B (ADR-0025): instead of «Кол.» a column
+                                 # of quantities for each variant under «Кол. на исполн.», the number of the variant at
+                                 # its top, «–» for the base one. A table with the column lines of one is read by them
+    form_1:                      # forms 1 and 1a: A4 landscape, at most ten variants a sheet
+      width: 287
+      columns:
+        format: [0, 6]
+        zone: [6, 12]
+        position: [12, 20]
+        designation: [20, 90]
+        name: [90, 153]
+        note: [253, 287]
+      variants:
+        left: 153
+        width: 10
+        count: 10
+    form_5:                      # at most three variants, A4 portrait
+      width: 185
+      columns:
+        format: [0, 6]
+        zone: [6, 12]
+        position: [12, 20]
+        designation: [20, 90]
+        name: [90, 133]
+        note: [163, 185]
+      variants:
+        left: 133
+        width: 10
+        count: 3
+  subhead_height: 7              # the numbers of the variants stand this high above the header line
+  section_similarity: 0.65       # a row that is only a name this similar to a section name is its header: OCR misreads
+
+tech_requirements:               # the text block right above the title block; distances from its top left corner
+  heading: технические требования
+  left: -10
+  right: 186
+  left_reach: 60                 # lines may start this far left of `left`
+  bottom_tolerance: 1            # lines end above the top edge of the block plus this
+  first_gap: 25                  # the first line lies at most this far above the block
+  line_gap: 2.5                  # the next lines: at most this many line heights apart
+  min_line_gap: 4                # but this far apart is always allowed
+  row_indent: 20                 # taken without the check of item numbers (ADR-0023), the block ends at a row that starts
+                                 # this far right of the rows below it: its rows start at one left edge, text of the field
+                                 # next to it does not
+  row_overlap: 0.5               # OCR splits a row into pieces: pieces of one row share this part of their height

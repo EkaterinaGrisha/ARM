@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push supersedes an older run of the same PR. Pushes to main get one group per commit:
+  # a shared group would still drop pending runs, so some commits would never be checked.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # One macOS job is enough to catch OS-specific behaviour; macOS runners queue longer.
+        include:
+          - { os: ubuntu-latest, python: "3.11" }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.11" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --all-packages --all-extras
+      # The PP-OCRv5 recognizer (ADR-0024): its tests run on the real model; the other tests read cells with Tesseract
+      - uses: actions/cache@v4
+        with:
+          path: models/ppocr
+          key: ppocr-${{ hashFiles('configs/models.yaml', 'scripts/fetch_ppocr.*') }}
+      - run: test -n "$(ls models/ppocr/*.onnx 2>/dev/null)" || sh scripts/fetch_ppocr.sh
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run lint-imports
+      - run: uv run pytest -ra
+      - name: backend/requirements.txt matches uv.lock
+        run: sh scripts/export_requirements.sh && git diff --exit-code backend/requirements.txt
+      - name: No AGPL in what ships (ADR-0007)
+        run: sh scripts/check_licenses.sh
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t arm-kd .
+      - name: The image serves the API and the web UI
+        run: |
+          docker run -d --name arm-kd -p 127.0.0.1:8000:8000 arm-kd
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:8000/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/api/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q '<div id="root">'
+      - name: The image processes the demo kit with OCR under the job memory limit
+        run: |
+          docker run --rm -v "$PWD/samples:/samples:ro" arm-kd \
+            python -m arm_web.sandbox --memory-mb 8192 -- kdcheck run /samples/demo_kit -o /tmp/report
+      - if: failure()
+        run: docker logs arm-kd

@@ -1,0 +1,265 @@
+"""Regions of a page image found by their ruled lines (:mod:`kdcheck.layout.raster`), and their cells read one by one.
+
+The title block of a raster or a scan is placed by the lines of its form, so its cells are known even when the
+recognizer misses the column labels; the table of a specification is placed by the frame and the block under it, its
+columns and rows by GOST 2.106, or by a group form of GOST 2.113 with a column of quantities for each variant
+(ADR-0025). Each cell of the block and each cell of a row is cut from the straightened image inside
+its ruled lines, the lines that still cross it are wiped, and an empty one is not read. The rest is brought to the text
+height the recognizer reads best and recognized in the languages of the cells. Text goes to the page in page units,
+where the title block and the specification parsers take it from (:mod:`kdcheck.extract`). The cells are read by the
+PP-OCRv5 recognizer when it is installed (:mod:`kdcheck.ocr.ppocr`, ADR-0024), else by Tesseract.
+"""
+
+from __future__ import annotations
+
+import functools
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
+
+from PIL import Image, ImageDraw, ImageOps
+
+from kdcheck.config import RegionRules, Settings
+from kdcheck.ingest.text import Line, Word
+from kdcheck.layout import raster
+from kdcheck.ocr import tesseract
+from kdcheck.ocr.lines import letters_for_digits
+
+if TYPE_CHECKING:
+    from kdcheck.ocr.ppocr import Recognizer
+
+log = logging.getLogger(__name__)
+Place = Callable[[float, float], tuple[float, float]]  # a pixel of the straightened image → a page point
+Row = dict[str, list[Word]]  # the words of a specification row by column; «q0», «q1»… the quantities of the variants
+
+
+@dataclass(frozen=True)
+class FoundBlock:
+    """A title block found on a page image: its form (None for form 2a of a later sheet) and where it sits."""
+
+    form: int | None
+    placement: raster.Placement
+
+
+@dataclass
+class FoundTable:
+    """The table of a specification found on a page image: its rows read, and in a group one of GOST 2.113 by variant
+    B the words at the top of each column of quantities, the number of its variant (ADR-0025)."""
+
+    rows: list[Row] = field(default_factory=list)
+    variants: list[list[Word]] = field(default_factory=list)
+
+
+@dataclass
+class Regions:
+    block: FoundBlock
+    cells: dict[str, list[Line]] = field(default_factory=dict)  # title block cells read one by one, by field
+    blank: set[str] = field(default_factory=set)  # title block cells with less ink than a digit
+    table: FoundTable | None = None
+
+
+def find(
+    image: Image.Image, scale: float, origin: tuple[float, float], ppmm: float, settings: Settings
+) -> Regions | None:
+    """The regions of a page image placed on a page, with the cells of the title block and the rows of the table
+    read: page = ``origin`` + pixels × ``scale``; ``ppmm`` is pixels per mm of the image."""
+    gray = image.convert("L")
+    forms = settings.forms
+    corner = raster.find_corner(gray, ppmm, forms, settings.ingest.regions)
+    if corner is None:
+        return None
+    block, turn = corner.block, corner.turn
+
+    def place(x: float, y: float) -> tuple[float, float]:
+        """A pixel of the straightened image on the page."""
+        ox, oy = turn.original(x, y)
+        return origin[0] + ox * scale, origin[1] + oy * scale
+
+    x0, y0 = place(block.x0, block.y0)
+    found = Regions(FoundBlock(block.form, raster.Placement(x0, y0, block.s * scale, turn.angle)))
+    template = forms.title_block
+    shape = template.continuation if block.form is None else template.forms[block.form]
+    for name, (u0, v0, u1, v1) in shape.cells.model_dump(exclude_none=True).items():
+        box = (block.x0 + u0 * block.s, block.y0 + v0 * block.s, block.x0 + u1 * block.s, block.y0 + v1 * block.s)
+        found.cells[name] = read_cell(gray, corner, box, settings, place, name)
+        if not found.cells[name] and _cut(gray, corner, box, settings) is None:
+            found.blank.add(name)
+    for name, box in raster.find_margin(gray, corner, template.margin, settings.ingest.regions).items():
+        found.cells[name] = read_cell(gray, corner, box, settings, place, name, upward=True)
+    table = raster.find_table(gray, corner, forms, settings.ingest.regions)
+    if table is not None:
+        found.table = FoundTable()
+        if table.subheads is not None:
+            top, bottom = table.subheads
+            found.table.variants = [
+                [w for line in read_cell(gray, corner, box, settings, place, "variant") for w in line.words]
+                for box in _boxes(table, table.variants, top, bottom)
+            ]
+        found.table.rows = [
+            row for row in (_read_row(gray, corner, table, r, settings, place) for r in table.rows) if row
+        ]
+    return found
+
+
+def _boxes(table: raster.Table, spans: list[tuple[float, float]], top: float, bottom: float) -> list[raster.Box]:
+    return [(table.left + left * table.s, top, table.left + right * table.s, bottom) for left, right in spans]
+
+
+def _read_row(
+    gray: Image.Image,
+    corner: raster.Corner,
+    table: raster.Table,
+    row: tuple[float, float],
+    settings: Settings,
+    place: Place,
+) -> Row:
+    """The words of a specification row, column by column; none for an empty row. The quantity of each variant of a
+    group specification is the column «q0», «q1»… in the order of the variants."""
+    top, bottom = row
+    names = [*table.columns, *(f"q{k}" for k in range(len(table.variants)))]
+    spans = [*table.columns.values(), *table.variants]
+    words: Row = {}
+    for name, box in zip(names, _boxes(table, spans, top, bottom), strict=True):
+        field = "quantity" if name.startswith("q") and name[1:].isdigit() else name
+        if found := [w for line in read_cell(gray, corner, box, settings, place, field) for w in line.words]:
+            words[name] = found
+    return words
+
+
+def _cut(
+    gray: Image.Image, corner: raster.Corner, box: raster.Box, settings: Settings, *, upward: bool = False
+) -> tuple[Image.Image, Image.Image] | None:
+    """The cell at ``box`` cut inside its ruled lines, with the lines across it wiped, and its ink; none when it
+    holds less ink than a digit. An ``upward`` cell is turned a quarter clockwise."""
+    cells, s, level = settings.models.ocr.cells, corner.block.s, corner.level
+    m = cells.margin * s
+    image = wipe_lines(
+        corner.turn.crop(gray, (box[0] + m, box[1] + m, box[2] - m, box[3] - m)), level, s, settings.ingest.regions
+    )
+    if upward:
+        image = image.transpose(Image.Transpose.ROTATE_270)
+    ink = raster.ink_mask(image, level)
+    edge = settings.ingest.regions.line_band * s  # the edge of a ruled line may still lie along the cell: not text
+    middle = raster.crop(ink, (edge, edge, ink.width - edge, ink.height - edge), fill=0)
+    if raster.ink_share(middle) * middle.width * middle.height / s**2 < cells.min_ink:
+        return None
+    return image, ink
+
+
+def read_cell(
+    gray: Image.Image,
+    corner: raster.Corner,
+    box: raster.Box,
+    settings: Settings,
+    place: Place,
+    field: str,
+    *,
+    upward: bool = False,
+) -> list[Line]:
+    """The lines of the cell ``field`` at ``box`` of the straightened image; none when it holds less ink than a digit.
+
+    The cell is cut inside its ruled lines, the lines across it are wiped, and its tallest line of text is brought to
+    the height the recognizer reads best, in black on white. The text of an ``upward`` cell, a column of the binding
+    field, runs up the sheet: the cell is turned a quarter clockwise to be read.
+    """
+    cut = _cut(gray, corner, box, settings, upward=upward)
+    if cut is None:
+        return []
+    image, ink = cut
+    cells, s = settings.models.ocr.cells, corner.block.s
+    m = cells.margin * s
+    x0, y0 = box[0] + m, box[1] + m
+    height = image.width if upward else image.height
+    low, high = cells.text_range
+    heights = [h for h in _bands(raster.profile(ink, vertical=False)) if low * s <= h <= high * s]
+    f = cells.text_height / max(heights) if heights else cells.pixels_per_mm / s
+    image = image.resize((max(1, round(image.width * f)), max(1, round(image.height * f))), Image.Resampling.LANCZOS)
+    mask = raster.ink_mask(image, raster.otsu(image.histogram()))
+    pad = round(cells.pixels_per_mm)  # a millimetre of paper around the text
+
+    def to_page(x: float, y: float) -> tuple[float, float]:
+        u, v = (x - pad) / f, (y - pad) / f
+        if upward:  # back from the quarter turn clockwise
+            u, v = v, height - u
+        return place(u + x0, v + y0)
+
+    if (reader := ppocr_reader(settings)) is not None:  # reads the grey image, cut to the lines of the mask (ADR-0024)
+        from kdcheck.ocr import ppocr
+
+        found = ppocr.read(
+            reader,
+            ImageOps.expand(image, border=pad, fill=raster.WHITE),
+            ImageOps.expand(mask, border=pad, fill=0),
+            to_page,
+            settings.models.ocr.ppocr,
+            low=low * s * f,
+            min_ink=cells.min_ink * (s * f) ** 2,
+            min_confidence=cells.min_word_confidence,
+            characters=cells.characters.get(field),
+            lookalikes=settings.dictionaries.latin_lookalikes,
+        )
+    else:
+        found = tesseract.words(
+            ImageOps.expand(mask.point(lambda v: raster.WHITE - v), border=pad, fill=raster.WHITE),
+            cells.languages,
+            cells.page_segmentation,
+            cells.min_word_confidence,
+            to_page,
+            cells.characters.get(field),
+        )
+    if field not in cells.letters:
+        return found
+    twins = settings.dictionaries.letter_lookalikes
+    return [
+        replace(
+            ln,
+            text=letters_for_digits(ln.text, twins),
+            words=[replace(w, text=letters_for_digits(w.text, twins)) for w in ln.words],
+        )
+        for ln in found
+    ]
+
+
+def ppocr_reader(settings: Settings) -> Recognizer | None:
+    """The PP-OCRv5 recognizer when the cells are to be read by it and it is installed (ADR-0024); else Tesseract
+    reads them."""
+    if settings.models.ocr.cells.engine != "ppocr":
+        return None
+    try:
+        from kdcheck.ocr import ppocr
+    except ImportError:  # numpy is missing: kdcheck without the ppocr extra
+        _no_ppocr()
+        return None
+    return ppocr.recognizer(settings.models.ocr.ppocr)
+
+
+@functools.cache
+def _no_ppocr() -> None:
+    log.warning("Нет numpy и onnxruntime (kdcheck[ppocr]): ячейки читает Tesseract")
+
+
+def _bands(rows: list[float]) -> list[int]:
+    """Heights of the runs of rows with ink: the lines of text of a cell."""
+    heights, run = [], 0
+    for share in [*rows, 0.0]:
+        if share > 0:
+            run += 1
+        elif run:
+            heights.append(run)
+            run = 0
+    return heights
+
+
+def wipe_lines(image: Image.Image, level: int, s: float, rules: RegionRules) -> Image.Image:
+    """``image`` (``s`` pixels per mm) with the ruled lines that cross it from edge to edge painted over with paper,
+    their blurred edges as far as ``line_band`` too."""
+    mask = raster.ink_mask(image, level)
+    clean = image.copy()
+    draw = ImageDraw.Draw(clean)
+    band = round(rules.line_band * s)
+    for x in raster.runs(raster.profile(mask, vertical=True), rules.wipe_ink, rules.max_line_width * s):
+        draw.rectangle([(x - band, 0), (x + band, image.height)], fill=raster.WHITE)
+    for y in raster.runs(raster.profile(mask, vertical=False), rules.wipe_ink, rules.max_line_width * s):
+        draw.rectangle([(0, y - band), (image.width, y + band)], fill=raster.WHITE)
+    return clean

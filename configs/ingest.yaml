@@ -1,0 +1,96 @@
+# Reading files and pages: limits, rasters, scans and the text lines of a page.
+
+processes: 4                     # processes that read the files of a kit with OCR at once, 1 — the job process alone.
+                                 # Each takes the memory of its sheet, see max_image_pixels; the report does not depend on
+                                 # it. On 10 cores arm-1 reads 2.9 times faster with 4, 3.4 with 6 (ADR-0032)
+max_pages_per_file: 500          # pages read per file, 0 — all; bounds the time one huge file takes. ARM_MAX_PAGES overrides
+page_timeout_sec: 300            # time to read one sheet, 0 — no limit: a slower sheet gets a problem, the others are read
+max_image_pixels: 600_000_000    # pixels of one image of a raster file or a PDF page, 0 — no limit: a larger one is not
+                                 # decoded, and its frame or page gets a problem. A0 at 600 dpi is 558 Mpx: read in 12 s,
+                                 # it takes 1.7 GB of the job process, 3.3 GB in colour, and 2.8 GB of Tesseract, under
+                                 # job_memory_mb in configs/api.yaml
+render_dpi: 200                  # a page without text that is not one scan is rendered at this resolution for OCR
+min_image_dpi: 50                # image resolution metadata below this is ignored
+
+scan:                            # a PDF page that is one scanned image is read at its own pixels
+  min_coverage: 0.5              # the image covers at least this share of the page; images over this share of a page with
+                                 # text make the text a recognition layer, and the page is read as a scan: 0.84 and more
+                                 # on scans with such a layer, 0.12 at most on vector drawings with images
+  max_stretch: 0.02              # its horizontal and vertical scales differ by less than this share
+  check_size: 120                # px: the long side of the thumbnails that compare the image with the rendered page
+  min_check_size: 4              # px: a smaller thumbnail is not trusted
+  max_difference: 25             # mean grey level difference between the two thumbnails, 0–255
+  max_dpi: 400                   # a finer scan is reduced before OCR to bound time and memory
+
+quality:                         # a scan below any of the thresholds is unreadable
+  sample_width: 1600             # px: a wider image is reduced before measuring
+  margin: 0.05                   # share of the shorter side left out at each edge: the lid and shadow of a scanner
+  min_contrast: 15               # grey levels between the ink and the paper, either side of the Otsu threshold
+  min_brightness: 60             # mean grey level
+  min_sharpness: 4               # mean difference between neighbouring pixels on the ink and next to it
+
+blank:                           # a page without text that holds nothing but paper is a blank sheet and is not recognized
+  scale: 3                       # px per mm of the copy measured, whatever the resolution and format of the image
+  margin: 12                     # mm left out at each edge: the lid of a scanner, binding holes, the edge of the next sheet
+  min_paper: 60                  # grey level: a darker image is a dark scan, not blank paper
+  detail: 5                      # px of that copy: dark detail narrower than this is a mark; stains, the shadow of a fold
+                                 # and holes are wider and count as paper
+  min_darkness: 10               # grey levels below the paper around it for a pixel to be a mark
+  cell: 20                       # mm: the side of a cell of the sheet
+  cell_marks: 0.01               # share of a cell in marks for the cell to hold marks
+  max_cells: 2                   # cells with marks a blank sheet may have: a page number, a speck of dirt. The nearest page
+                                 # with something on it has 4, a synthetic unreadable drawing 66 (eval/results/blank-sheets.md)
+  min_cells: 9                   # cells of a sheet at the least, A5 has 54: a smaller page, a placeholder or a small picture,
+                                 # is measured whole and is blank when less than cell_marks of it is marks
+
+regions:                         # the frame, the title block and the specification table by their ruled lines on a page image
+  corner: [215, 85]              # mm: the bottom right corner of the image where the title block is looked for
+  max_skew: 3                    # degrees: the largest turn of a sheet on the scanner looked for
+  skew_steps: [0.25, 0.025]      # degrees: the coarse and the fine step of that search
+  sample: 4                      # px per mm of the copy of the ink the turn and the lines are measured on
+  ink_density: [0.25, 0.5, 0.75] # share of a pixel of that copy in ink for the pixel to be ink: the first that leaves lines on paper
+  max_mask_ink: 0.3              # share of that copy in ink above which it holds grain, which fills its pixels in part, and not lines on paper
+  line_ink: 0.6                  # share of the length of a ruled line in ink for the line to be there
+  max_line_width: 2.5            # mm: a wider dark band is the edge of the sheet or a shadow, not a ruled line
+  line_band: 0.6                 # mm: a line of a form is looked for this far either side of where the form puts it
+  edge_band: [1.5, 5]            # mm inside a long line: where the verticals of a block are looked for
+  scale_tolerance: 0.05          # scales between verticals this close to the resolution of the image are tried first
+  min_form_lines: 0.8            # share of the ruled lines of a form found for the block to be of that form
+  line_on_image: 0.8             # share of the length of a line of a form on the image for the line to count
+  line_side: 2                   # mm: paper this far to one side of a line tells it from grain and dark areas
+  max_placements: 50000          # placements of a form tried at each step of the search: hatching or grain costs seconds of a page, not minutes
+  corner_slack: [30, 25]         # mm, right and below: the bottom right corner of a title block lies this near that of the image,
+                                 # the frame margin and a sheet shifted on the glass or framed by Augraphy: 25 and 16 at most on
+                                 # synthetic scans; form 2a over the top of form 2 lies 30 up, over form 1 45 up, form 1 over a table 50 left
+  wipe_ink: 0.8                  # share of a cell in ink for a line across it to be wiped: letters of a low cell reach 0.6
+
+page_scale:                      # pixels per millimetre of an image without resolution metadata
+  aspect_tolerance: 0.08         # the image fits a paper format when their aspect ratios differ by less than this
+  typical_dpi: [150, 200, 300, 400, 600]  # the format giving the resolution nearest to one of these wins
+  fallback_format: A4            # its short side is used when no format fits
+
+text:                            # lines of words from the PDF text layer and from OCR
+  cell_gap: 1.6                  # a gap wider than this many font sizes starts the next table cell
+  line_shift: 0.5                # a character shifted across the line by more than this many font sizes starts a line
+  vertical_angle: [60, 120]      # degrees: text at these angles to the horizontal is vertical
+  min_char_size: 1.0             # pt: smaller font sizes count as this one
+
+confidence:                      # of a value, by how it was read
+  text_layer: 0.95
+  ocr: 0.7                       # when the OCR confidence of the lines is not known
+  filename: 0.5                  # a designation taken from the file name
+  filename_name: 0.4             # a name taken from the file name
+  vlm: 0.7                       # a title block cell read by a vision-language model (ADR-0014), until calibrated
+  agreed: 0.95                   # a cell OCR and the model read the same: two readers agree
+
+review:                          # values the report marks for a check against the document: status low_confidence
+  methods: [filename]            # every value read this way
+  min_confidence: 0.75           # and any value with a lower confidence: calibrated on arm-1 and the synthetic corpus so
+                                 # that at most 2 % of the values left unmarked are wrong (eval/results/review-calibration.md)
+  without_model: [ocr]           # a run the model did not read: every OCR value too, no threshold keeps OCR alone at 2 %
+
+file_names:                      # what a file name tells besides the designation (ADR-0016)
+  sheet_suffix: '\s*\((\d+)\)$'  # «Рама в сборе(2)»: sheet 2 of a document kept one sheet per file; not part of the name
+  unknown_shape_share: 0.5       # more than this share of names starting with a designation no grammar knows → a warning
+  ignored: ['.*', '~$*', Thumbs.db, desktop.ini, __MACOSX]  # service files of a system or an editor and their folders,
+                                 # by any part of the path: no documents of the kit, the log names them

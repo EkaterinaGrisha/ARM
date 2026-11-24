@@ -1,0 +1,119 @@
+# Engines that read documents (ADR-0007, ADR-0012). The report lists the engines and versions that produced it.
+
+pdf:
+  backend: pdfium                # pdfium; pymupdf (AGPL-3.0) only for a rollback. ARM_PDF_BACKEND overrides
+
+ocr:
+  engine: tesseract
+  enabled: true                  # --no-ocr and ARM_OCR=0 turn it off
+  languages: rus+eng
+  page_segmentation: 11          # Tesseract --psm: sparse text in any order
+  min_word_confidence: 30        # 0–100: words recognized with less are dropped
+  cells:                         # cells of a title block and a specification table found by their ruled lines
+    engine: ppocr                # ppocr — the PP-OCRv5 recognizer below (ADR-0024); tesseract — Tesseract with the
+                                 # settings below. Without the files of ppocr or onnxruntime the cells are read by
+                                 # Tesseract, and the run log says so
+    languages: rus               # Cyrillic, digits and signs; with eng the GOST lettering of «ПМЛС» reads «HMAC»
+    page_segmentation: 6         # Tesseract --psm: a block of text, one or two lines
+    text_height: 40              # px: the tallest line of text in a cell is resized to this before recognition
+    text_range: [1.5, 12]        # mm: a run of ink rows this high is a line of text; GOST 2.304 sizes start at 1.8
+    pixels_per_mm: 12            # a cell without one is resized to this, about 300 dpi
+    margin: 0.5                  # mm: a cell is read this far inside its ruled lines
+    min_ink: 0.5                 # mm² of ink below which a cell is empty and not read: less than one digit
+    min_word_confidence: 0       # 0–100: all words of a cell with ink are kept, their confidence goes to the report
+    characters:                  # what a cell may hold: Tesseract reads only these characters there, so the С of the
+                                 # GOST lettering is not read «(» and its 1 is not read «/»; elsewhere it costs more.
+                                 # PP-OCRv5 reads only these too, a Latin lookalike counting for its Cyrillic letter
+      designation: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # GOST 2.201
+      changes: "0123456789"
+      archive_number: "0123456789-./"  # an inventory number
+      first_use: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # a designation
+      material: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,-/
+    letters: [name, material, note]  # cells whose digit between Cyrillic letters is a letter (dictionaries.yaml,
+                                 # letter_lookalikes): not a designation, a quantity or a mass
+  lines:                         # lines of a drawing that Tesseract finds on the page outside its title block (ADR-0030)
+    engine: ppocr                # ppocr — PP-OCRv5 reads each line again and the two readings are weighed: its letters
+                                 # and digits, the signs it lost from Tesseract; tesseract — the lines as Tesseract
+                                 # read them. Without the files of ppocr the lines stay as Tesseract read them
+    margin: 0.25                 # of the line height: paper kept around the line cut from the page
+  ppocr:                         # the PP-OCRv5 text line recognizer for East Slavic languages (ADR-0024), Apache-2.0:
+                                 # 8 MB, about 4 ms a cell on the CPU through onnxruntime. scripts/fetch_ppocr.sh takes
+                                 # the files of the revision from Hugging Face, checks them and makes models/ppocr
+    model: eslav_PP-OCRv5_mobile_rec
+    repository: PaddlePaddle/eslav_PP-OCRv5_mobile_rec
+    revision: 7553801264d3379d8d2e854971989e5e26c22e03
+    sha256:
+      inference.json: 3fb6e2e658f5139ff16e35260de8f0577f106a9505c902e1dfc1f4f1d03cc9cb
+      inference.pdiparams: f11057b05d8517868bca505271278973d706600d9dcc184cbcf5c4512091c32b
+      inference.yml: 025039bac23eb4a308efcefa4d58eab3af440767815c6ba6938468bf6353ee5a
+    height: 48                   # px: the recognizer reads a line this high
+    valley: 0.15                 # of the ink of the median row with ink: the rows between two lines of a cell
+                                 # hold less, though a descender of one touches the other
+    speck_gap: 1.5               # line heights: ink this far from the rest of its line and lighter than min_ink is a
+                                 # speck, not a character
+    margin: 0.2                  # of the line height: paper kept around a line cut to its ink. With all the paper of
+                                 # the cell the recognizer drops characters even of a clean print: «МАШН.7.002»
+
+vlm:                             # a vision-language model reads title block cells (ADR-0014); off by default
+  enabled: false                 # ARM_VLM=1 or kdcheck run --vlm turn it on
+  base_url: http://127.0.0.1:1234/v1  # an OpenAI-compatible server: LM Studio, llama.cpp, Ollama, vLLM. ARM_VLM_URL overrides
+  model: qwen3.6-35b-a3b-mlx     # the model id on that server; ARM_VLM_MODEL overrides. Qwen3.6-35B-A3B, the 4-bit MLX
+                                 # build measured in the model report; another build of it has an id of its own
+  weights:                       # the build of the model the evaluation measured: scripts/check_model_weights.py checks
+                                 # the files LM Studio serves against these. Another build, a GGUF of llama.cpp for one,
+                                 # is another configuration: its numbers are measured again by eval/arm_gold.py
+    repository: lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit
+    sha256:
+      chat_template.jinja: e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259
+      config.json: a822a9e48b0aafbe3144ec37d4fb067e178ed96615ce6e4420b3149893cc5767
+      generation_config.json: e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e
+      model-00001-of-00004.safetensors: 09f3e6ecb0b7af6e6a38bc8169a134c821b0924c2679b2bb8f4426ad38d032b8
+      model-00002-of-00004.safetensors: 31dcdb1c49eebdb1505bd14e3cb33f9cf900bd2546b638f2464694ae763a033f
+      model-00003-of-00004.safetensors: 3e66de06a1f03dade16a612a368cfce4a4c9caa4efd7d28185454384082cec03
+      model-00004-of-00004.safetensors: a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422
+      model.safetensors.index.json: 0b28df60e33753a14e816d3b31577ae2c93884c58430a4a6de6ae9ea483842ea
+      preprocessor_config.json: 27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516
+      processor_config.json: d89ef49ce9cd37fbf510158e13c1ef063d9286411c1ec9049932dbe0487143b1
+      tokenizer.json: 87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4
+      tokenizer_config.json: 672488283cdbf3530ecd2e3f90da54f9998cbae6befb5b32877590f72c7a9b2c
+  allow_remote: false            # a server on another machine gets the customer's documents: only with ARM's consent
+  prompt: title_block_cell.v1    # prompts/<name>.txt; a changed prompt is a new file with a new version
+  methods: [ocr]                 # pages read this way get their title block cells read by the model too
+  verify: true                   # false: only the cells OCR left empty; true: every cell, and a different value is a conflict
+  conflict: model                # whose reading a conflict keeps (ADR-0019): model — the model's, ocr — the one read before;
+                                 # the other goes to the notes of the document
+  fields:                        # the cells the model reads, as the prompt names them
+    designation: Обозначение документа
+    name: Наименование изделия
+    material: Материал
+    mass: Масса
+    scale: Масштаб
+    litera: Литера
+  rows:                          # cells of specification rows of rasters and scans the model reads too (ADR-0021)
+    prompt: spec_row_cell.v1
+    fields:
+      designation: Обозначение
+      name: Наименование
+  requirements:                  # the technical requirements block of rasters and scans the model reads too (ADR-0023)
+    prompt: tech_requirements.v1
+    max_tokens: 2048             # several items, line by line; the cells take less
+    target_dpi: 300              # a coarser image is enlarged to this, as the bench cut its blocks
+    pad_mm: 2                    # around the lines OCR found above the title block
+    line_match: 0.4              # a line of the answer this alike to a row of OCR gets its place on the sheet, so an item
+                                 # has the rows of its lines as evidence; an item none of whose lines is alike, the block
+  field:                         # annotations of the drawing field the model reads in four fragments of a sheet (ADR-0034):
+                                 # OCR finds few sizes with tolerances on a raster, their deviations are small and often
+                                 # in two rows. A record takes the region of the line of OCR it is like, else the fragment
+    enabled: true                # with the model on; false leaves the field to OCR
+    prompt: drawing_field.v1
+    kinds: [part_drawing]        # an assembly drawing seldom gives sizes with tolerances, and each sheet costs 4 requests
+    overlap: 0.1                 # of the sheet: neighbouring fragments overlap, so a line on their border is whole in one
+    tile_pixels: 1400            # px: the long side of a fragment; with the answer it fits a context of 4096
+    max_tokens: 1024             # one record a line, several dozen on a busy fragment
+    line_match: 0.5              # a record this alike to a line of OCR takes its region
+  timeout_sec: 120               # one cell; a model on a laptop may take a while to load and answer
+  max_tokens: 512                # the answer is JSON {"text": …}; a reasoning model may spend tokens before it
+  seed: 7                        # repeatable answers from the same server and model
+  requests_at_once: 4            # documents parsed at once, each waiting for its answers, so the server is not idle
+                                 # between requests. Answers are those of one by one only while the server runs one
+                                 # request at a time (LM Studio: lms load --parallel 1); batched ones differ (ADR-0032)

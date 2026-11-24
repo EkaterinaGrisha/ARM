@@ -1,0 +1,2057 @@
+{
+  "$defs": {
+    "CriticalParameter": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Designation"
+        },
+        "part_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part Name"
+        },
+        "parameter_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parameter Id"
+        },
+        "category": {
+          "enum": [
+            "dimension_tolerance",
+            "general_tolerance",
+            "roughness",
+            "geometric",
+            "heat_treatment",
+            "hardness",
+            "coating",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "rule": {
+          "description": "Код правила отбора",
+          "title": "Rule",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Обоснование для технолога",
+          "title": "Reason",
+          "type": "string"
+        },
+        "score": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "document_id",
+        "category",
+        "text",
+        "rule",
+        "reason"
+      ],
+      "title": "CriticalParameter",
+      "type": "object"
+    },
+    "Discrepancy": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z][A-Z0-9]*\\.[A-Z][A-Z0-9_]*\\.\\d{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Правило, которое нашло расхождение: B1.NAME.001… С версии 1.2",
+          "title": "Rule Id"
+        },
+        "type": {
+          "enum": [
+            "missing_drawing",
+            "orphan_drawing",
+            "name_mismatch",
+            "duplicate_designation",
+            "revision_mismatch",
+            "missing_specification",
+            "sheets_missing",
+            "format_mismatch",
+            "section_mismatch",
+            "position_anomaly",
+            "first_use_mismatch",
+            "mass_mismatch"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "severity": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Designation"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected"
+        },
+        "actual": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actual"
+        },
+        "document_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Document Ids",
+          "type": "array"
+        },
+        "tree_node_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tree Node Ids",
+          "type": "array"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceRef"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "preliminary": {
+          "default": false,
+          "description": "Предварительное: в комплекте есть документы без прочитанного обозначения, и искомый может быть среди них; они перечислены в сообщении и в `document_ids`. С версии 1.8",
+          "title": "Preliminary",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "message"
+      ],
+      "title": "Discrepancy",
+      "type": "object"
+    },
+    "DocumentInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "file_name": {
+          "title": "File Name",
+          "type": "string"
+        },
+        "path": {
+          "description": "Путь относительно корня комплекта",
+          "title": "Path",
+          "type": "string"
+        },
+        "size_bytes": {
+          "default": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "pages": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PageInfo"
+          },
+          "title": "Pages",
+          "type": "array"
+        },
+        "kind": {
+          "default": "unknown",
+          "enum": [
+            "specification",
+            "assembly_drawing",
+            "part_drawing",
+            "drawing",
+            "other",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "origin": {
+          "default": "unknown",
+          "enum": [
+            "vector",
+            "scan",
+            "mixed",
+            "unknown"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "default": "ok",
+          "enum": [
+            "ok",
+            "warning",
+            "damaged",
+            "unreadable",
+            "blank",
+            "foreign",
+            "unsupported",
+            "encrypted",
+            "duplicate_file"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Пояснение для проблемных файлов",
+          "title": "Problem"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Designation"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Номер листа документа, с которого начинается файл: по основной надписи, иначе по номеру в скобках в конце имени файла. С версии 1.4",
+          "title": "Sheet"
+        },
+        "sheet_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Файл — последующий лист документа, начатого в файле с этим id; спецификация и запись детали — по тому файлу. Пусто у первого листа и у документа в одном файле. С версии 1.4",
+          "title": "Sheet Of"
+        },
+        "title_block": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TitleBlock"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Основная надпись документа вида `other` — пояснительной записки, ведомости, технических условий: обозначение, наименование, литера с доказательствами. У чертежа она в записи детали, у спецификации — в спецификации. С версии 1.10"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "file_name",
+        "path"
+      ],
+      "title": "DocumentInfo",
+      "type": "object"
+    },
+    "EngineInfo": {
+      "additionalProperties": false,
+      "description": "Движок или библиотека, от которых зависит результат, и их версия. С версии 1.1.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "EngineInfo",
+      "type": "object"
+    },
+    "ErrorCase": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "enum": [
+            "completeness",
+            "extraction"
+          ],
+          "title": "Block",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "false_positive",
+            "false_negative",
+            "wrong_value"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Document Id"
+        }
+      },
+      "required": [
+        "block",
+        "kind",
+        "title"
+      ],
+      "title": "ErrorCase",
+      "type": "object"
+    },
+    "Extracted": {
+      "additionalProperties": false,
+      "description": "Извлечённое значение с прослеживаемостью.",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "ok",
+                "low_confidence",
+                "missing",
+                "conflict"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ok — значение принято; low_confidence — проверить по документу; missing — значение не найдено; conflict — источники дают разные значения. С версии 1.2",
+          "title": "Status"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Extracted",
+      "type": "object"
+    },
+    "KitInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "root_designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root Designation"
+        },
+        "root_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Root Name"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "processed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Processed At"
+        },
+        "duration_sec": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Sec"
+        },
+        "pipeline_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Name"
+        },
+        "pipeline_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pipeline Version"
+        },
+        "engines": {
+          "default": [],
+          "description": "Движки и библиотеки с версиями. С версии 1.1",
+          "items": {
+            "$ref": "#/$defs/EngineInfo"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "config_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 настроек configs/*.yaml, с которыми получен отчёт. С версии 1.1",
+          "title": "Config Sha256"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "KitInfo",
+      "type": "object"
+    },
+    "LogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "default": "info",
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Document Id"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "LogEntry",
+      "type": "object"
+    },
+    "PageInfo": {
+      "additionalProperties": false,
+      "description": "Страница файла. Ширина и высота 0 — страница не открылась, размер неизвестен.",
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        },
+        "width": {
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "title": "Height",
+          "type": "number"
+        },
+        "unit": {
+          "default": "pt",
+          "enum": [
+            "pt",
+            "px"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "has_text": {
+          "default": false,
+          "title": "Has Text",
+          "type": "boolean"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Формат листа по ГОСТ 2.301 по размеру страницы: A4, A3, A4x3…; нет — размер не подходит ни к одному формату или неизвестен. С версии 1.3",
+          "title": "Format"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Почему страница не прочитана или не разобрана; остальные страницы обработаны. С версии 1.3",
+          "title": "Problem"
+        }
+      },
+      "required": [
+        "number",
+        "width",
+        "height"
+      ],
+      "title": "PageInfo",
+      "type": "object"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "Параметр технических требований в единой структуре.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "dimension_tolerance",
+            "general_tolerance",
+            "roughness",
+            "geometric",
+            "heat_treatment",
+            "hardness",
+            "coating",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "name": {
+          "description": "Короткое имя: Ra, Ø50k6, Твёрдость, Покрытие…",
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "description": "Исходный текст требования",
+          "title": "Text",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "value_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Min"
+        },
+        "value_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Max"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "qualifier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Поле допуска (H7), шкала (HRC), базы, вид ТО…",
+          "title": "Qualifier"
+        },
+        "it_grade": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "It Grade"
+        },
+        "lower_deviation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Нижнее предельное отклонение размера, мм: из поля допуска по ГОСТ 25346 (Ø40H7 → 0) или из записи «±»; `value_min` — наименьший предельный размер. С версии 1.9",
+          "title": "Lower Deviation"
+        },
+        "upper_deviation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Верхнее предельное отклонение размера, мм (Ø40H7 → +0,025); `value_max` — наибольший предельный размер. С версии 1.9",
+          "title": "Upper Deviation"
+        },
+        "general": {
+          "default": false,
+          "description": "Общее требование (неуказанные отклонения, шероховатость остального)",
+          "title": "General",
+          "type": "boolean"
+        },
+        "critical": {
+          "default": false,
+          "title": "Critical",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "ok",
+                "low_confidence"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`low_confidence` — проверить по документу: способ чтения и уверенность параметра по правилу `review`, как у извлечённых значений. С версии 1.12",
+          "title": "Status"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "name",
+        "text"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
+    "PartRecord": {
+      "additionalProperties": false,
+      "description": "Извлечённые данные одного чертежа.",
+      "properties": {
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Designation"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "kind": {
+          "default": "part_drawing",
+          "enum": [
+            "specification",
+            "assembly_drawing",
+            "part_drawing",
+            "drawing",
+            "other",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title_block": {
+          "$ref": "#/$defs/TitleBlock",
+          "default": {
+            "designation": null,
+            "name": null,
+            "material": null,
+            "mass": null,
+            "scale": null,
+            "litera": null,
+            "revision": null,
+            "archive_number": null,
+            "first_use": null,
+            "sheet": null,
+            "sheets": null,
+            "format": null
+          }
+        },
+        "requirements": {
+          "default": [],
+          "description": "Пункты технических требований",
+          "items": {
+            "$ref": "#/$defs/Extracted"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "parameters": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Parameter"
+          },
+          "title": "Parameters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "PartRecord",
+      "type": "object"
+    },
+    "QualityMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "enum": [
+            "completeness",
+            "extraction"
+          ],
+          "title": "Block",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "precision": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Precision"
+        },
+        "recall": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recall"
+        },
+        "f1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "F1"
+        },
+        "accuracy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accuracy"
+        },
+        "support": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Support"
+        }
+      },
+      "required": [
+        "block",
+        "name"
+      ],
+      "title": "QualityMetric",
+      "type": "object"
+    },
+    "QualityReport": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset": {
+          "default": "",
+          "title": "Dataset",
+          "type": "string"
+        },
+        "methodology": {
+          "default": "",
+          "title": "Methodology",
+          "type": "string"
+        },
+        "metrics": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QualityMetric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        },
+        "errors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ErrorCase"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "limitations": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "title": "QualityReport",
+      "type": "object"
+    },
+    "SourceRef": {
+      "additionalProperties": false,
+      "description": "Откуда получено значение: документ, страница и область страницы.",
+      "properties": {
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "page": {
+          "default": 1,
+          "description": "Номер страницы, начиная с 1",
+          "title": "Page",
+          "type": "integer"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Область [x0, y0, x1, y1] в долях ширины/высоты страницы, начало — левый верхний угол",
+          "title": "Bbox"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Исходный распознанный текст",
+          "title": "Text"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "text_layer",
+                "ocr",
+                "vlm",
+                "llm",
+                "filename",
+                "rule",
+                "manual"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Движок, прочитавший текст: pdfium, tesseract… С версии 1.1",
+          "title": "Engine"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Версия движка. С версии 1.1",
+          "title": "Engine Version"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "SourceRef",
+      "type": "object"
+    },
+    "SpecRow": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantities": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Extracted"
+          },
+          "default": {},
+          "description": "Количество по исполнениям групповой спецификации по варианту Б ГОСТ 2.113, вместо `quantity`: номер исполнения из подзаголовка графы «Кол. на исполн.» («–» — базовое, «01», «02»…) → количество, у документа «×». Исполнения без количества в строке нет. С версии 1.6",
+          "title": "Quantities",
+          "type": "object"
+        },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Исполнение, к переменным данным которого относится строка групповой спецификации по варианту А ГОСТ 2.113: номер из заголовка с обозначением исполнения над строкой («–» — базовое, «01», «02»…). Пусто у постоянных данных и у единичной спецификации. С версии 1.7",
+          "title": "Variant"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SpecRow",
+      "type": "object"
+    },
+    "Specification": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "litera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sheets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "«Листов» основной надписи первого листа. С версии 1.4"
+        },
+        "first_use": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "«Перв. примен.» первого листа: обозначение, где изделие записано впервые. С версии 1.8"
+        },
+        "variants": {
+          "default": [],
+          "description": "Номера исполнений групповой спецификации ГОСТ 2.113: по варианту Б — в порядке граф, по варианту А — в порядке заголовков переменных данных; «–» — базовое, затем «01», «02»…; обозначение исполнения — обозначение спецификации с «-01». Пусто у единичной. С версии 1.6, вариант А — с версии 1.7",
+          "items": {
+            "type": "string"
+          },
+          "title": "Variants",
+          "type": "array"
+        },
+        "rows": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SpecRow"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "title": "Specification",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "documents_total": {
+          "default": 0,
+          "title": "Documents Total",
+          "type": "integer"
+        },
+        "documents_by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Documents By Status",
+          "type": "object"
+        },
+        "documents_by_kind": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Documents By Kind",
+          "type": "object"
+        },
+        "specifications": {
+          "default": 0,
+          "title": "Specifications",
+          "type": "integer"
+        },
+        "drawings": {
+          "default": 0,
+          "title": "Drawings",
+          "type": "integer"
+        },
+        "tree_items": {
+          "default": 0,
+          "title": "Tree Items",
+          "type": "integer"
+        },
+        "parts": {
+          "default": 0,
+          "title": "Parts",
+          "type": "integer"
+        },
+        "parameters": {
+          "default": 0,
+          "title": "Parameters",
+          "type": "integer"
+        },
+        "discrepancies_total": {
+          "default": 0,
+          "title": "Discrepancies Total",
+          "type": "integer"
+        },
+        "discrepancies_by_type": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "default": {},
+          "title": "Discrepancies By Type",
+          "type": "object"
+        },
+        "critical_parameters": {
+          "default": 0,
+          "title": "Critical Parameters",
+          "type": "integer"
+        },
+        "completeness_ratio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Доля позиций, требующих чертежа, для которых он найден",
+          "title": "Completeness Ratio"
+        }
+      },
+      "title": "Summary",
+      "type": "object"
+    },
+    "TitleBlock": {
+      "additionalProperties": false,
+      "description": "Поля основной надписи (ГОСТ 2.104).",
+      "properties": {
+        "designation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "litera": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Номер последнего изменения"
+        },
+        "archive_number": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "first_use": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Первое применение"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sheets": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extracted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "TitleBlock",
+      "type": "object"
+    },
+    "TreeNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "designation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Designation"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "kind": {
+          "default": "unknown",
+          "enum": [
+            "kit",
+            "assembly",
+            "part",
+            "standard",
+            "other_item",
+            "material",
+            "document",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quantity"
+        },
+        "total_quantity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Количество на изделие верхнего уровня",
+          "title": "Total Quantity"
+        },
+        "spec_document_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spec Document Id"
+        },
+        "drawing_document_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Drawing Document Ids",
+          "type": "array"
+        },
+        "status": {
+          "default": "ok",
+          "enum": [
+            "ok",
+            "missing",
+            "warning",
+            "not_required"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "discrepancy_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Discrepancy Ids",
+          "type": "array"
+        },
+        "children": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TreeNode"
+          },
+          "title": "Children",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "TreeNode",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.12",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "kit": {
+      "$ref": "#/$defs/KitInfo"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary",
+      "default": {
+        "documents_total": 0,
+        "documents_by_status": {},
+        "documents_by_kind": {},
+        "specifications": 0,
+        "drawings": 0,
+        "tree_items": 0,
+        "parts": 0,
+        "parameters": 0,
+        "discrepancies_total": 0,
+        "discrepancies_by_type": {},
+        "critical_parameters": 0,
+        "completeness_ratio": null
+      }
+    },
+    "documents": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/DocumentInfo"
+      },
+      "title": "Documents",
+      "type": "array"
+    },
+    "specifications": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Specification"
+      },
+      "title": "Specifications",
+      "type": "array"
+    },
+    "tree": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/TreeNode"
+      },
+      "title": "Tree",
+      "type": "array"
+    },
+    "discrepancies": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Discrepancy"
+      },
+      "title": "Discrepancies",
+      "type": "array"
+    },
+    "parts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PartRecord"
+      },
+      "title": "Parts",
+      "type": "array"
+    },
+    "critical_parameters": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CriticalParameter"
+      },
+      "title": "Critical Parameters",
+      "type": "array"
+    },
+    "quality": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QualityReport"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "log": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/LogEntry"
+      },
+      "title": "Log",
+      "type": "array"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "default": {},
+      "description": "Данные внешних конвейеров: ключ — имя конвейера или команды. С версии 1.2",
+      "title": "Extensions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "kit"
+  ],
+  "title": "Report",
+  "type": "object"
+}
