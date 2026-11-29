@@ -1,8 +1,7 @@
 """Command line of the web service.
 
 python -m arm_web serve [--host 0.0.0.0] [--port 8000]        web UI and API
-python -m arm_web process FOLDER [-o REPORT] [--truth TRUTH]  process a doc set in batch
-python -m arm_web evaluate report.json truth.json [--write]   quality metrics against a ground truth
+python -m arm_web process FOLDER [-o REPORT]                  process a kit in batch
 python -m arm_web build-demo                                  demo data for the frontend
 python -m arm_web schema                                      report JSON Schema
 """
@@ -28,7 +27,6 @@ def cmd_serve(args) -> int:
 def cmd_process(args) -> int:
     from kdcheck.report import write_report
 
-    from .evaluate import evaluate
     from .pipeline import get_pipeline
 
     input_dir = Path(args.input).resolve()
@@ -45,10 +43,6 @@ def cmd_process(args) -> int:
         input_dir, kit_id=uuid.uuid4().hex[:12], kit_name=args.name or input_dir.name, progress=progress
     )
     print(file=sys.stderr)
-    if args.truth:
-        report.quality = evaluate(
-            report, json.loads(Path(args.truth).read_text(encoding="utf-8")), dataset=Path(args.truth).name
-        )
     write_report(report, out)
     s = report.summary
     print(
@@ -57,12 +51,6 @@ def cmd_process(args) -> int:
     )
     print(f"Отчёт: {out / 'report.json'} (+ report.xlsx, report.html, report.csv)")
     return 0
-
-
-def cmd_evaluate(args) -> int:
-    from .evaluate import main
-
-    return main([args.report, args.truth] + (["--write"] if args.write else []))
 
 
 def cmd_build_demo(args) -> int:
@@ -93,14 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("input")
     p.add_argument("-o", "--output")
     p.add_argument("--name")
-    p.add_argument("--truth", help="эталон для расчёта метрик качества")
     p.set_defaults(func=cmd_process)
-
-    p = sub.add_parser("evaluate", help="метрики качества по эталону")
-    p.add_argument("report")
-    p.add_argument("truth")
-    p.add_argument("--write", action="store_true", help="записать метрики в report.json")
-    p.set_defaults(func=cmd_evaluate)
 
     p = sub.add_parser("build-demo", help="собрать демо-данные для фронтенда")
     p.set_defaults(func=cmd_build_demo)

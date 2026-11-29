@@ -58,7 +58,7 @@ sh scripts/check_licenses.sh          # after changing dependencies: no AGPL in 
 sh scripts/export_schema.sh           # after changing kdcheck.schemas: refresh docs/report.schema.json and web types
 uv run python -m synth.demo_kit samples/demo_kit   # after changing the generator: regenerate the demo kit
 
-cd frontend && npm ci && npm run typecheck && npm test && npm run build
+cd frontend && npm ci && npm run typecheck && npm run lint && npm test && npm run build
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same checks on Ubuntu with Python 3.11 and 3.12 and on macOS with Python 3.11. Running the prototype: [README.md](README.md).
@@ -67,7 +67,7 @@ CI (`.github/workflows/ci.yml`) runs the same checks on Ubuntu with Python 3.11 
 
 | RU | Identifier |
 | --- | --- |
-| Комплект КД | `doc_set` |
+| Комплект КД | `kit` |
 | Основная надпись | `title_block` |
 | Спецификация / строка спецификации | `specification` / `spec_row` |
 | Обозначение / наименование | `designation` / `name` |
@@ -81,5 +81,6 @@ CI (`.github/workflows/ci.yml`) runs the same checks on Ubuntu with Python 3.11 
 | Шероховатость | `roughness` |
 | Допуски формы и расположения | `gdt` |
 | Термообработка / покрытие | `heat_treatment` / `coating` |
-| Расхождение | `finding` |
+| Расхождение | `discrepancy` |
+| Источник текста значения: текстовый слой, OCR, модель | `reader`; в отчёте — `SourceRef.method` |
 | Дерево изделия | `product_tree` |

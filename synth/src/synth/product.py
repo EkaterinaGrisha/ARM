@@ -29,6 +29,10 @@ class Part:
     no_drawing: bool = False  # «БЧ»: made without a drawing of its own
     group: str = ""  # the base designation of the group drawing that covers the part; empty for a drawing of its own
     alternatives: list[Part] = field(default_factory=list)  # in a group assembly: the part of each later variant
+    # variants the drawing of this part shows by an inscription or a table, as «-10 зеркальное изображение»: they have
+    # no drawing of their own, and their ``shown_on`` is this designation
+    shown: list[Part] = field(default_factory=list)
+    shown_on: str = ""
 
 
 @dataclass
@@ -65,7 +69,13 @@ class Unit:
 
 
 class Numbering:
-    """Designations of one kit in one scheme; each is given once."""
+    """Designations of one kit in one scheme; each is given once.
+
+    The scheme by model is a maker's own, not of GOST 2.201: the code of the model, then seven digits through a dash,
+    «К4Т12-5010101». Its numbers go as those of the structured scheme do, the product 5000000, its assemblies
+    5010000, 5020000, theirs 5010100, and parts take the next numbers of their assembly; ``org`` is the code of the
+    model.
+    """
 
     def __init__(self, org: str, scheme: str, rng: random.Random) -> None:
         self.org, self.scheme, self.rng = org, scheme, rng
@@ -79,11 +89,19 @@ class Numbering:
     def _serial(self, designation: str) -> int:
         return int(designation[-3:])
 
+    def _number(self, designation: str) -> int:
+        return int(designation.rsplit("-", 1)[1])
+
     def root(self) -> str:
+        if self.scheme == "model":
+            return f"{self.org}-5000000"
         return f"{self.org}.{self.base}.000" if self.scheme == "structured" else self._next(self.base)
 
     def unit(self, parent: Unit, index: int) -> str:
         """The ``index``-th assembly, from 1, of ``parent``."""
+        if self.scheme == "model":
+            step = (10000, 100, 10)[min(parent.level, 2)]
+            return f"{self.org}-{self._number(parent.designation) + index * step}"
         if self.scheme == "structured":
             step = 100 if parent.parent is None else 10
             return f"{self.org}.{self.base}.{self._serial(parent.designation) + index * step:03d}"
@@ -91,12 +109,17 @@ class Numbering:
 
     def part(self, unit: Unit, index: int, kind: vocab.PartKind) -> str:
         """The ``index``-th part, from 1, of ``unit``."""
+        if self.scheme == "model":
+            return f"{self.org}-{self._number(unit.designation) + index}"
         if self.scheme == "structured":
             return f"{self.org}.{self.base}.{self._serial(unit.designation) + index:03d}"
         return self._next(self.rng.choice(vocab.PART_CLASSES[kind.sketch]))
 
     def stray(self, kind: vocab.PartKind) -> str:
         """A designation that no specification of the kit names: of a part from another product."""
+        if self.scheme == "model":
+            self.serials["stray"] += 1
+            return f"{self.org}-59{self.serials['stray']:05d}"
         codes = [c for c in vocab.PART_CLASSES[kind.sketch] if c != self.base]
         return self._next(self.rng.choice(codes))
 

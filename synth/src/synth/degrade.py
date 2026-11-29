@@ -301,9 +301,6 @@ def _stamp(sheet: SheetCapture, size: tuple[float, float], page: int, rng: rando
     )
 
 
-# ---------------------------------------------------------------------------------------- geometry
-
-
 def _mm(points: tuple[float, float]) -> tuple[float, float]:
     return points[0] / 72 * MM_PER_INCH, points[1] / 72 * MM_PER_INCH
 
@@ -338,9 +335,6 @@ def move(box: Rect, sheet: SheetCapture | None, size: tuple[float, float]) -> Re
     x0, y0, x1, y1 = box
     corners = [_move_point((x * w, y * h), sheet, size) for x in (x0, x1) for y in (y0, y1)]
     return _shares([p[0] for p in corners], [p[1] for p in corners], size)
-
-
-# ---------------------------------------------------------------------------------------- pixels
 
 
 def _pixels(page: pdfium.PdfPage, record: Capture, sheet: SheetCapture | None, rng: random.Random) -> Image.Image:

@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 from kdcheck.config import load_settings
 from kdcheck.ingest.document import load_document, page_raster
@@ -11,7 +12,7 @@ from kdcheck.ingest.pdf import get_backend
 from kdcheck.ingest.text import Line
 from kdcheck.layout.raster import Placement
 from kdcheck.ocr import lines, ppocr, tesseract
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SETTINGS = load_settings(use_ocr=True)
 KIT = Path(__file__).resolve().parents[3] / "samples" / "demo_kit"
@@ -57,6 +58,55 @@ def test_without_the_recognizer_the_lines_stay(monkeypatch):
     found = [Line(text="1. Размеры для спрабок", bbox=(10, 10, 100, 14), size=4)]
     image = Image.new("L", (200, 200), 255)
     assert lines.reread(found, image, 1.0, (0.0, 0.0), Placement(150, 150, 1.0), SETTINGS) == found
+
+
+class Digits:
+    """A session that spells «7.» along whatever it is given: a number the reader found left of a line."""
+
+    def run(self, output_names, input_feed):
+        n = max(4, input_feed["x"].shape[3] // 8)
+        probs = np.full((n, 3), 0.01, dtype=np.float32)
+        probs[:, 0] = 0.98
+        probs[n // 4] = (0.01, 0.98, 0.01)
+        probs[3 * n // 4] = (0.01, 0.01, 0.98)
+        return [probs[None]]
+
+
+def _sheet(*numbers: int) -> tuple[Image.Image, list[Line], Placement]:
+    """A page image of 1 px a unit: the frame at x 10, a text line of items at x 100 in rows 40 px apart, and a blot
+    of ink at x 70 left of the rows ``numbers``; the title block below row 400."""
+    image = Image.new("L", (600, 600), 255)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((10, 0, 12, 599), fill=0)
+    found = []
+    for row in range(4):
+        top = 100 + 40 * row
+        found.append(Line(text=f"Текст пункта {row}", bbox=(100, top, 300, top + 20), size=20))
+        if row in numbers:
+            draw.rectangle((70, top + 2, 80, top + 18), fill=0)
+    return image, found, Placement(50, 400, 1.0)
+
+
+def _numbers(image, found, block, monkeypatch) -> list[str]:
+    reader = ppocr.Recognizer(Digits(), ("", "7", "."), "fake", "1")
+    monkeypatch.setattr(ppocr, "recognizer", lambda rules: reader)
+    return [ln.text for ln in lines.reread(found, image, 1.0, (0.0, 0.0), block, SETTINGS)[len(found) :]]
+
+
+def test_numbers_in_a_column_of_their_own_are_read_left_of_their_lines(monkeypatch):
+    """Tesseract does not find a lone «2.» 14 mm left of its text; PP-OCRv5 reads it there, right of the frame."""
+    assert _numbers(*_sheet(0, 1, 2), monkeypatch) == ["7.", "7.", "7."]
+
+
+def test_a_number_alone_in_its_column_is_no_number(monkeypatch):
+    """GOST 2.316 numbers items only when there are two or more: a lone stroke of the field read as a digit is none."""
+    assert _numbers(*_sheet(1), monkeypatch) == []
+
+
+def test_a_line_that_starts_with_its_number_is_not_read_left_of(monkeypatch):
+    image, found, block = _sheet(0, 1)
+    found = [Line(text=f"{i + 1}. {ln.text}", bbox=ln.bbox, size=ln.size) for i, ln in enumerate(found)]
+    assert _numbers(image, found, block, monkeypatch) == []
 
 
 needs_ocr = pytest.mark.skipif(not tesseract.available(SETTINGS.models.ocr.languages), reason="нужен Tesseract")

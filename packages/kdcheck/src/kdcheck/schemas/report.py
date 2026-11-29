@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
-SCHEMA_VERSION = "1.12"
+SCHEMA_VERSION = "1.14"
 
 ExtractionMethod = Literal["text_layer", "ocr", "vlm", "llm", "filename", "rule", "manual"]
 DocumentKind = Literal["specification", "assembly_drawing", "part_drawing", "drawing", "other", "unknown"]
@@ -88,6 +88,8 @@ class Extracted(Model):
     source: SourceRef | None = None
     # the reading a conflict did not keep, for the checks of this run: the report keeps it in the notes of the document
     _other_reading: str | None = PrivateAttr(None)
+    # OCR and the model read the value the same, for the checks of this run: the report shows it by the confidence
+    _agreed: bool = PrivateAttr(False)
 
     @property
     def other_reading(self) -> str | None:
@@ -96,6 +98,14 @@ class Extracted(Model):
     @other_reading.setter
     def other_reading(self, text: str | None) -> None:
         self._other_reading = text
+
+    @property
+    def agreed(self) -> bool:
+        return self._agreed
+
+    @agreed.setter
+    def agreed(self, agreed: bool) -> None:
+        self._agreed = agreed
 
 
 class PageInfo(Model):
@@ -122,6 +132,14 @@ class DocumentInfo(Model):
     id: str
     file_name: str
     path: str = Field(description="Путь относительно корня комплекта")
+    first_page: int | None = Field(
+        None,
+        description=(
+            "Страница файла, с которой начинается документ, когда документ не первый в файле: в одном PDF лежат "
+            "сборочный чертёж и его спецификация. Пусто у документа с первой страницы файла. Размер и sha256 — "
+            "файла. С версии 1.13"
+        ),
+    )
     size_bytes: int = 0
     media_type: str | None = None
     sha256: str | None = None
@@ -224,6 +242,14 @@ class PartRecord(Model):
     title_block: TitleBlock = TitleBlock()
     requirements: list[Extracted] = Field([], description="Пункты технических требований")
     parameters: list[Parameter] = []
+    variants: list[Extracted] = Field(
+        [],
+        description=(
+            "Исполнения детали, которые чертёж показывает надписью «X-10 – зеркально» или таблицей исполнений: "
+            "обозначение исполнения и область надписи. Позиция такого исполнения в спецификации закрыта этим "
+            "чертежом. С версии 1.14"
+        ),
+    )
 
 
 class SpecRow(Model):

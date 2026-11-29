@@ -1,4 +1,4 @@
-"""Интерфейс конвейера обработки комплекта."""
+"""The interface of a pipeline that processes a kit."""
 
 from __future__ import annotations
 
@@ -17,5 +17,5 @@ class Pipeline(Protocol):
     version: str
 
     def run(self, input_dir: Path, *, kit_id: str, kit_name: str, progress: ProgressCallback = no_progress) -> Report:
-        """Обрабатывает папку с комплектом и возвращает отчёт."""
+        """The report of the kit in ``input_dir``."""
         ...

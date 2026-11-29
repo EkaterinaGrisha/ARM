@@ -121,8 +121,6 @@ def to_csv(report: Report) -> str:
     return "\ufeff" + out.getvalue()
 
 
-# ------------------------------------------------------------------------ Excel
-
 HEADER_FILL = PatternFill("solid", fgColor="E8EDF5")
 
 
@@ -377,8 +375,6 @@ def to_xlsx(report: Report) -> bytes:
     wb.save(buf)
     return buf.getvalue()
 
-
-# ------------------------------------------------------------------------ HTML
 
 CSS = """
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2433;

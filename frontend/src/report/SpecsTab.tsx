@@ -37,7 +37,7 @@ export function SpecsTab() {
     const docs = index.docsByDesignation.get(des) ?? [];
     const found = docs.filter((d) => d.id !== spec.document_id);
     if (found.length) return { ok: true, docs: found };
-    // сборочная единица: достаточно её спецификации или СБ
+    // an assembly: its specification or its assembly drawing is enough
     const sb = index.docsByDesignation.get(`${des} СБ`) ?? [];
     return sb.length ? { ok: true, docs: sb } : { ok: false, docs: [] };
   };

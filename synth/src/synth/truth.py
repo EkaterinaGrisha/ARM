@@ -1,6 +1,6 @@
 """Ground truth of a synthetic kit: what each document holds, which discrepancies and problem files to expect.
 
-The evaluation compares a report with it (``backend/arm_web/evaluate.py`` reads the JSON these models write). Values
+The measurements of ``eval/`` compare a report with it, by the rule of ``eval/scoring.py``. Values
 are the text drawn on the sheet, and ``boxes`` say where: the page and the box as shares of the page from its top
 left corner, as ``kdcheck.schemas.SourceRef`` gives them. On a scan the boxes follow the sheet through its skew and
 shift, and ``capture`` says how the pixels were made: by :mod:`synth.degrade` or through Augraphy
@@ -234,12 +234,28 @@ SHEET_FILES = (
     "A document kept one sheet per file: path of each file → its sheet, the first sheet being the path the document is"
     " known by; the box of page N lies on the one page of the file of sheet N. Empty for a document in one file"
 )
+PAGES = (
+    "Pages of the file the document takes, from 1, when its file holds another document too: an assembly drawing"
+    " whose specification follows it. Boxes count the pages of the file. Empty for a document that takes its file"
+)
+
+
+def page_key(path: str, page: int) -> str:
+    """The key of a document that starts on ``page`` of the file ``path``, after another one: «path#page=3», as a
+    PDF viewer opens such a page. The document on page 1 is known by the path itself."""
+    return path if page == 1 else f"{path}#page={page}"
+
+
+def file_of(key: str) -> tuple[str, int]:
+    """The path of the file and the page a document of the truth starts on, from its key."""
+    path, _, page = key.partition("#page=")
+    return path, int(page or 1)
 
 
 class SpecTruth(Truth):
     """A specification; a group one of GOST 2.113 names its variant of layout in ``group`` and its variants."""
 
-    _sparse: ClassVar[tuple[str, ...]] = ("font_type", "group", "variants", "sheet_files")
+    _sparse: ClassVar[tuple[str, ...]] = ("font_type", "group", "variants", "sheet_files", "pages")
 
     kind: Literal["specification"] = "specification"
     designation: str
@@ -259,19 +275,21 @@ class SpecTruth(Truth):
     group: Literal["A", "B"] | None = Field(None, description="Variant A or B of GOST 2.113; none for a single one")
     variants: list[str] = Field([], description="The variants a group specification covers, the base one first")
     sheet_files: dict[str, int] = Field({}, description=SHEET_FILES)
+    pages: list[int] = Field([], description=PAGES)
 
     @classmethod
     def of(
         cls, spec: Spec, drawn: dict[str, DrawnBox] | None = None, capture: CaptureRecord | None = None
     ) -> SpecTruth:
         drawn = drawn or {}
+        pages = [page for page, _ in drawn.values()]
         return cls(
-            designation=spec.designation,
+            designation=spec.title,
             name=spec.name,
             litera=spec.litera,
             revision=last_change(spec.changes),
             rows=[RowTruth.of(r, drawn, i) for i, r in enumerate(spec.rows)],
-            sheets=max((page for page, _ in drawn.values()), default=1),
+            sheets=max(pages) - min(pages) + 1 if pages else 1,
             boxes={k: v for k, v in _boxes(drawn).items() if not k.startswith("row:")},
             origin=spec.output.kind,
             capture=capture,
@@ -342,10 +360,14 @@ class DrawingTruth(Truth):
     """A drawing: the title block and the margin columns as drawn; none for a cell the blank does not have.
 
     A group drawing of GOST 2.113 lists its variants in ``variants``, and its title block writes «См. табл.» for the
-    mass that changes from one variant to another.
+    mass that changes from one variant to another. The drawing of a part that shows its mirror variants lists them
+    there too, with the mass of the title block, or writes them at the top of its field, ``note``. An assembly drawing
+    with its specification as a table above the title block gives its rows in ``rows``: then it is the specification
+    of its designation without the code too, and one combined on A4 writes that designation (GOST 2.106, 1.4).
+    Material of rolled stock is the word, the profile and the grade, as a fraction of the title block writes them.
     """
 
-    _sparse: ClassVar[tuple[str, ...]] = ("font_type", "variants", "sheet_files")
+    _sparse: ClassVar[tuple[str, ...]] = ("font_type", "variants", "sheet_files", "pages", "rows", "note")
 
     kind: Literal["assembly_drawing", "part_drawing"]
     origin: Literal["vector", "raster", "scan"]
@@ -367,6 +389,9 @@ class DrawingTruth(Truth):
     font_type: Literal["A", "B"] = Field("A", description="The lettering of GOST 2.304 the document is drawn in")
     variants: list[VariantTruth] = Field([], description="The table of variants of a group drawing")
     sheet_files: dict[str, int] = Field({}, description=SHEET_FILES)
+    pages: list[int] = Field([], description=PAGES)
+    rows: list[RowTruth] = Field([], description="The specification drawn as a table on the field")
+    note: list[str] = Field([], description="Lines at the top of the field, «X-10 зеркальное изображение.»")
 
     @classmethod
     def of(
@@ -374,12 +399,13 @@ class DrawingTruth(Truth):
     ) -> DrawingTruth:
         drawn = drawn or {}
         keys = drawing.param_keys or [""] * len(drawing.expected_params)
+        table = drawing.spec.rows if drawing.spec is not None and drawing.packing in ("combined", "field") else []
         return cls(
             kind="assembly_drawing" if drawing.assembly else "part_drawing",
             origin=drawing.output.kind,
-            designation=drawing.designation,
+            designation=drawing.title or drawing.designation,
             name=drawing.name.replace("\n", " "),
-            material=drawing.material or None,
+            material=drawing.material.replace("\n", " ") or None,
             mass=drawing.mass or None,
             scale=drawing.scale,
             litera=drawing.litera,
@@ -400,11 +426,13 @@ class DrawingTruth(Truth):
                 for p, key in zip(drawing.expected_params, keys, strict=True)
             ],
             sheets=drawing.sheets,
-            boxes={k: v for k, v in _boxes(drawn).items() if k in TITLE_FIELDS},
+            boxes={k: v for k, v in _boxes(drawn).items() if k in (*TITLE_FIELDS, "note")},
             requirement_boxes=[Box.of(drawn.get(f"requirement:{i}")) for i in range(len(drawing.requirements))],
             capture=capture,
             font_type=drawing.font_type,
             variants=[VariantTruth.of(v, drawn, row) for row, v in enumerate(drawing.variants)],
+            rows=[RowTruth.of(r, drawn, i) for i, r in enumerate(table)],
+            note=list(drawing.note),
         )
 
 
@@ -445,13 +473,37 @@ class ExpectedDiscrepancy(Truth):
 
 
 class KitTruth(Truth):
+    _sparse: ClassVar[tuple[str, ...]] = ("structures",)
+
     root: str
-    documents: dict[str, DocumentTruth] = Field(description="By the path of the file in the kit")
+    documents: dict[str, DocumentTruth] = Field(
+        description="By the path of the file in the kit; a document after another one in its file by page_key"
+    )
     discrepancies: list[ExpectedDiscrepancy] = []
     problem_files: dict[str, str] = Field({}, description="Path of the file → the document status to expect")
     seed: int | None = None
     mutations: list[str] = Field([], description="Mutations applied to the kit, in order")
     notes: list[str] = Field([], description="Disputed cases of a kit labelled by hand and how they were settled")
+    structures: dict[str, int] = Field({}, description="Structures of synth.kits.Structures in the kit, as counted")
+
+    def specifications(self) -> list[SpecTruth]:
+        """Every specification of the kit: those on sheets of their own or after their drawing, and those an assembly
+        drawing holds as a table on its field, under its designation without the code of the drawing."""
+        specs = [d for d in self.documents.values() if isinstance(d, SpecTruth)]
+        for d in self.documents.values():
+            if isinstance(d, DrawingTruth) and d.rows:
+                designation = d.designation.removesuffix("СБ").rstrip()
+                specs.append(
+                    SpecTruth(
+                        designation=designation,
+                        name=d.name,
+                        litera=d.litera or "",
+                        revision=d.revision,
+                        rows=d.rows,
+                        origin=d.origin,
+                    )
+                )
+        return specs
 
     def write(self, path: Path) -> None:
         path.write_text(json.dumps(self.model_dump(mode="json"), ensure_ascii=False, indent=2), encoding="utf-8")

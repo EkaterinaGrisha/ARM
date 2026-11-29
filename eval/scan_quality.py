@@ -38,6 +38,7 @@ from typing import Any
 
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
+import scoring
 from kdcheck.pipeline import BaselinePipeline
 from kdcheck.run import load_settings, ocr_available
 from kdcheck.schemas import Report
@@ -61,9 +62,6 @@ OUT = Path(__file__).resolve().parent / "results"
 SCAN_SHARE, RASTER_SHARE = 0.45, 0.3
 UNREADABLE = 6  # drawings captured below what a person reads, for the table of statistics
 STATS = ("dpi", "ink", "paper", "noise", "stroke", "specks", "uneven", "skew")
-
-
-# ---------------------------------------------------------------------------------------- image statistics
 
 
 def page_image(path: Path) -> tuple[Image.Image, float, str]:
@@ -267,9 +265,6 @@ def envelope(measured: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return result
 
 
-# ---------------------------------------------------------------------------------------- reading by class
-
-
 def _key(doc: DrawingTruth | SpecTruth) -> str:
     return "vector" if doc.capture is None else doc.capture.group
 
@@ -285,7 +280,7 @@ def score(
 ) -> None:
     """Right values by input and class; for the title blocks of drawings also by resolution and by pixels, and in
     ``fields``, by the path of each drawing, whether each of its fields was read right."""
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     statuses = {d.path: d.status for d in report.documents}
     parts = {p.document_id: p for p in report.parts}
     specs = {s.document_id: s for s in report.specifications}
@@ -360,9 +355,6 @@ def unreadable_status(paths: list[Path]) -> dict[str, int]:
     folder = paths[0].parent
     report = BaselinePipeline(load_settings(use_ocr=True)).run(folder, kit_id=folder.name, kit_name=folder.name)
     return {"scans": len(paths), "unreadable": sum(d.status == "unreadable" for d in report.documents)}
-
-
-# ---------------------------------------------------------------------------------------- the stress corpus
 
 
 def stress_corpus(count: int, seed: int) -> tuple[dict[Path, KitTruth], dict[str, Any]]:
@@ -451,9 +443,6 @@ def pairs(
                 counts["only_degrade"] += right and not other_right
                 counts["only_augraphy"] += other_right and not right
     return {"by_class": {k: dict(v) for k, v in by_class.items()}, "unpaired": unpaired}
-
-
-# ---------------------------------------------------------------------------------------- corpus and output
 
 
 def corpus(count: int, seed: int) -> tuple[dict[Path, KitTruth], list[Path]]:

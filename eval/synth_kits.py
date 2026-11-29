@@ -3,7 +3,8 @@
 Builds the corpus of ``synth.kits`` from its seed into ``data/synth/kits`` (outside git), runs the baseline pipeline
 on each kit with OCR and without, and compares the report with the truth of the kit:
 
-- discrepancies by rule, or by type for those the core has no rule for, matched on the designation;
+- discrepancies by rule, or by type for those the core had no rule for when the corpus was built, matched on the
+  designation; a finding of such a type is matched by its type, so the truth of a frozen corpus stays as it is;
 - the same by the mutation that planted them;
 - false discrepancies on the clean kits;
 - statuses of the problem files;
@@ -20,6 +21,12 @@ on each kit with OCR and without, and compares the report with the truth of the 
 Writes eval/results/synth-kits.json and eval/results/synth-kits.md.
 
     uv run python eval/synth_kits.py [--kits 20] [--seed 1] [--sheet-files 0.5]
+    uv run python eval/synth_kits.py --heldout [--vlm MODEL]
+
+``--heldout`` measures the held-out corpus instead (``synth.heldout``): it builds nothing, checks the files of
+data/synth/heldout against eval/heldout_corpus.json, reads the truth of each kit from its file and writes
+eval/results/heldout-kits.json and .md. Recall and precision get 95 % bootstrap intervals over kits: the
+discrepancies of one kit are not independent.
 
 ``--sheet-files`` is the share of kits that keep their rasters and scans one sheet per file. ``--cache`` keeps the
 readings of OCR in data/cache (ADR-0018): a second run of the same corpus reads nothing again.
@@ -40,16 +47,21 @@ from typing import Any
 
 import scoring
 from kdcheck import cache as read_cache
+from kdcheck.normalize.designations import base_designation
 from kdcheck.pipeline import BaselinePipeline
 from kdcheck.report.labels import PARAMETER_CATEGORY
 from kdcheck.run import load_settings, ocr_available
-from kdcheck.schemas import Extracted, Parameter, Report
-from synth.truth import Box, DrawingTruth, KitTruth, SpecTruth
+from kdcheck.schemas import Discrepancy, Extracted, Parameter, Report
+from synth.model import SEE_TABLE
+from synth.truth import Box, DrawingTruth, KitTruth, SpecTruth, file_of
 
-from synth import kits, mutations
+from synth import heldout, kits, mutations
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "data" / "synth" / "kits"
+HELDOUT = ROOT / "data" / "synth" / "heldout"
+# the folder of each version of the held-out corpus and the name of its results
+HELDOUTS = {"v1": (HELDOUT, "heldout-kits"), "v2": (ROOT / "data" / "synth" / "heldout-v2", "heldout-v2-kits")}
 CACHE = ROOT / "data" / "cache"
 OUT = Path(__file__).resolve().parent / "results"
 
@@ -64,9 +76,11 @@ def _cause(key: Key, truth: KitTruth, *, missed: bool, use_ocr: bool) -> str:
     """A guess at why the report and the truth differ, for the error analysis."""
     rule, designation = key
     base = designation.removesuffix(" СБ")
-    rows = [r for doc in truth.documents.values() if doc.kind == "specification" for r in doc.rows]
+    rows = [r for spec in truth.specifications() for r in spec.rows]
     if not missed and rule == "B1.MISSING.001" and any(r.designation == designation and r.fmt == "БЧ" for r in rows):
         return "«БЧ» в графе «Формат» прочитана иначе, чем её путает OCR"
+    if structure := _structure_cause(rule, base, truth, missed=missed):
+        return structure
     if group := _group_cause(rule, base, truth, missed=missed):
         return group
     if missed and all(d.origin != "vector" for d in truth.documents.values() if isinstance(d, SpecTruth)):
@@ -103,8 +117,40 @@ def _cause(key: Key, truth: KitTruth, *, missed: bool, use_ocr: bool) -> str:
         what = "растр" if swapped[0].origin == "raster" else "скан"
         return f"{what} спецификации: OCR заменил цифру, вышло обозначение другой позиции комплекта"
     if not rule.startswith("B1."):
-        return "у ядра нет правила для этого типа"
+        return "находки этого типа нет"
     return "—"
+
+
+def _structure_cause(rule: str, designation: str, truth: KitTruth, *, missed: bool) -> str | None:
+    """Why the core adds a discrepancy around a structure of documents of the review of test (synth.kits.Structures),
+    or misses one planted in it; none when the designation is in no such structure."""
+    drawings = [d for d in truth.documents.values() if isinstance(d, DrawingTruth)]
+    specs = truth.specifications()
+    shown = {line.split()[0] for d in drawings for line in d.note if "зеркальное" in line}
+    shown |= {v.designation for d in drawings if d.mass != SEE_TABLE for v in d.variants[1:]}
+    if rule.startswith("B1.MISSING.") and designation in shown:
+        return "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений"
+    if designation.endswith(("-А", "-Б")) or any(r.designation == f"{designation}-А" for s in specs for r in s.rows):
+        return "буквенный суффикс «-А», «-Б» системы обозначений по модели"
+    if rule == "B1.VERSION.001" and len({d.name for d in drawings if d.designation == designation}) > 1:
+        return "две разные детали под одним обозначением приняты за версии одной"
+    # the assembly itself, or the one whose specification lists the designation
+    owners = {designation} | {_bare(s.designation) for s in specs if any(r.designation == designation for r in s.rows)}
+    for key, doc in truth.documents.items():
+        if isinstance(doc, DrawingTruth) and doc.rows and _bare(doc.designation) in owners:
+            if doc.designation.endswith("СБ"):
+                return "спецификация таблицей на поле сборочного чертежа"
+            return "спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»"
+        if isinstance(doc, SpecTruth) and file_of(key)[1] > 1 and _bare(doc.designation) in owners:
+            return "спецификация на страницах PDF сборочного чертежа"
+    if any(s.designation != _bare(s.designation) for s in specs if _bare(s.designation) in owners):
+        return "код «СП» после обозначения в основной надписи спецификации"
+    return None
+
+
+def _bare(designation: str) -> str:
+    """A designation of the truth without the code of an assembly drawing or of a maker's specification."""
+    return designation.removesuffix("СБ").removesuffix("СП").rstrip()
 
 
 def _swapped(a: str, b: str) -> bool:
@@ -137,8 +183,14 @@ def _group_cause(rule: str, designation: str, truth: KitTruth, *, missed: bool) 
 def compare(report: Report, truth: KitTruth) -> dict[str, Any]:
     expected = _expected(truth)
     want = Counter(key for key, _ in expected)
-    got = Counter((d.rule_id or d.type, d.designation or "") for d in report.discrepancies)
-    preliminary = Counter((d.rule_id or d.type, d.designation or "") for d in report.discrepancies if d.preliminary)
+    typed = {key for key in want if not key[0].startswith("B1.")}
+
+    def key(d: Discrepancy) -> Key:
+        own = (d.rule_id or d.type, d.designation or "")
+        return (d.type, own[1]) if (d.type, own[1]) in typed and own not in want else own
+
+    got = Counter(key(d) for d in report.discrepancies)
+    preliminary = Counter(key(d) for d in report.discrepancies if d.preliminary)
     found = want & got
     by_mutation: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     left = Counter(found)
@@ -170,7 +222,7 @@ def parameters(
     and extra, and of the found ones with a number or a unit in the truth, how many have them right; in ``lost``, the
     wordings of the items of technical requirements whose parameters a vector drawing loses, digits as N; in
     ``wrong``, the values found wrong, as «category: truth → report»."""
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     for path, doc in truth.documents.items():
         if not isinstance(doc, DrawingTruth):
@@ -223,7 +275,7 @@ def regions(report: Report, truth: KitTruth, tally: dict[str, Counter[str]], wro
     «<input>:<what>», how many values have a region to check and how many are right; in ``wrong``, why the others
     are not, as «what: why». A value the core did not give is not counted, its reading is measured elsewhere; nor is one
     taken from the file name, which has no region on the sheet."""
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     paths = {d.id: d.path for d in report.documents}
     parts = {p.document_id: p for p in report.parts}
     specs = {sp.document_id: sp for sp in report.specifications}
@@ -332,7 +384,7 @@ def _ratio(numerator: int, denominator: int) -> float | None:
     return round(numerator / denominator, 3) if denominator else None
 
 
-def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None) -> dict[str, Any]:
+def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None, folder: Path = CORPUS) -> dict[str, Any]:
     settings = load_settings(use_ocr=use_ocr, use_vlm=model is not None)
     if model is not None:  # the model reads title blocks and specification rows of rasters (ADR-0019, ADR-0021)
         vlm = settings.models.vlm.model_copy(update={"model": model})
@@ -351,15 +403,26 @@ def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None) ->
     misplaced: Counter[str] = Counter()
     sheets: Counter[str] = Counter()
     sheets_wrong: list[dict[str, str]] = []
+    by_kit: list[tuple[int, int, int]] = []  # found, expected, extra
+    trees: list[dict[str, Any]] = []
+    rule_by_kit: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for name, truth in truths.items():
-        report = pipeline.run(CORPUS / name, kit_id=name, kit_name=name)
+        print(f"{_run_label({'ocr': use_ocr, 'model': model})}: {name}", flush=True)
+        report = pipeline.run(folder / name, kit_id=name, kit_name=name)
         parameters(report, truth, tally, lost, wrong)
         regions(report, truth, places, misplaced)
         sheet_files(report, truth, sheets, sheets_wrong, name)
+        specs = truth.specifications()
+        trees.append(scoring.tree(report.tree, specs, lambda d: base_designation(_bare(d))))
         result = compare(report, truth)
+        kit: dict[str, Counter[str]] = defaultdict(Counter)
         for part in ("expected", "found", "missed", "extra", "found_preliminary", "extra_preliminary"):
             for (rule, _), count in result[part].items():
                 rules[rule][part] += count
+                kit[rule][part] += count
+        by_kit.append(tuple(sum(c[part] for c in kit.values()) for part in ("found", "expected", "extra")))
+        for rule, c in kit.items():
+            rule_by_kit[rule].append((c["found"], c["expected"]))
         for mutation, (hit, total) in result["by_mutation"].items():
             by_mutation[mutation][0] += hit
             by_mutation[mutation][1] += total
@@ -391,6 +454,7 @@ def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None) ->
                 "extra": c["extra"],
                 "precision": _ratio(c["found"], c["found"] + c["extra"]),
                 "recall": _ratio(c["found"], c["expected"]),
+                "recall_interval": scoring.interval(rule_by_kit[rule]),
             }
         )
     expected = sum(r["expected"] for r in table)
@@ -411,6 +475,8 @@ def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None) ->
             "found_preliminary": found - found_sure,
             "extra_preliminary": extra - extra_sure,
             "precision_sure": _ratio(found_sure, found_sure + extra_sure),
+            "recall_interval": scoring.interval([(f, e) for f, e, _ in by_kit]),
+            "precision_interval": scoring.interval([(f, f + x) for f, _, x in by_kit]),
         },
         "rules": table,
         "mutations": {m: {"found": h, "expected": t} for m, (h, t) in sorted(by_mutation.items())},
@@ -438,6 +504,21 @@ def run(truths: dict[str, KitTruth], use_ocr: bool, model: str | None = None) ->
         "wrong_regions": dict(misplaced.most_common()),
         "sheet_files": {**dict(sheets), "share": _ratio(sheets["right"], sheets["files"])},
         "sheet_files_wrong": sheets_wrong,
+        "tree": tree_total(trees),
+    }
+
+
+def tree_total(trees: list[dict[str, Any]]) -> dict[str, Any]:
+    """The edges of the trees of all kits, with intervals over kits."""
+    total = {
+        k: sum(t[k] for t in trees) for k in ("edges", "report_edges", "found", "quantity_checked", "quantity_right")
+    }
+    return {
+        **total,
+        "recall": _ratio(total["found"], total["edges"]),
+        "precision": _ratio(total["found"], total["report_edges"]),
+        "recall_interval": scoring.interval([(t["found"], t["edges"]) for t in trees]),
+        "precision_interval": scoring.interval([(t["found"], t["report_edges"]) for t in trees]),
     }
 
 
@@ -453,13 +534,24 @@ def _number(value: float | None) -> str:
     return "—" if value is None else f"{value:g}"
 
 
+def _interval(bounds: list[float] | None) -> str:
+    return f" ({bounds[0]:.2f}–{bounds[1]:.2f})" if bounds else ""
+
+
 def markdown(result: dict[str, Any]) -> str:
     corpus = result["corpus"]
+    model = " --vlm " + corpus["model"] if corpus.get("model") else ""
+    command = (
+        f"--heldout{model}"
+        if corpus.get("heldout")
+        else f"--kits {corpus['kits']} --seed {corpus['seed']} --sheet-files {corpus['sheet_files']:g}{model}"
+    )
+    title = "на отложенном синтетическом корпусе" if corpus.get("heldout") else "на синтетических комплектах"
+    name = result.get("name", "synth-kits")
     lines = [
-        "# Блоки 1 и 2 на синтетических комплектах",
+        f"# Блоки 1 и 2 {title}",
         "",
-        f"Получено `uv run python eval/synth_kits.py --kits {corpus['kits']} --seed {corpus['seed']} "
-        f"--sheet-files {corpus['sheet_files']:g}{' --vlm ' + corpus['model'] if corpus.get('model') else ''}` "
+        f"Получено `uv run python eval/synth_kits.py {command}` "
         f"{result['date']}; {result['machine']}; Tesseract {result['tesseract'] or 'нет'}. "
         f"Корпус: {corpus['kits']} комплектов из `synth.kits`, из них {corpus['clean']} без ошибок; заложено "
         f"{corpus['planted']} расхождений и {corpus['problem_files']} проблемных файлов. Из {corpus['documents']} "
@@ -467,7 +559,13 @@ def markdown(result: dict[str, Any]) -> str:
         f"{corpus['captured'].get('raster', 0)}; их классы качества — в [scan-quality.md](scan-quality.md). "
         f"По листу в файле, с «(N)» в имени, лежат {corpus['sheet_documents']} документов в "
         f"{corpus['sheet_file_count']} файлах. "
-        "Полностью — в [synth-kits.json](synth-kits.json), там же каждая ошибка с комплектом и обозначением.",
+        f"Полностью — в [{name}.json]({name}.json), там же каждая ошибка с комплектом и обозначением."
+        + (
+            f" Корпус заморожен манифестом [heldout_corpus.json](../heldout_corpus.json), сид {corpus['seed']}, и "
+            "сверен с ним перед прогоном; интервалы — 95 %, бутстреп по комплектам."
+            if corpus.get("heldout")
+            else ""
+        ),
         "",
         "Расхождение найдено, если в отчёте есть то же правило (для типов без правила — тот же тип) с тем же "
         "обозначением. Лишнее — срабатывание, которого нет в разметке.",
@@ -479,7 +577,8 @@ def markdown(result: dict[str, Any]) -> str:
             f"## {_run_label(run_)}" + (READ_BY_MODEL if run_.get("model") else ""),
             "",
             f"Всего: найдено {total['found']} из {total['expected']}, лишних {total['extra']}; "
-            f"точность {_number(total['precision'])}, полнота {_number(total['recall'])}. "
+            f"точность {_number(total['precision'])}{_interval(total.get('precision_interval'))}, "
+            f"полнота {_number(total['recall'])}{_interval(total.get('recall_interval'))}. "
             + _preliminary(total)
             + f"Проблемные файлы: верный статус у {files['right']} из {files['total']}. "
             f"Ложных срабатываний на {run_['clean_kits']} чистых комплектах: {len(run_['clean_false'])}.",
@@ -490,7 +589,7 @@ def markdown(result: dict[str, Any]) -> str:
         for r in run_["rules"]:
             lines.append(
                 f"| `{r['rule']}` | {r['expected']} | {r['found']} | {r['missed']} | {r['extra']} | "
-                f"{_number(r['precision'])} | {_number(r['recall'])} |"
+                f"{_number(r['precision'])} | {_number(r['recall'])}{_interval(r.get('recall_interval'))} |"
             )
         if run_["causes"]:
             lines += ["", "| Ошибка и причина | Число |", "| --- | --- |"]
@@ -501,6 +600,7 @@ def markdown(result: dict[str, Any]) -> str:
         if run_["other_statuses"]:
             other = ", ".join(f"{k}: {v}" for k, v in sorted(run_["other_statuses"].items()))
             lines += ["", f"Прочие непустые статусы документов, не заложенные как проблемные файлы: {other}."]
+        lines += _tree_section(run_)
         lines += _parameters_section(run_)
         lines += _regions_section(run_)
         lines += _sheets_section(run_)
@@ -513,6 +613,19 @@ READ_BY_MODEL = " на основных надписях, строках спе�
 def _run_label(run_: dict[str, Any]) -> str:
     label = f"OCR {'включён' if run_['ocr'] else 'выключен'}"
     return label + (f", модель {run_['model']}" if run_.get("model") else "")
+
+
+def _tree_section(run_: dict[str, Any]) -> list[str]:
+    t = run_.get("tree")
+    if not t:
+        return []
+    return [
+        "",
+        f"Дерево изделия: рёбер «сборочная единица → позиция» в разметке {t['edges']}, в отчёте {t['report_edges']}, "
+        f"совпало {t['found']}; полнота {_number(t['recall'])}{_interval(t.get('recall_interval'))}, точность "
+        f"{_number(t['precision'])}{_interval(t.get('precision_interval'))}. Количество верно у {t['quantity_right']} "
+        f"из {t['quantity_checked']} совпавших рёбер, где разметка его задаёт.",
+    ]
 
 
 def _sheets_section(run_: dict[str, Any]) -> list[str]:
@@ -626,17 +739,37 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sheet-files", type=float, default=0.5, help="доля комплектов с растрами по листу в файле")
     parser.add_argument("--cache", action="store_true", help="брать и хранить прочтения OCR в data/cache (ADR-0018)")
     parser.add_argument("--vlm", metavar="MODEL", help="ещё прогон с OCR и этой моделью на растрах и сканах")
+    parser.add_argument(
+        "--heldout",
+        nargs="?",
+        const="v1",
+        choices=sorted(heldout.VERSIONS),
+        help="отложенный корпус этой версии, по умолчанию v1, один раз",
+    )
     args = parser.parse_args(argv)
-    shutil.rmtree(CORPUS, ignore_errors=True)
-    CORPUS.mkdir(parents=True)
-    built = kits.corpus(CORPUS, args.kits, args.seed, sheet_files_share=args.sheet_files)
-    truths = {f"kit_{i:03d}": t for i, t in enumerate(built, start=1)}
+    if args.heldout:
+        folder, name = HELDOUTS[args.heldout]
+        manifest = heldout.Manifest.read(ROOT / heldout.VERSIONS[args.heldout][1])
+        if problems := heldout.verify(folder, manifest):
+            raise SystemExit("Корпус не совпадает с манифестом:\n" + "\n".join(problems[:20]))
+        truths = {p.name.removesuffix("_truth.json"): KitTruth.read(p) for p in sorted(folder.glob("kit_*_truth.json"))}
+        args.kits, args.seed, args.sheet_files = len(truths), manifest.parameters.seed, manifest.parameters.sheet_files
+    else:
+        folder, name = CORPUS, "synth-kits"
+        shutil.rmtree(CORPUS, ignore_errors=True)
+        CORPUS.mkdir(parents=True)
+        built = kits.corpus(
+            CORPUS, args.kits, args.seed, sheet_files_share=args.sheet_files, structures=kits.TEST_REVIEW
+        )
+        truths = {f"kit_{i:03d}": t for i, t in enumerate(built, start=1)}
     split = [d for t in truths.values() for d in t.documents.values() if len(d.sheet_files) > 1]
     result = {
+        "name": name,
         "date": datetime.now(UTC).date().isoformat(),
         "machine": f"{platform.system()} {platform.machine()}, Python {platform.python_version()}",
         "tesseract": _tesseract() if ocr_available() else None,
         "corpus": {
+            "heldout": args.heldout,
             "kits": args.kits,
             "seed": args.seed,
             "sheet_files": args.sheet_files,
@@ -653,12 +786,14 @@ def main(argv: list[str] | None = None) -> int:
         "runs": [],
     }
     with read_cache.use(CACHE if args.cache else None):
-        result["runs"] = [run(truths, use_ocr) for use_ocr in ([False, True] if ocr_available() else [False])]
+        result["runs"] = [
+            run(truths, use_ocr, folder=folder) for use_ocr in ([False, True] if ocr_available() else [False])
+        ]
         if args.vlm and ocr_available():
-            result["runs"].append(run(truths, True, args.vlm))
+            result["runs"].append(run(truths, True, args.vlm, folder))
     OUT.mkdir(exist_ok=True)
-    (OUT / "synth-kits.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (OUT / "synth-kits.md").write_text(markdown(result), encoding="utf-8")
+    (OUT / f"{name}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (OUT / f"{name}.md").write_text(markdown(result), encoding="utf-8")
     print(markdown(result))
     return 0
 

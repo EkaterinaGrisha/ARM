@@ -27,7 +27,7 @@ function parseBox(raw: string | null): BBox | null {
   return parts.length === 4 && parts.every((v) => Number.isFinite(v)) ? (parts as BBox) : null;
 }
 
-/** Состояние просмотрщика хранится в адресной строке: ссылку на значение можно переслать коллеге. */
+/** The state of the viewer lives in the address bar, so a link to a value can be sent on. */
 export function ReportProvider({ jobId, report, children }: { jobId: string; report: Report; children: ReactNode }) {
   const [params, setParams] = useSearchParams();
   const index = useMemo(() => buildIndex(report), [report]);

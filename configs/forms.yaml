@@ -167,6 +167,8 @@ specification:                   # GOST 2.106, form 1
     name: наимен                 # form 5 of GOST 2.113 breaks it: «Наимено-вание»
   header_pages: 2                # the header is looked for on this many first pages with text
   header_zone: 0.3               # the header lies above this share of the sheet height
+  field_reach: 250               # a table on the field of an assembly drawing stands on its title block (ADR-0035): its
+                                 # headers are at most this far above the block and within its width
   header_row_tolerance: 4        # the two headers differ in height by less than this
   scale_range: [0.6, 1.6]        # a scale measured between the headers is used within this range of the nominal one
   header_gap: 2                  # rows start this far below the headers
@@ -227,3 +229,10 @@ tech_requirements:               # the text block right above the title block; d
                                  # this far right of the rows below it: its rows start at one left edge, text of the field
                                  # next to it does not
   row_overlap: 0.5               # OCR splits a row into pieces: pieces of one row share this part of their height
+  number_gap: 5                  # a number of an item may stand in a column of its own: its text starts at most this
+                                 # many heights of its line right of it; 1.1–1.9 in the text layers of arm-3 and synth,
+                                 # 3.7 in OCR, whose box of a digit is lower
+  storey_chars: 6                # «±IT14/2» may be written as a fraction in two storeys, «IT14» over «2»; each storey
+                                 # is a line of its own of this many characters at most
+  storey_overlap: 0.25           # share of its height the denominator starts above the bottom of the line of a numerator
+                                 # the text layer joined to its row; a row below starts under that bottom

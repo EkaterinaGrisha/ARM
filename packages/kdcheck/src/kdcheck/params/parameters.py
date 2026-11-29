@@ -44,9 +44,6 @@ GENERAL_FITS = re.compile(r"\b[HhJjs]{1,2}\d{1,2}\b|±\s?(?:IT\s?\d{1,2}|t\s?\d)
 # a sign of roughness right before it, «√Ra 6,3», OCR reads as «V» or «У»
 ROUGHNESS = re.compile(rf"(?:(?<=[√VУ])|(?<![A-Za-zА-Яа-я]))(?P<p>[RРВК][aаzг])\s?(?P<v>{NUM})")
 
-
-# ---------------------------------------------------------------- drawing field annotations
-
 # A tolerance field of GOST 25346: the letters of its fundamental deviations, I, L, O, Q and W never among them, and
 # no X either, whose look is that of «×» in a chamfer «5×45°» or a count «4×Ø10»; a grade IT1–IT18.
 FIT = re.compile(

@@ -21,12 +21,14 @@ rules:
   B1.POS.001: {enabled: true, severity: medium}      # one position number on several rows of a specification
   B1.POS.002: {enabled: true, severity: medium}      # a component row of a specification without a quantity
   B1.POS.003: {enabled: true, severity: medium}      # a position of an assembly or a part without a designation
+  B1.POS.004: {enabled: true, severity: high}        # a position written with the designation of its own assembly
   B1.FIRSTUSE.001: {enabled: true, severity: low}    # «Перв. примен.» names an assembly of the kit that does not list it
   B1.MASS.001: {enabled: true, severity: medium}     # an assembly weighs less than its own parts with their quantities
 
 sheets:                          # B1.SHEETS.001 (ADR-0017)
   count_methods: [text_layer]    # «Листов» read this way counts the sheets of a document; OCR reads the 1 of the GOST
                                  # lettering as 7, so without it a document is short of sheets only by a gap in their numbers
+  count_agreed: true             # and so does «Листов» that OCR and the model read the same (ADR-0019)
 
 positions:                       # B1.POS.001–B1.POS.003 (ADR-0027)
   methods: [text_layer]          # rows read this way are checked: OCR reads the 1 of the GOST lettering as 7 and

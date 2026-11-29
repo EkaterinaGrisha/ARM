@@ -10,7 +10,7 @@ import { useReport } from "./ReportContext";
 type Filter = "all" | "problems" | DocumentStatus;
 
 export function DocumentsTab() {
-  const { report, openDocument } = useReport();
+  const { report, index, openDocument } = useReport();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const byStatus = useMemo(() => {
@@ -19,6 +19,12 @@ export function DocumentsTab() {
     return m;
   }, [report.documents]);
   const problems = report.documents.filter((d) => d.status !== "ok");
+  // files of later sheets under the first sheet of their document (`sheet_of`, contract 1.4)
+  const laterSheets = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const d of report.documents) if (d.sheet_of) m.set(d.sheet_of, (m.get(d.sheet_of) ?? 0) + 1);
+    return m;
+  }, [report.documents]);
 
   const rows = report.documents.filter(
     (d) =>
@@ -99,6 +105,23 @@ export function DocumentsTab() {
               },
             },
             { key: "pages", header: "Стр.", className: "num", sort: (d) => d.pages.length, render: (d) => d.pages.length || "—" },
+            {
+              key: "sheet",
+              header: "Лист",
+              sort: (d) => d.sheet ?? 0,
+              render: (d) =>
+                d.sheet_of ? (
+                  <span className="nowrap" title="Последующий лист документа, начатого в другом файле">
+                    {d.sheet ?? "?"} <span className="subtle">· к {index.docs.get(d.sheet_of)?.file_name ?? "первому листу"}</span>
+                  </span>
+                ) : laterSheets.has(d.id) ? (
+                  <span className="nowrap" title="Первый лист документа, разложенного по листу в файл">
+                    {d.sheet ?? 1} <span className="subtle">· файлов {laterSheets.get(d.id)! + 1}</span>
+                  </span>
+                ) : (
+                  <span className="subtle">—</span>
+                ),
+            },
             { key: "format", header: "Формат", sort: (d) => sheetFormats(d), render: (d) => <span className="nowrap">{sheetFormats(d) || "—"}</span> },
             { key: "size", header: "Размер", className: "num", sort: (d) => d.size_bytes, render: (d) => <span className="nowrap">{formatBytes(d.size_bytes)}</span> },
             { key: "des", header: "Обозначение", sort: (d) => d.designation, render: (d) => <span className="mono nowrap">{d.designation ?? "—"}</span> },

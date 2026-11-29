@@ -66,7 +66,12 @@ class ProcessPipeline:
         started = time.monotonic()
         with log_path.open("wb") as log:
             # A session of its own, so a timeout stops the whole group, OCR subprocesses included.
-            proc = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, cwd=output_dir, start_new_session=True)
+            # onnxruntime may spin for ever at the exit of a process reading files, in the teardown of its telemetry:
+            # the job would wait for it until the timeout
+            env = {**os.environ, "ORT_DISABLE_TELEMETRY": os.environ.get("ORT_DISABLE_TELEMETRY", "1")}
+            proc = subprocess.Popen(
+                args, stdout=log, stderr=subprocess.STDOUT, cwd=output_dir, start_new_session=True, env=env
+            )
             try:
                 while proc.poll() is None:
                     if time.monotonic() - started > limit:

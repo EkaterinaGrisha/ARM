@@ -13,7 +13,7 @@ import type {
 import { extractedText, rowQuantity } from "./format";
 import { DISCREPANCY_TYPES, PARAMETER_CATEGORY, TITLE_FIELD_LABELS } from "./labels";
 
-/** Значение отчёта, привязанное к области страницы, — для просмотрщика документов. */
+/** A value of the report tied to a region of a page, for the document viewer. */
 export interface SourceEntry {
   key: string;
   group: string;
@@ -105,7 +105,7 @@ export function walkTree(nodes: TreeNode[], fn: (node: TreeNode, depth: number, 
   }
 }
 
-/** Оставляет узлы, удовлетворяющие условию, вместе с их предками. */
+/** The nodes that meet the condition, with their ancestors. */
 export function filterTree(nodes: TreeNode[], pred: (node: TreeNode) => boolean): TreeNode[] {
   const result: TreeNode[] = [];
   for (const node of nodes) {
@@ -127,11 +127,34 @@ export function matchesQuery(query: string, ...values: (string | null | undefine
   return values.some((v) => v && v.toLowerCase().replace(/ё/g, "е").includes(q));
 }
 
-/** Форматы листов документа по страницам, каждый один раз. */
+/** The formats of the sheets of a document by its pages, each once. */
 export function sheetFormats(doc: DocumentInfo): string {
   return [...new Set(doc.pages.map((p) => p.format).filter(Boolean))].join(", ");
 }
 
 export function problemDocuments(report: Report): DocumentInfo[] {
   return report.documents.filter((d) => d.status !== "ok");
+}
+
+/** The files of a document kept one sheet per file (`sheet_of`, contract 1.4): the first sheet, then the later ones by
+ * number. A document in one file has itself only. */
+export function sheetFiles(docs: DocumentInfo[], docId: string): DocumentInfo[] {
+  const doc = docs.find((d) => d.id === docId);
+  if (!doc) return [];
+  const first = doc.sheet_of ?? doc.id;
+  const later = docs.filter((d) => d.sheet_of === first).sort((a, b) => (a.sheet ?? Infinity) - (b.sheet ?? Infinity));
+  return [...docs.filter((d) => d.id === first), ...later];
+}
+
+export interface SheetPage {
+  docId: string;
+  page: number;
+  sheet: number | null;
+}
+
+/** The pages of a document across its files, in order: the file, the page in it and the number of the sheet when known. */
+export function sheetPages(files: DocumentInfo[]): SheetPage[] {
+  return files.flatMap((f) =>
+    Array.from({ length: Math.max(1, f.pages.length) }, (_, i) => ({ docId: f.id, page: i + 1, sheet: f.sheet ? f.sheet + i : null })),
+  );
 }

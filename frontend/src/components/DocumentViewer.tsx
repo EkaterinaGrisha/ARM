@@ -4,13 +4,13 @@ import { documentFileUrl, pageImageUrl } from "../api/client";
 import type { BBox } from "../api/types";
 import { formatBytes, formatPercent } from "../lib/format";
 import { DOCUMENT_KIND, METHOD, ORIGIN } from "../lib/labels";
-import { sameBox, type SourceEntry } from "../lib/report";
+import { sameBox, sheetFiles, sheetPages, type SourceEntry } from "../lib/report";
 import { useReport } from "../report/ReportContext";
 import { DocStatusBadge } from "./common";
 
 const ZOOMS = [1, 1.5, 2, 3, 4];
 
-/** Масштаб, при котором подсвеченная область хорошо видна, но остаётся контекст вокруг неё. */
+/** A zoom at which the highlighted region is plain to see with some of the sheet around it. */
 function autoZoom(box: BBox | null): number {
   if (!box) return 1;
   const w = box[2] - box[0];
@@ -18,13 +18,18 @@ function autoZoom(box: BBox | null): number {
   return ZOOMS.reduce((best, z) => (Math.abs(z - target) < Math.abs(best - target) ? z : best), 1);
 }
 
-/** Просмотр страницы документа с подсветкой областей, из которых извлечены значения. */
+/** A page of a document with the regions its values were read from highlighted. */
 export function DocumentViewer() {
-  const { viewer, index, jobId, closeViewer, openSource, openDocument } = useReport();
+  const { viewer, index, report, jobId, closeViewer, openSource, openDocument } = useReport();
   const doc = viewer ? index.docs.get(viewer.docId) : undefined;
   const pageCount = doc?.pages.length ?? 0;
   const pageNo = Math.min(Math.max(1, viewer?.page ?? 1), Math.max(1, pageCount));
   const page = doc?.pages[pageNo - 1];
+  // a document kept one sheet per file pages as one: the pages of all its files in order
+  const files = useMemo(() => (doc ? sheetFiles(report.documents, doc.id) : []), [doc, report.documents]);
+  const pages = useMemo(() => sheetPages(files), [files]);
+  const at = pages.findIndex((p) => p.docId === doc?.id && p.page === pageNo);
+  const go = (i: number) => pages[i] && openDocument(pages[i].docId, pages[i].page);
   const [zoom, setZoom] = useState(() => autoZoom(viewer?.box ?? null));
   const [imgState, setImgState] = useState<"loading" | "ok" | "error">("loading");
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -56,19 +61,21 @@ export function DocumentViewer() {
   const fileUrl = doc ? documentFileUrl(jobId, doc.id) : null;
   const activeBox = viewer?.box ?? null;
 
+  // the box is an array: the effect follows its value, written as a key
   const boxKey = activeBox?.join(",");
   useEffect(() => {
-    setZoom(autoZoom(activeBox));
-  }, [viewer?.docId, boxKey]); // рамка — массив, сравниваем по значению
+    setZoom(autoZoom(boxKey ? (boxKey.split(",").map(Number) as BBox) : null));
+  }, [viewer?.docId, boxKey]);
 
   useEffect(() => setImgState(imageUrl ? "loading" : "error"), [imageUrl]);
 
   useEffect(() => {
     if (!viewer) return;
+    const step = (i: number) => openDocument(pages[i].docId, pages[i].page);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeViewer();
-      if (e.key === "ArrowRight" && doc && pageNo < pageCount) openDocument(doc.id, pageNo + 1);
-      if (e.key === "ArrowLeft" && doc && pageNo > 1) openDocument(doc.id, pageNo - 1);
+      if (e.key === "ArrowRight" && at >= 0 && at < pages.length - 1) step(at + 1);
+      if (e.key === "ArrowLeft" && at > 0) step(at - 1);
     };
     window.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
@@ -77,9 +84,9 @@ export function DocumentViewer() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [viewer, doc, pageNo, pageCount, closeViewer, openDocument]);
+  }, [viewer, at, pages, closeViewer, openDocument]);
 
-  // прокрутить к подсвеченной области
+  // scroll to the highlighted region
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const target = activeRef.current;
@@ -110,15 +117,15 @@ export function DocumentViewer() {
               {doc.designation && <> · <span className="mono">{doc.designation}</span></>}
             </span>
           </div>
-          {pageCount > 1 && (
+          {pages.length > 1 && (
             <div className="row" style={{ gap: 4 }}>
-              <button className="btn sm icon ghost" disabled={pageNo <= 1} onClick={() => openDocument(doc.id, pageNo - 1)} aria-label="Предыдущая страница">
+              <button className="btn sm icon ghost" disabled={at <= 0} onClick={() => go(at - 1)} aria-label="Предыдущий лист">
                 <ChevronLeft size={16} />
               </button>
-              <span className="num" style={{ fontSize: 13 }}>
-                {pageNo} / {pageCount}
+              <span className="num" style={{ fontSize: 13 }} title={files.length > 1 ? `Листы документа в ${files.length} файлах` : undefined}>
+                {files.length > 1 ? "Лист" : "Стр."} {at + 1} / {pages.length}
               </span>
-              <button className="btn sm icon ghost" disabled={pageNo >= pageCount} onClick={() => openDocument(doc.id, pageNo + 1)} aria-label="Следующая страница">
+              <button className="btn sm icon ghost" disabled={at >= pages.length - 1} onClick={() => go(at + 1)} aria-label="Следующий лист">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -212,6 +219,21 @@ export function DocumentViewer() {
             <div className="subtle" style={{ overflowWrap: "anywhere" }}>
               {doc.path}
             </div>
+            {files.length > 1 && (
+              <div className="muted">
+                Документ лежит по листу в файле, файлов: {files.length}
+                <div className="sheet-files">
+                  {files.map((f) => (
+                    <button key={f.id} type="button" className="doc-link" disabled={f.id === doc.id} onClick={() => openDocument(f.id)} title={f.path}>
+                      <span>
+                        {f.sheet ? `Лист ${f.sheet}: ` : ""}
+                        {f.file_name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           {groups.length === 0 && <p className="muted" style={{ padding: 14 }}>На этой странице нет привязанных значений.</p>}
           {groups.map(([group, list]) => (

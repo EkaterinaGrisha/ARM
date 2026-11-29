@@ -474,7 +474,8 @@ class _Layout:
 
 def find_table(gray: Image.Image, found: Corner, forms: Forms, rules: RegionRules) -> Table | None:
     """The table of a specification above a title block of form 2 or 2a: of form 1 of GOST 2.106, or a group one of
-    GOST 2.113 by variant B (ADR-0025); None without the column lines of any.
+    GOST 2.113 by variant B (ADR-0025); None without the column lines of any. Above a title block of form 1, a table
+    of form 1 on the field of an assembly drawing, at most ``field_reach`` above the block (ADR-0035).
 
     The table ends at the right edge of the block and at its top. Its header is one header height under the top line
     of the frame, and its rows one row height each. Its outer column lines are looked for within ``frame_reach`` of
@@ -483,9 +484,9 @@ def find_table(gray: Image.Image, found: Corner, forms: Forms, rules: RegionRule
     wins: form 5 of GOST 2.113 has every line of form 1 of GOST 2.106 and two more.
     """
     block, template = found.block, forms.specification
-    if block.form not in (2, None):
-        return None
-    layouts = [_Layout(block.width, template.columns.model_dump()), *map(_Layout.group, template.groups.values())]
+    layouts = [_Layout(block.width, template.columns.model_dump())]
+    if block.form in (2, None):
+        layouts += map(_Layout.group, template.groups.values())
     best: tuple[int, Table] | None = None
     for layout in layouts:
         fit = _fit(gray, found, layout, template, rules)
@@ -507,7 +508,8 @@ def _fit(
     s, widest = rules.sample, rules.max_line_width * rules.sample  # in mask pixels
     margin = widest + template.frame_reach * s  # left and right of the table
     x0 = block.x0 + (block.width - layout.width) * block.s
-    window: Box = (x0 - margin / k, 0, block.x1 + margin / k, block.y0)
+    top = max(0.0, block.y0 - template.field_reach * block.s) if block.form == 1 else 0.0
+    window: Box = (x0 - margin / k, top, block.x1 + margin / k, block.y0)
     mask = straight_ink(gray, found.turn, window, found.level, k, rules)
     inner = crop(mask, (margin, 0, mask.width - margin, mask.height), fill=0)
     lines = runs(profile(inner, vertical=False), rules.line_ink, widest)

@@ -38,12 +38,13 @@ def _sheet(
     short=(),
     end=0.0,
     binding=(),
+    top: float | None = None,
 ) -> Image.Image:
     """A sheet with its frame and the main lines of a title block form (None: form 2a); with ``columns`` also the top
     of a specification table ``table`` mm wide that ends at the right edge of the block, and its column lines, mm from
     its left line. The lines ``short`` end ``end`` mm above the block. The frame is ``frame`` mm from the left and the
     top edge. ``binding`` draws the columns of the binding field: «bottom» 19–23, «top» 24–25. Then turned ``angle``
-    degrees and shifted ``shift`` mm."""
+    degrees and shifted ``shift`` mm. ``top``: the table stands on the field, its top line so far from the top edge."""
     w, h = size
     image = Image.new("L", (round(w * PX), round(h * PX)), 255)
     draw = ImageDraw.Draw(image)
@@ -73,10 +74,15 @@ def _sheet(
         line(x + u0, y + v0, x + u1, y + v1)
     if columns:
         left = x + template.width - table
-        header = fy + settings.forms.specification.header_height
+        start = fy if top is None else top
+        if top is not None:
+            line(left, top, x + template.width, top)
+            line(left, top, left, y)
+            line(x + template.width, top, x + template.width, y)
+        header = start + settings.forms.specification.header_height
         line(left, header, x + template.width, header)
         for edge in columns:
-            line(left + edge, fy, left + edge, y - (end if edge in short else 0.0))
+            line(left + edge, start, left + edge, y - (end if edge in short else 0.0))
     if angle or shift != (0.0, 0.0):
         image = image.rotate(angle, translate=(shift[0] * PX, shift[1] * PX), fillcolor=255)
     return image
@@ -253,6 +259,19 @@ def test_a_drawing_has_no_specification_table(settings):
     image = _sheet(settings, 1)
     found = raster.find_corner(image, PX, settings.forms, settings.ingest.regions)
     assert raster.find_table(image, found, settings.forms, settings.ingest.regions) is None
+
+
+def test_a_table_on_the_field_of_an_assembly_drawing_stands_on_its_block(settings):
+    """A table of form 1 of GOST 2.106 above a title block of form 1 (ADR-0035): its rows go down to the block."""
+    spec = settings.forms.specification
+    edges = sorted({edge for pair in spec.columns.model_dump().values() for edge in pair} - {0.0, 185.0})
+    image = _sheet(settings, 1, columns=edges, top=150)
+    found = raster.find_corner(image, PX, settings.forms, settings.ingest.regions)
+    table = raster.find_table(image, found, settings.forms, settings.ingest.regions)
+    assert table is not None and not table.variants
+    block = 297 - 5 - settings.forms.title_block.forms[1].height
+    assert table.rows[0][0] / PX == pytest.approx(150 + spec.header_height, abs=0.5)
+    assert len(table.rows) == round((block - 150 - spec.header_height) / spec.row_height)
 
 
 def test_a_ruled_line_has_paper_beside_it(settings):

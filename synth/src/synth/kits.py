@@ -21,6 +21,7 @@ writes ``kit_001/`` … with ``kit_001_truth.json`` … next to them, and ``corp
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import itertools
 import json
 import random
@@ -42,6 +43,7 @@ from synth.model import (
     Group,
     Kind,
     Output,
+    Packing,
     Quality,
     Row,
     Spec,
@@ -49,18 +51,70 @@ from synth.model import (
 )
 from synth.product import Numbering, Part, Shape, Unit, grow
 from synth.render import (
+    APART,
     GROUP_NAME_WIDTH,
     NAME_WIDTH,
+    STACKED,
     Box,
     draw_drawing,
     draw_spec,
     draw_text_document,
+    spec_lines,
     text_width,
     wrap,
 )
-from synth.truth import CaptureRecord, DrawingTruth, ExpectedDiscrepancy, KitTruth, OtherTruth, SpecTruth, last_change
+from synth.truth import (
+    CaptureRecord,
+    DrawingTruth,
+    ExpectedDiscrepancy,
+    KitTruth,
+    OtherTruth,
+    SpecTruth,
+    last_change,
+    page_key,
+)
 from synth.vocab import Param
 
+
+@dataclass(frozen=True)
+class Structures:
+    """Shares of the structures of documents that the test kits of ARM showed and the core of the freeze missed (the
+    plan, 26.11). Each is drawn from a stream of the kit of its own, so a kit without them is drawn as before they
+    came; all zero, none is drawn. ``mutations`` is the chance of each mutation of ``mutations.STRUCTURES`` in a kit
+    with mutations, drawn apart from the rest as well."""
+
+    model: float = 0.0  # kits designated by model, «К4Т12-5010101», with «СП» after that of a specification
+    letters: float = 0.0  # assemblies of such a kit with a pair of parts told apart by a letter, «-А» and «-Б»
+    # assemblies combined with their specification on A4 under its designation, of those whose table fits A4; the
+    # rest of them, and the larger ones, by the shares that follow
+    combined: float = 0.0
+    field: float = 0.0  # assemblies whose specification is a table on the field of the assembly drawing
+    pages: float = 0.0  # assemblies whose specification follows the assembly drawing in its PDF
+    mirrored: float = 0.0  # parts with a mirror variant «-10» shown on the drawing of the base part
+    shortened: float = 0.0  # of the rows of such variants, those that write «-10» below the base row
+    apart: float = 0.0  # kits that write the number of each item of the requirements apart from its text
+    stacked: float = 0.0  # kits that write «IT14/2» in two storeys
+    sortament: float = 0.0  # drawings of steel parts whose material is rolled stock, written as a fraction
+    mutations: float = 0.0
+
+
+NONE = Structures()
+# the structures of the review of test, as often as the kits of ARM show them or so that a corpus of 150 kits plants
+# each at least 30 times
+TEST_REVIEW = Structures(
+    model=0.5,
+    letters=0.5,
+    combined=0.7,
+    field=0.25,
+    pages=0.2,
+    mirrored=0.12,
+    shortened=0.4,
+    apart=0.3,
+    stacked=0.4,
+    sortament=0.4,
+    mutations=0.8,
+)
+MAX_TABLE = {"A4": 12, "A3": 20}  # lines of a specification that a table on the field of such a sheet holds
 KIT_LITERAS = ("О", "О1", "А")  # each has a stage below it, for the mutations that lower a litera
 LAYOUTS = ("split", "flat", "tree")  # folders: specifications apart from drawings, none, one per assembly
 NAMINGS = ("designation name", "designation", "designation_name")  # how file names are made
@@ -106,8 +160,12 @@ class Kit:
     capture_sheets: degrade.SheetCapturer = degrade.capture_sheets  # what makes them
     # the files of each document kept one sheet per file, by the path of the document: file → its sheet
     sheet_paths: dict[str, dict[str, int]] = field(default_factory=dict)
-
-    # ------------------------------------------------------------------ what mutations look up and record
+    structures: Structures = field(default_factory=Structures)
+    shapes: random.Random = field(default_factory=random.Random)  # the stream the structures are drawn from
+    tt_apart: bool = False
+    stacked: bool = False
+    spec_code: str = ""  # what the title block of each specification writes after its designation
+    packed: dict[str, Packing] = field(default_factory=dict)  # assemblies whose specification goes with their drawing
 
     def expect(self, kind: str, designation: str, rule_id: str | None, mutation: str) -> None:
         self.expected.append(
@@ -122,18 +180,24 @@ class Kit:
         return next((d for d in self.drawings if d.designation == designation), None)
 
     def free_units(self) -> list[Unit]:
-        """Assemblies whose specification is in the kit, single ones that no mutation has used."""
-        return [u for u in self.units() if u.designation not in self.touched and not u.variants]
+        """Assemblies whose specification is in the kit, single ones that no mutation has used; not those whose
+        specification goes with their drawing, which the mutations of ``mutations.STRUCTURES`` take."""
+        return [
+            u
+            for u in self.units()
+            if u.designation not in self.touched and not u.variants and u.designation not in self.packed
+        ]
 
     def free_parts(self, *, vector: bool = False, sheet_files: bool = False) -> list[tuple[Unit, Part, Drawing]]:
         """Parts with a drawing of their own that no mutation has used, in assemblies whose specification is in the
-        kit: a group drawing covers several designations, and the mutations plant errors in one. A drawing kept one
-        sheet per file is left to the mutations that ask for it with ``sheet_files``, and passes ``vector`` then."""
+        kit: a group drawing covers several designations, and the mutations plant errors in one, as the drawing of a
+        part that shows a variant of it does. A drawing kept one sheet per file is left to the mutations that ask for
+        it with ``sheet_files``, and passes ``vector`` then."""
         found = []
         for unit in self.units():
             for part in unit.parts:
                 drawing = self.drawing(part.designation)
-                if drawing is None or part.group or part.designation in self.touched:
+                if drawing is None or part.group or part.shown or part.designation in self.touched:
                     continue
                 if drawing.output.sheet_files and not sheet_files:
                     continue
@@ -148,6 +212,7 @@ class Kit:
             "designation name": f"{designation} {name}",
             "designation": designation,
             "designation_name": f"{designation}_{name.replace(' ', '_')}",
+            "model": f"{designation.replace(' ', '')} - {name}",  # «К4Т12-5010100СБ - Рама»
         }[self.naming]
         if self.layout == "flat":
             folder = PurePosixPath()
@@ -162,7 +227,35 @@ class Kit:
             folder = PurePosixPath(*reversed(chain))
         return (folder / f"{stem}{suffix}").as_posix()
 
-    # ------------------------------------------------------------------ documents
+    def shape(self) -> None:
+        """The structures of the tree, before its documents: pairs of parts told apart by a letter in a kit designated
+        by model, then mirror variants «-10» of single parts, which their base drawing shows."""
+        s, shapes = self.structures, self.shapes
+        self.tt_apart = shapes.random() < s.apart
+        self.stacked = shapes.random() < s.stacked
+        if self.numbering.scheme == "model":
+            self.spec_code = shapes.choice(("СП", " СП"))
+        for unit in self.root.walk():
+            if unit.variants:
+                continue
+            single = [p for p in unit.parts if not p.no_drawing and not p.group]
+            if self.numbering.scheme == "model" and single and shapes.random() < s.letters:
+                part = shapes.choice(single)
+                pair = Part(f"{part.designation}-Б", vocab.sided(part.name, front=True), part.kind, part.qty)
+                part.designation, part.name = f"{part.designation}-А", vocab.sided(part.name, front=False)
+                unit.parts.insert(unit.parts.index(part) + 1, pair)
+            for part in [p for p in unit.parts if not p.no_drawing and not p.group and not p.designation[-1].isalpha()]:
+                if shapes.random() >= s.mirrored:
+                    continue
+                name = part.name if shapes.random() < 0.5 else f"{part.name} (зеркально)"
+                numbers = (10,) if shapes.random() < 0.8 else (10, 20)
+                part.shown = [
+                    Part(f"{part.designation}-{n}", name, part.kind, part.qty, group=part.designation) for n in numbers
+                ]
+                for variant in part.shown:
+                    variant.shown_on = part.designation
+                at = unit.parts.index(part) + 1
+                unit.parts[at:at] = part.shown
 
     def make_documents(self) -> None:
         for unit in self.root.walk():
@@ -178,18 +271,71 @@ class Kit:
             self.drawings.append(self._assembly_drawing(unit, sb_format, spec))
             groups: dict[str, list[Part]] = {}
             for part in unit.parts:
+                if part.shown_on:  # on the drawing of its base part
+                    continue
                 if part.group:
                     groups.setdefault(part.group, []).extend([part, *part.alternatives])
                 elif not part.no_drawing:
-                    self.drawings.append(self.part_drawing(unit, part, formats[part.designation]))
+                    drawing = self.part_drawing(unit, part, formats[part.designation])
+                    if part.shown:
+                        self._show(drawing, part)
+                    self.drawings.append(drawing)
             for members in groups.values():
                 self.drawings.append(self.part_drawing(unit, members[0], "A3", variants=members))
+
+    def _show(self, drawing: Drawing, part: Part) -> None:
+        """The mirror variants of ``part`` on its drawing: an inscription at the top of the field, «X – изображено;
+        X-10 зеркальное изображение.», or a table of variants with the same mass, which stays in the title block."""
+        if self.shapes.random() < 0.7:
+            drawing.note = [
+                f"{part.designation} – изображено;",
+                *(f"{v.designation} зеркальное изображение." for v in part.shown),
+            ]
+        else:
+            drawing.variants = [
+                Variant(part.designation, "", drawing.mass),
+                *(Variant(v.designation, _suffix(v.designation, part.designation), drawing.mass) for v in part.shown),
+            ]
+
+    def pack(self) -> None:
+        """Specifications that go with the assembly drawing, once the documents are made: combined with it on A4,
+        as a table on its field, or on the pages after it in its PDF. Such a specification lists no assembly drawing
+        in «Документация», as the kits of ARM do, and its table fits the sheet; one on the pages after the drawing
+        needs a file of several pages. A table on the field makes the drawing the document of the specification, so
+        the row of the assembly above it writes the format of the drawing (GOST 2.106, 3.6)."""
+        s = self.structures
+        listed = [r for spec in self.specs.values() for r in spec.rows if r.section == "Сборочные единицы"]
+        for unit in self.root.walk():
+            sb = self.drawing(f"{unit.designation} СБ")
+            if unit.variants or sb is None:
+                continue
+            spec = self.specs[unit.designation]
+            combined, roll = self.shapes.random(), self.shapes.random()
+            rows = [r for r in spec.rows if r.designation != sb.designation]
+            lines = spec_lines(dataclasses.replace(spec, rows=rows))
+            paged = sb.output.kind == "vector" or sb.output.container in ("pdf", "tiff")
+            if combined < s.combined and lines <= MAX_TABLE["A4"]:
+                sb.packing, sb.fmt, sb.title = "combined", "A4", unit.designation
+            elif roll < s.field and lines <= MAX_TABLE[sb.fmt]:
+                sb.packing = "field"
+            elif roll < s.field + s.pages and paged:
+                sb.packing = "pages"
+            else:
+                continue
+            spec.rows[:] = rows
+            spec.output = sb.output
+            sb.spec = spec
+            self.packed[unit.designation] = sb.packing
+            if sb.packing == "field":
+                for row in (r for r in listed if r.designation == unit.designation):
+                    row.fmt = vocab.FORMAT_NAMES[sb.fmt]
 
     def weigh(self) -> None:
         """Each assembly drawing gets the mass of what its specification lists (GOST 2.104, column 5): its parts and
         assemblies, each mass times its quantity, and a twentieth of the mass it was drawn with for its standard and
         purchased items. A group drawing keeps «См. табл.»; a row without a drawing or a mass adds nothing. Runs
         after the mutations of the documents, so a row they add or drop is weighed too."""
+        shown = {v.designation: p.designation for u in self.root.walk() for p in u.parts for v in p.shown}
         for unit in reversed(list(self.root.walk())):
             spec, sb = self.specs.get(unit.designation), self.drawing(f"{unit.designation} СБ")
             if spec is None or sb is None or unit.variants or sb.mass == SEE_TABLE:
@@ -198,7 +344,8 @@ class Kit:
             for row in spec.rows:
                 if row.section not in ("Детали", "Сборочные единицы") or not row.designation or not row.qty.isdigit():
                     continue
-                drawn = self.drawing(f"{row.designation} СБ") or self.drawing(row.designation)
+                designation = shown.get(row.designation, row.designation)  # a mirror variant weighs as its base
+                drawn = self.drawing(f"{designation} СБ") or self.drawing(designation)
                 if drawn is not None and drawn.mass and drawn.mass != SEE_TABLE:
                     total += int(row.qty) * _kg(drawn.mass)
             sb.mass = f"{total:.2f}".replace(".", ",")
@@ -238,9 +385,16 @@ class Kit:
             _by_variant(rows, unit)
         if group:
             _shorten(rows)
+        shown = {v.designation: p.designation for p in unit.parts for v in p.shown}
+        for previous, row in itertools.pairwise(rows):  # «-10» below its base row, or below another variant of it
+            base = shown.get(row.designation)
+            if base and previous.designation.startswith(base) and self.shapes.random() < self.structures.shortened:
+                row.written = _suffix(row.designation, base)
         output = self._output(pages=None)
         return Spec(
-            self.path(unit, unit.designation, unit.name, SUFFIXES[output.container], specification=True),
+            self.path(
+                unit, f"{unit.designation}{self.spec_code}", unit.name, SUFFIXES[output.container], specification=True
+            ),
             unit.designation,
             unit.name,
             litera=self.litera,
@@ -252,6 +406,7 @@ class Kit:
             font_type=self.font_type,
             group=group,
             variants=list(unit.variants),
+            code=self.spec_code,
         )
 
     def _part_row(
@@ -318,11 +473,13 @@ class Kit:
             assembly=True,
             font_type=self.font_type,
             variants=variants,
+            tt_apart=self.tt_apart,
+            stacked=self.stacked,
         )
 
     def _wrapped(self, items: list[requirements.Requirement]) -> list[str]:
         """The texts of ``items`` with line breaks, each line within the 185 mm of the column after its number."""
-        width = 185 - text_width(f"{len(items)}. ", font=self.font_type)
+        width = 185 - (APART if self.tt_apart else text_width(f"{len(items)}. ", font=self.font_type))
         return [wrap(item.text, width, font=self.font_type) for item in items]
 
     def part_drawing(self, unit: Unit, part: Part, fmt: str, variants: list[Part] | None = None) -> Drawing:
@@ -361,12 +518,15 @@ class Kit:
                 )
             texts.append(letter)
             mass = SEE_TABLE
+        written = material.text
+        if self.shapes.random() < self.structures.sortament:
+            written = vocab.sortament(kind.sketch, material, self.shapes) or written
         return Drawing(
             self.path(unit, part.designation, part.name, SUFFIXES[output.container]),
             part.designation,
             part.name,
             fmt=fmt,
-            material=material.text,
+            material=written,
             mass=mass,
             scale=rng.choice(("1:1", "1:2", "2:1")),
             litera=self.litera,
@@ -385,6 +545,8 @@ class Kit:
             more_sheets=more_sheets,
             font_type=self.font_type,
             variants=table,
+            tt_apart=self.tt_apart,
+            stacked=self.stacked,
         )
 
     def _changes(self) -> list[Change]:
@@ -409,11 +571,13 @@ class Kit:
             return Output(kind, "jpg", quality, sheet_files=True)
         return Output(kind, container, quality)
 
-    # ------------------------------------------------------------------ files and truth
-
     def draw(self) -> None:
-        """Draw every document into ``files``; rasters and scans take their seeds from a stream of their own."""
+        """Draw every document into ``files``; rasters and scans take their seeds from a stream of their own. A
+        specification drawn with its assembly drawing has no file of its own; the boxes of one on the pages after the
+        drawing are kept with «spec:» before their keys."""
         for spec in [*self.specs.values(), *self.more_specs]:
+            if self.specs.get(spec.designation) is spec and spec.designation in self.packed:
+                continue
             boxes = self.drawn.setdefault(spec.file, {})
             self.put(spec.file, draw_spec(spec, boxes=boxes), spec.output, boxes)
         for text in self.texts:
@@ -421,7 +585,10 @@ class Kit:
             self.put(text.file, draw_text_document(text, boxes=boxes), text.output, boxes)
         for drawing in self.drawings:
             boxes = self.drawn.setdefault(drawing.file, {})
-            self.put(drawing.file, draw_drawing(drawing, boxes=boxes), drawing.output, boxes, drawing.dropped_sheet)
+            spec_boxes: dict[str, Box] = {}
+            pdf = draw_drawing(drawing, boxes=boxes, spec_boxes=spec_boxes)
+            boxes.update({f"spec:{key}": box for key, box in spec_boxes.items()})
+            self.put(drawing.file, pdf, drawing.output, boxes, drawing.dropped_sheet)
 
     def put(self, path: str, pdf: bytes, output: Output, boxes: dict[str, Box], dropped: int = 0) -> None:
         """The file of a document, or with ``output.sheet_files`` a file per sheet: «(N)» after the name, as ARM names
@@ -457,8 +624,23 @@ class Kit:
         for doc in docs:
             if (path := doc.file) in self.unread:
                 continue
-            drawn, capture = self.drawn.get(path), self.captures.get(path)
-            made = SpecTruth.of(doc, drawn, capture) if isinstance(doc, Spec) else DrawingTruth.of(doc, drawn, capture)
+            if isinstance(doc, Spec) and self.specs.get(doc.designation) is doc and doc.designation in self.packed:
+                continue  # with its assembly drawing
+            drawn, capture = self.drawn.get(path) or {}, self.captures.get(path)
+            if isinstance(doc, Spec):
+                made: SpecTruth | DrawingTruth = SpecTruth.of(doc, drawn, capture)
+            elif doc.spec is not None and doc.packing == "pages":
+                own = {k: v for k, v in drawn.items() if not k.startswith("spec:")}
+                rest = {k.removeprefix("spec:"): v for k, v in drawn.items() if k.startswith("spec:")}
+                made = DrawingTruth.of(doc, own, capture)
+                spec = SpecTruth.of(doc.spec, rest, capture)
+                first = min(page for page, _ in rest.values())
+                documents[page_key(path, first)] = spec.model_copy(
+                    update={"pages": list(range(first, first + spec.sheets))}
+                )
+                made = made.model_copy(update={"pages": list(range(1, first))})
+            else:
+                made = DrawingTruth.of(doc, drawn, capture)
             if sheets := self.sheet_paths.get(path):  # a document kept one sheet per file is known by its first
                 made = made.model_copy(update={"sheet_files": sheets})
                 path = min(sheets, key=sheets.__getitem__)
@@ -470,7 +652,30 @@ class Kit:
             problem_files=dict(sorted(self.problem_files.items())),
             seed=self.seed,
             mutations=self.mutations,
+            structures=self.structure_counts(),
         )
+
+    def structure_counts(self) -> dict[str, int]:
+        """How many times each structure of :class:`Structures` stands in the kit as drawn: the kit designated by
+        model, the pairs told apart by a letter, the specifications by how they go with their drawing, the mirror
+        variants by inscription and by table and the rows that write them «-10», and the drawings whose requirements
+        or material take the structures of writing."""
+        counts: Counter[str] = Counter()
+        counts["model"] = self.numbering.scheme == "model"
+        counts.update(self.packed.values())
+        designations = {d.designation for d in self.drawings}
+        counts["letters"] = sum(d.endswith("-Б") and f"{d[:-1]}А" in designations for d in designations)
+        for drawing in self.drawings:
+            counts["mirror_note"] += sum(" зеркальное изображение" in line for line in drawing.note)
+            if drawing.variants and drawing.mass != SEE_TABLE:  # a group drawing writes «См. табл.»
+                counts["mirror_table"] += len(drawing.variants) - 1
+            counts["apart"] += drawing.tt_apart and bool(drawing.requirements)
+            counts["stacked"] += drawing.stacked and any(STACKED.search(r) for r in drawing.requirements)
+            counts["sortament"] += "\n" in drawing.material
+        counts["shortened"] = sum(
+            bool(r.written) for s in self.specs.values() if not s.group for r in s.rows if r.designation
+        )
+        return {k: int(v) for k, v in sorted(counts.items()) if v}
 
     def write(self, out: Path) -> KitTruth:
         """Write the files to ``out/<name>/`` and the truth to ``out/<name>_truth.json``."""
@@ -547,6 +752,7 @@ def build(
     capture: degrade.Capturer = degrade.capture,
     type_b_share: float = TYPE_B_SHARE,
     sheet_files_share: float = 0.0,
+    structures: Structures = NONE,
 ) -> Kit:
     """A kit from ``seed`` with the mutations ``mutation_ids`` planted, those that find a target in it.
 
@@ -554,15 +760,21 @@ def build(
     is drawn in the lettering of type B with the chance ``type_b_share``, which leaves the rest of the kit as it is.
     With the chance ``sheet_files_share`` the kit keeps its rasters and scans of several sheets one sheet per file, as
     the kits of ARM do; the chance is drawn apart from the kit, so the kit is the same either way but for those files.
+    ``structures`` come from a stream of their own as well; a kit designated by model is another kit, though.
     """
     rng = random.Random(seed)
+    shapes = random.Random(f"structures {seed}")
     depth = rng.randint(2, 4)
     # The structured scheme numbers two levels of assemblies below the product, so deeper trees use the classifier.
     scheme = "structured" if depth <= 3 and rng.random() < 0.5 else "classifier"
     org = rng.choice(vocab.ORG_CODES)
+    if shapes.random() < structures.model:
+        scheme, org = "model", shapes.choice(vocab.MODEL_CODES)
     numbering = Numbering(org, scheme, rng)
     root = grow(rng, numbering, Shape(depth))
     litera, layout, naming = rng.choice(KIT_LITERAS), rng.choice(LAYOUTS), rng.choice(NAMINGS)
+    if scheme == "model":
+        naming = "model"
     font_type: FontType = "B" if rng.random() < type_b_share else "A"
     kit = Kit(
         name,
@@ -580,8 +792,12 @@ def build(
         capture=capture,
         font_type=font_type,
         sheet_files=random.Random(f"sheet files {seed}").random() < sheet_files_share,
+        structures=structures,
+        shapes=shapes,
     )
+    kit.shape()
     kit.make_documents()
+    kit.pack()
     planned = [mutations.CATALOG[m] for m in mutation_ids]
     for mutation in planned:
         if mutation.stage == "documents" and mutation.plant(kit):
@@ -609,6 +825,7 @@ def corpus(
     capture: degrade.Capturer = degrade.capture,
     sheet_files_share: float = 0.0,
     apart_share: float = 0.3,
+    structures: Structures = NONE,
 ) -> list[KitTruth]:
     """``kits`` kits from ``seed``: every ``clean_every``-th one clean, the others with mutations in turn.
 
@@ -616,7 +833,8 @@ def corpus(
     rasters and scans are made by ``capture``; the kits and the seeds of their documents do not depend on it. A share
     ``sheet_files_share`` of the kits keeps rasters and scans of several sheets one sheet per file (:func:`build`).
     A mutation of ``mutations.APART`` goes into a kit with mutations with the chance ``apart_share``, drawn apart, so
-    the others go where they went before it came.
+    the others go where they went before it came; with ``structures``, so does each one of ``mutations.STRUCTURES``
+    with the chance ``structures.mutations``.
     """
     rng = random.Random(seed)
     queue: list[str] = []
@@ -627,12 +845,14 @@ def corpus(
         if index % clean_every:
             for _ in range(rng.randint(*per_kit)):
                 if not queue:
-                    queue = [m for m in mutations.CATALOG if m not in mutations.APART]
+                    queue = [m for m in mutations.CATALOG if m not in mutations.APART + mutations.STRUCTURES]
                     rng.shuffle(queue)
                 if (candidate := queue.pop()) not in ids:
                     ids.append(candidate)
             chance = random.Random(f"apart {seed} {index}")
             ids += [m for m in mutations.APART if chance.random() < apart_share]
+            chance = random.Random(f"structures {seed} {index}")
+            ids += [m for m in mutations.STRUCTURES if chance.random() < structures.mutations]
         kit = build(
             seed * 1000 + index,
             ids,
@@ -641,6 +861,7 @@ def corpus(
             raster_share=raster_share,
             capture=capture,
             sheet_files_share=sheet_files_share,
+            structures=structures,
         )
         truths.append(kit.write(out))
         summary.append(
@@ -654,6 +875,7 @@ def corpus(
                 "problem_files": len(kit.problem_files),
                 "sheet_files": sum(len(files) for files in kit.sheet_paths.values()),
                 "captures": dict(sorted(Counter(c.group for c in kit.captures.values()).items())),
+                **({"structures": truths[-1].structures} if truths[-1].structures else {}),
             }
         )
     manifest = {"generator": "synth.kits", "seed": seed, "kits": summary}
@@ -672,6 +894,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sheet-files", type=float, default=0.0, help="доля комплектов, где растры лежат по листу в файле с «(N)»"
     )
+    parser.add_argument(
+        "--test-structures", action="store_true", help="структуры документов из разбора test (TEST_REVIEW)"
+    )
     args = parser.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -683,6 +908,7 @@ def main(argv: list[str] | None = None) -> int:
         scan_share=args.scan_share,
         raster_share=args.raster_share,
         sheet_files_share=args.sheet_files,
+        structures=TEST_REVIEW if args.test_structures else NONE,
     )
     planted = sum(len(t.discrepancies) for t in truths)
     print(f"Комплектов: {len(truths)}, заложено расхождений: {planted}. Корпус: {out}", file=sys.stdout)

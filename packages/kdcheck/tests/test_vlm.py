@@ -259,7 +259,7 @@ def _verified(settings, eskd, server, conflict: str):
     raster = page_raster(doc, page, on, get_backend(on.models.pdf.backend))
     notes = vlm_title_block.read_cells(doc, page, geom, tb, client=client, raster=raster, settings=on, eskd=eskd)
     assert (tb.mass.value, tb.mass.status, tb.mass.source.method) == ("4,2", None, "text_layer")  # they agree
-    assert tb.mass.confidence == on.ingest.confidence.agreed
+    assert tb.mass.confidence == on.ingest.confidence.agreed and tb.mass.agreed and not tb.scale.agreed
     return on, page, geom, tb, client, notes
 
 

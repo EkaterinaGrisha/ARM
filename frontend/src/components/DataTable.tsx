@@ -5,10 +5,10 @@ export interface Column<T> {
   key: string;
   header: ReactNode;
   render: (row: T) => ReactNode;
-  /** Значение для сортировки; без него колонка не сортируется. */
+  /** The value to sort by; without it the column does not sort. */
   sort?: (row: T) => string | number | null | undefined;
   className?: string;
-  /** Минимальная ширина колонки, px. */
+  /** Least width of the column, px. */
   width?: number;
 }
 
@@ -18,7 +18,7 @@ interface Props<T> {
   rowKey: (row: T) => string;
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string;
-  /** Раскрываемая строка с подробностями. */
+  /** A row that opens to show details. */
   expanded?: (row: T) => ReactNode | null;
   empty?: ReactNode;
   initialSort?: { key: string; dir: "asc" | "desc" };

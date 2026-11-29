@@ -1,6 +1,5 @@
 """Baseline pipeline on the committed demo kit with a known ground truth."""
 
-from arm_web.evaluate import evaluate
 from arm_web.models import Report
 
 
@@ -24,22 +23,6 @@ def test_tree_root_and_specifications(demo_report):
     assert len(demo_report.specifications) == 3
     rows = {r.designation.value for s in demo_report.specifications for r in s.rows if r.designation}
     assert "АРМ.303411.004" in rows and "АРМ.303411.000 СБ" in rows
-
-
-def test_vector_documents_are_extracted_exactly(demo_kit, demo_report):
-    _, truth = demo_kit
-    # сканы в тестах обрабатываются без OCR — оцениваем только векторные документы
-    vector_only = {
-        **truth,
-        "documents": {k: v for k, v in truth["documents"].items() if v.get("origin", "vector") == "vector"},
-    }
-    quality = evaluate(demo_report, vector_only)
-    title = next(m for m in quality.metrics if m.name == "Основная надпись — векторные PDF")
-    assert title.accuracy == 1.0
-    params = next(m for m in quality.metrics if m.name == "Параметры технических требований")
-    assert params.precision == 1.0 and params.recall == 1.0
-    rows = next(m for m in quality.metrics if m.name.startswith("Строки спецификаций"))
-    assert rows.accuracy == 1.0
 
 
 def test_scans_without_ocr_use_file_name(demo_report):

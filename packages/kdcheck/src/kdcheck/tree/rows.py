@@ -7,7 +7,8 @@ and their file names, are the closed dictionary a row can name. A row read by on
 whose designation is not in the dictionary gets the one designation of the dictionary with the same digits, or
 with one digit more or less. A digit read as another one is never forgiven: designations of neighbouring documents
 differ by one digit, and a document missing from the kit must stay missing. The row keeps its reading in ``raw`` and
-its cell as the evidence, gets the ``conflict`` status, and the specification a note with both.
+its cell as the evidence, gets the ``conflict`` status, and the specification a note with both. A row that writes
+only «-10» names a variant of the row above it and is expanded again from the designation that row got.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import re
 from collections import defaultdict
 
 from kdcheck.config import RowDesignations
+from kdcheck.extract.specification import full_designation
 from kdcheck.normalize.designations import Designations, base_designation, digits, doc_code, one_digit_apart
 from kdcheck.schemas import DocumentInfo, Extracted, Specification
 
@@ -30,10 +32,13 @@ def check_rows(
     by_digits = _by_digits(known, rules)
     changed = 0
     for info, spec in specs:
-        for row in spec.rows:
+        for i, row in enumerate(spec.rows):
             ex = row.designation
             if ex is None or ex.source is None or ex.source.method not in rules.methods:
                 continue
+            if (full := full_designation(str(ex.raw or ""), spec.rows[:i], eskd)) is not None and full != ex.value:
+                ex.value = full
+                changed += 1
             document = eskd.words.spec_sections.get(row.section or "") == "document"
             if str(ex.value) in (kit if document else known):  # a row of «Документация» names a document with its code
                 continue

@@ -103,9 +103,6 @@ def capture(pdf: bytes, output: Output, seed: int, boxes: dict[str, Box] | None 
     return degrade.encode(images, record), record
 
 
-# ---------------------------------------------------------------------------------------- the pipeline
-
-
 def _run(pipeline: Any, sheet: np.ndarray, points: Points) -> tuple[np.ndarray, Points, list[Effect]]:
     """A sheet through the phases of ``pipeline`` as ``AugraphyPipeline.augment`` takes it: the ink phase on the sheet,
     the paper phase on blank paper of its colour, the ink printed on the paper, the post phase on the print. The points
@@ -206,9 +203,6 @@ def _folder() -> Iterator[None]:
         Path("fonts").mkdir()
         shutil.copy(FONT, Path("fonts") / FONT.name)
         yield
-
-
-# ---------------------------------------------------------------------------------------- boxes and pixels
 
 
 def _corners(box: degrade.Rect, size: tuple[int, int]) -> list[list[float]]:

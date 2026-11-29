@@ -17,7 +17,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from arm_web.evaluate import evaluate
+from demo_quality import evaluate
 from kdcheck.ingest.pdf import BACKENDS, get_backend
 from kdcheck.pipeline import BaselinePipeline
 from kdcheck.run import load_settings, ocr_available

@@ -9,7 +9,6 @@ import { CriticalTab } from "./CriticalTab";
 import { DiscrepanciesTab } from "./DiscrepanciesTab";
 import { DocumentsTab } from "./DocumentsTab";
 import { PartsTab } from "./PartsTab";
-import { QualityTab } from "./QualityTab";
 import { ReportProvider } from "./ReportContext";
 import { SpecsTab } from "./SpecsTab";
 import { SummaryTab } from "./SummaryTab";
@@ -20,7 +19,7 @@ interface TabDef {
   label: string;
   count?: number;
   alert?: boolean;
-  /** Дополнительный красный счётчик (например, число проблемных файлов). */
+  /** An extra red counter, as the number of problem files. */
   extra?: { value: number; title: string };
   render: () => ReactNode;
 }
@@ -52,7 +51,6 @@ export function ReportView({ jobId, report }: { jobId: string; report: Report })
       extra: problems ? { value: problems, title: "проблемных файлов" } : undefined,
       render: () => <DocumentsTab />,
     },
-    { id: "quality", label: "Качество", render: () => <QualityTab /> },
   ];
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   const xlsx = exportUrl(jobId, "xlsx");

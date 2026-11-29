@@ -74,7 +74,7 @@ def _key(item: Any, index: int) -> str:
     if not isinstance(item, dict):
         return str(index)
     if "path" in item:
-        return str(item["path"])
+        return str(item["path"]) + (f"#page={item['first_page']}" if item.get("first_page") else "")
     if "rule_id" in item and "message" in item:
         return f"{item['rule_id']}: {item['message']}"
     return str(item.get("id", item.get("document_id", index)))

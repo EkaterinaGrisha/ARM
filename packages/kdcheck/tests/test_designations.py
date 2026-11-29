@@ -53,14 +53,16 @@ def test_designations_of_several_systems_in_one_text():
     assert [d for d, _, _ in found] == ["АРМ.303411.000 СБ", "АБВГ.02.115", "А1Б23-1234567 СБ", "АБ12.34-56.78.901"]
 
 
-def test_a_code_of_file_names_hints_and_stays_out_of_the_designation():
+def test_a_code_of_the_maker_hints_and_stays_out_of_the_designation():
     stem = "АБВГ.02.115 СП Рама в сборе"
     assert ESKD.normalize_designation(stem, file_name=True) == "АБВГ.02.115"
     (_, _, end), *_ = ESKD.find_designations(stem, file_name=True)
     assert stem[end:] == " Рама в сборе"  # the code is taken up with the designation, so the name follows
-    (_, _, end), *_ = ESKD.find_designations(stem)
-    assert stem[end:] == " СП Рама в сборе"  # in a document «СП» is no code
     assert ESKD.normalize_designation("А1Б23-1234567СБ - Рама", file_name=True) == "А1Б23-1234567 СБ"
+    # the title block of a specification on the sheets of arm-3 writes it too, joined to the number
+    assert ESKD.normalize_designation("А1Б23-1234567СП") == "А1Б23-1234567"
+    assert ESKD.normalize_designation("А1Б23-1234567 СП") == "А1Б23-1234567"
+    assert ESKD.normalize_designation("СП 16.13330.2017") is None  # a code of rules, not of a document
 
 
 @pytest.mark.parametrize(
@@ -81,6 +83,17 @@ def test_a_code_of_file_names_hints_and_stays_out_of_the_designation():
 def test_the_no_drawing_mark_in_the_format_column(cell, misread, mark):
     """«БЧ» of GOST 2.106; on a cell read by OCR its letters may come as digits, while a format starts with «А»."""
     assert ESKD.no_drawing(cell, misread=misread) is mark
+
+
+def test_a_letter_after_the_number_of_a_model_tells_a_pair_apart():
+    """Two parts drawn as a pair, «-А» and «-Б», are two items with two drawings; the name of the file follows the
+    letter. The classifier of GOST 2.201 has no such letter."""
+    stems = ["А1Б23-1234567-А - Опора задняя", "А1Б23-1234567-Б - Опора передняя"]
+    assert [ESKD.normalize_designation(s, file_name=True) for s in stems] == ["А1Б23-1234567-А", "А1Б23-1234567-Б"]
+    (_, _, end), *_ = ESKD.find_designations(stems[0], file_name=True)
+    assert stems[0][end:] == " - Опора задняя"
+    assert split_variant("А1Б23-1234567-Б СБ") == ("А1Б23-1234567-Б", "–")
+    assert ESKD.normalize_designation("АБВГ.123456.789-А") == "АБВГ.123456.789"
 
 
 def test_a_file_name_joined_by_underscores_gives_its_designation():

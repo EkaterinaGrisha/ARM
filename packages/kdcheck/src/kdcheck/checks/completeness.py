@@ -106,6 +106,7 @@ class Checker:
         self._check_sections()
         self._check_formats()
         self._check_positions()
+        self._check_own_positions()
         self._check_first_use()
         self._check_mass()
         return self.discrepancies
@@ -261,6 +262,11 @@ class Checker:
 
     def _check_duplicates(self) -> None:
         tree = self.tree
+        listed: defaultdict[str, list[SpecRow]] = defaultdict(list)  # base designation → the rows that name it
+        for _, spec in tree.specs:
+            for r in spec.rows:
+                if row_des := self.eskd.normalize_designation(text(r.designation)):
+                    listed[base_designation(row_des)].append(r)
         for des, refs in tree.drawings_by_des.items():
             if len(refs) < 2:
                 continue
@@ -274,27 +280,30 @@ class Checker:
                 nodes=tree.node_index.get(des, []),
                 sources=[r.tb_source("designation") for r in refs],
             )
-            revisions = {str(r.tb_value("revision") or "—") for r in refs}
-            literas = {str(r.tb_value("litera") or "—") for r in refs}
-            if len(revisions) > 1 or len(literas) > 1:
+            for versions in self._versions(refs, listed[base_designation(des)]):
+                revisions = {str(r.tb_value("revision") or "—") for r in versions}
+                literas = {str(r.tb_value("litera") or "—") for r in versions}
+                if len(versions) < 2 or (len(revisions) == 1 and len(literas) == 1):
+                    continue
                 parts = [
                     f"{r.doc.path}: изм. {r.tb_value('revision') or '—'}, лит. {r.tb_value('litera') or '—'}"
-                    for r in refs
+                    for r in versions
                 ]
                 self.add(
                     "B1.VERSION.001",
                     des,
                     f"В комплекте несколько версий {des} с разным номером изменения или литерой: " + "; ".join(parts),
                     actual="; ".join(parts),
-                    docs=[r.doc.id for r in refs],
+                    docs=[r.doc.id for r in versions],
                     nodes=tree.node_index.get(des, []),
-                    sources=[r.tb_source("revision") or r.tb_source("litera") for r in refs],
+                    sources=[r.tb_source("revision") or r.tb_source("litera") for r in versions],
                 )
         names: dict[str, list[list[tuple[DocumentInfo, SpecRow]]]] = defaultdict(list)  # designation → rows by name
+        own = {id(tree.rows[n.id]) for n in tree.own_positions}  # B1.POS.004 reports them
         for doc, spec in tree.specs:
             for r in spec.rows:
                 row_des = self.eskd.normalize_designation(text(r.designation))
-                if not row_des:
+                if not row_des or id(r) in own:
                     continue
                 for rows in names[row_des]:
                     first = rows[0][1]
@@ -342,6 +351,36 @@ class Checker:
                 + [r.tb_source("designation") for r in drawings],
             )
 
+    def _versions(self, refs: list[DrawingRef], rows: list[SpecRow]) -> list[list[DrawingRef]]:
+        """The documents of one designation that may be versions of one item. Two documents are other items under
+        one designation (B1.DUP.001) when the names of both are sure and differ: read from the text layer, or written
+        so in a row of ``rows``. A name OCR misread is neither, and its document may be a version of any other."""
+
+        def sure(ref: DrawingRef) -> bool:
+            name, source = _drawing_name(ref), ref.tb_source("name")
+            if not name:
+                return False
+            if source is not None and source.method == "text_layer":
+                return True
+            return any(self._same_name(name, text(r.name), source, _name_source(r)) for r in rows)
+
+        groups: list[list[DrawingRef]] = []
+        unsure: list[DrawingRef] = []
+        for ref in refs:
+            if not sure(ref):
+                unsure.append(ref)
+                continue
+            for group in groups:
+                first = group[0]
+                if self._same_name(
+                    _drawing_name(first), _drawing_name(ref), first.tb_source("name"), ref.tb_source("name")
+                ):
+                    group.append(ref)
+                    break
+            else:
+                groups.append([ref])
+        return [group + unsure for group in groups] or [unsure]
+
     def _check_sheets(self) -> None:
         """A document whose title block counts more sheets than the kit has, or whose sheets skip a number."""
         for doc in self.tree.documents:
@@ -349,7 +388,9 @@ class Checker:
                 continue
             count = doc.sheets
             read = count.source.method if count is not None and count.source is not None else None
-            trusted = count is not None and read in self.sheets.count_methods
+            trusted = count is not None and (
+                read in self.sheets.count_methods or self.sheets.count_agreed and count.agreed
+            )
             counted = count.value if count is not None and trusted and isinstance(count.value, int) else None
             last = max(counted or 0, *doc.found)
             gone = [n for n in range(1, last + 1) if n not in doc.found]
@@ -385,8 +426,10 @@ class Checker:
                     candidates = list(tree.drawings_by_des.get(f"{des} {self.sb}", []))
                 listed_name = row.name if row is not None else None
                 for ref in candidates:
-                    actual = ref.tb_value("name") or ref.doc.name
-                    if not actual or self._same_name(str(actual), expected, listed, ref.tb_source("name")):
+                    actual = _drawing_name(ref)
+                    if not actual or self._same_name(actual, expected, listed, ref.tb_source("name")):
+                        continue
+                    if self._namesakes(node, ref, nodes, candidates):
                         continue
                     doubtful = self._misread(listed_name, str(actual)) or self._misread(ref.cell("name"), expected)
                     self.add(
@@ -418,6 +461,25 @@ class Checker:
                                 sources=[source],
                                 preliminary=doubtful,
                             )
+
+    def _namesakes(self, node: TreeNode, ref: DrawingRef, nodes: list[TreeNode], refs: list[DrawingRef]) -> bool:
+        """Whether a position and a drawing of other names under one designation each have a namesake there: a
+        drawing of the name of the position, and a position of the name of the drawing. Then they are two items under
+        one designation, each with its row and drawing (B1.DUP.001, B1.DUP.002), and their names are no mismatch."""
+        listed = self._row_name_source(node)
+        drawing = any(
+            self._same_name(_drawing_name(r), node.name, listed, r.tb_source("name")) for r in refs if r is not ref
+        )
+        position = any(
+            self._same_name(n.name, _drawing_name(ref), self._row_name_source(n), ref.tb_source("name"))
+            for n in nodes
+            if n is not node and n.name
+        )
+        return drawing and position
+
+    def _row_name_source(self, node: TreeNode) -> SourceRef | None:
+        row = self.tree.rows.get(node.id)
+        return _name_source(row) if row is not None else None
 
     def _check_litera(self) -> None:
         """The specification and its assembly drawing share one litera; a component's litera is not lower than
@@ -585,6 +647,42 @@ class Checker:
                     sources=[r.position.source if r.position else r.source for r in clash],
                 )
 
+    def _check_own_positions(self) -> None:
+        """A position written with the designation of the assembly it is in names no component of it (GOST 2.106,
+        3.8). The one part drawing of the name of the row that no specification names is told in the finding: it is
+        likely the drawing the position meant."""
+        tree = self.tree
+        seen: set[int] = set()
+        for node in tree.own_positions:
+            row = tree.rows[node.id]
+            if id(row) in seen:  # a row of a group specification under each variant it serves
+                continue
+            seen.add(id(row))
+            if node.kind == "document":  # «… СБ» whose code OCR lost: without a code it names the specification itself
+                continue
+            parent = tree.parents[node.id]
+            doc = next(d for d, _ in tree.specs if d.id == parent.spec_document_id)
+            listed = _name_source(row)
+            unlisted = [
+                r
+                for r in tree.drawings
+                if r.doc.kind == "part_drawing"
+                and r.designation not in tree.referenced
+                and self._same_name(_drawing_name(r), node.name, listed, r.tb_source("name"))
+            ]
+            meant = unlisted[0] if len(unlisted) == 1 else None
+            self.add(
+                "B1.POS.004",
+                node.designation,
+                f"В спецификации {node.designation} ({doc.path}) позиция {node.position or '—'} «{node.name or '—'}» "
+                f"раздела «{node.section}» записана обозначением самой сборочной единицы"
+                + (f"; чертёж «{node.name}» в комплекте — {meant.designation} ({meant.doc.path})" if meant else ""),
+                actual=node.designation,
+                docs=[doc.id] + ([meant.doc.id] if meant else []),
+                nodes=[node],
+                sources=[row.designation.source if row.designation is not None else row.source],
+            )
+
     def _no_quantity(self, doc: DocumentInfo, des: str | None, row: SpecRow) -> None:
         item = text(row.designation) or text(row.name) or "—"
         self.add(
@@ -749,6 +847,11 @@ MISREAD = (
 
 def _name_source(row: SpecRow) -> SourceRef | None:
     return row.name.source if row.name is not None else None
+
+
+def _drawing_name(ref: DrawingRef) -> str | None:
+    name = ref.tb_value("name") or ref.doc.name
+    return str(name) if name else None
 
 
 def check(tree: ProductTree, eskd: Designations, rules: dict[str, ActiveRule], checks: Checks) -> list[Discrepancy]:

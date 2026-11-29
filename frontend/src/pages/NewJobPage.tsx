@@ -21,7 +21,7 @@ function fileType(path: string): "pdf" | "image" | "other" {
   return "other";
 }
 
-// --- обход перетащенных папок (File and Directory Entries API)
+// folders dropped on the page are walked by the File and Directory Entries API
 async function readEntry(entry: FileSystemEntry, out: PickedFile[]): Promise<void> {
   if (entry.isFile) {
     const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));

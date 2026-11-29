@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -47,6 +48,28 @@ class Line:
     @property
     def cy(self) -> float:
         return (self.bbox[1] + self.bbox[3]) / 2
+
+
+def misencoded_fonts(chars: Iterable[tuple[str, str]], min_letters: int) -> set[str]:
+    """The fonts of (text, font) pairs that give Cyrillic as cp1251 bytes read as Latin-1, «Ðàçìåð» for «Размер».
+
+    A simple font without a map to Unicode gives the codes of its glyphs, and a CAD font that keeps Cyrillic in cp1251
+    then reads as Latin-1 letters. It gives more of them than ASCII letters, and at least ``min_letters``. «×», «÷» and
+    the diameter «Ø», «ø» are signs of a Latin font too and do not count: a font of dimensions gives «Ø90H8»."""
+    latin1: Counter[str] = Counter()
+    ascii_letters: Counter[str] = Counter()
+    for text, font in chars:
+        for ch in text:
+            if "\xc0" <= ch <= "\xff" and ch not in "×÷Øø":
+                latin1[font] += 1
+            elif ch.isascii() and ch.isalpha():
+                ascii_letters[font] += 1
+    return {font for font, n in latin1.items() if n >= min_letters and n > ascii_letters[font]}
+
+
+def from_cp1251(text: str) -> str:
+    """``text`` of a misencoded font: each character U+0080–U+00FF read as the cp1251 byte of its code."""
+    return "".join(bytes([ord(ch)]).decode("cp1251", errors="replace") if "\x80" <= ch <= "\xff" else ch for ch in text)
 
 
 def lines_confidence(lines: Iterable[Line]) -> float | None:

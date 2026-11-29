@@ -10,6 +10,8 @@ job_timeout_per_file_sec: 30     # ARM_PIPELINE_TIMEOUT_PER_FILE: and this much 
 job_memory_mb: 8192              # ARM_JOB_MEMORY_MB: memory of the job process, 0 — no limit; enforced on Linux
                                  # and on each process reading its files, processes in configs/ingest.yaml
 workers: 1                       # ARM_WORKERS: doc sets processed at once
+job_retention_days: 0            # ARM_JOB_RETENTION_DAYS: a job finished this many days ago is deleted with its files when
+                                 # the list of jobs is read; 0 — jobs stay until deleted by hand
 progress_poll_sec: 0.2           # how often the job process is checked for progress
 page_image_px: 2000              # the long side of a page image in the document viewer
 cache_dir: ""                    # ARM_CACHE_DIR: a folder where jobs keep the readings of OCR and the model (ADR-0018).

@@ -84,6 +84,7 @@ def health() -> dict:
 
 @app.get("/api/jobs")
 def list_jobs() -> list[Job]:
+    store.expire(api_settings().job_retention_days)
     return store.list()
 
 
@@ -248,8 +249,6 @@ def document_page(job_id: str, doc_id: str, page: int) -> Response:
             raise HTTPException(422, str(exc)) from None
     return FileResponse(cached, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
-
-# ---------------------------------------------------------------- фронтенд (SPA)
 
 if FRONTEND_DIST.is_dir():
     if (FRONTEND_DIST / "assets").is_dir():

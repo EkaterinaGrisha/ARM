@@ -15,11 +15,11 @@ from synth import degrade, kits, mutations
 CLEAN_SEED = 14
 
 
-def _build(seed, ids, *, captured: bool = False) -> Kit:
+def _build(seed, ids, *, captured: bool = False, structures: kits.Structures = kits.NONE) -> Kit:
     """A kit of vector documents: scanning costs seconds a kit and is tested on its own, unless ``captured``."""
     if captured:
-        return kits.build(seed, ids, name="kit")
-    return kits.build(seed, ids, name="kit", scan_share=0, raster_share=0)
+        return kits.build(seed, ids, name="kit", structures=structures)
+    return kits.build(seed, ids, name="kit", scan_share=0, raster_share=0, structures=structures)
 
 
 def _referenced(kit: Kit) -> set[str]:
@@ -159,9 +159,14 @@ def test_trees_reach_their_depth_and_designations_are_unique(seed):
     assert 2 <= max(u.level for u in units) + 1 <= 4
 
 
+def _structures(mutation_id: str) -> kits.Structures:
+    """The structures a mutation needs: those of the review of test for the mutations that break them."""
+    return kits.TEST_REVIEW if mutation_id in mutations.STRUCTURES else kits.NONE
+
+
 def _first_kit_with(mutation_id) -> Kit:
     for seed in range(1, 40):
-        kit = _build(seed, [mutation_id])
+        kit = _build(seed, [mutation_id], structures=_structures(mutation_id))
         if kit.mutations == [mutation_id]:
             return kit
     raise AssertionError(f"no kit takes {mutation_id}")
@@ -170,7 +175,7 @@ def _first_kit_with(mutation_id) -> Kit:
 @pytest.mark.parametrize("mutation_id", list(mutations.CATALOG))
 def test_each_mutation_writes_what_it_plants(mutation_id):
     kit = _first_kit_with(mutation_id)
-    clean = _build(kit.seed, [])
+    clean = _build(kit.seed, [], structures=_structures(mutation_id))
     truth = kit.truth()
     assert all(d.mutation == mutation_id for d in truth.discrepancies)
     for path, status in truth.problem_files.items():
@@ -232,9 +237,38 @@ def test_each_mutation_writes_what_it_plants(mutation_id):
             [path] = added
             note = truth.documents[path]
             assert note.kind == "other" and note.designation.endswith(" ПЗ") and note.designation in _referenced(kit)
+        case "drop_combined_part" | "drop_field_part" | "drop_paged_part" | "drop_letter_drawing":
+            [path] = removed
+            [lost] = truth.discrepancies
+            assert not added and expected == {("missing_drawing", "B1.MISSING.001")}
+            assert clean.truth().documents[path].designation == lost.designation
+            packing = mutation_id.removeprefix("drop_").removesuffix("_part").replace("paged", "pages")
+            listed = [s for s in kit.specs.values() if lost.designation in {r.designation for r in s.rows}]
+            if mutation_id == "drop_letter_drawing":
+                assert lost.designation.endswith(("-А", "-Б"))
+            else:
+                assert [kit.packed.get(s.designation) for s in listed] == [packing]
+        case "drop_mirror_note":
+            assert not added and not removed and expected == {("missing_drawing", "B1.MISSING.001")}
+            base = kit.drawing(truth.discrepancies[0].designation.rsplit("-", 1)[0])
+            assert base is not None and not base.note and not base.variants
+        case "position_of_self":
+            assert not added and not removed
+            assert expected == {("position_anomaly", None), ("orphan_drawing", "B1.ORPHAN.001")}
+            unit = next(d.designation for d in truth.discrepancies if d.type == "position_anomaly")
+            assert unit in {r.designation for r in kit.specs[unit].rows}
+        case "duplicate_other_part":
+            [path] = added
+            twin = truth.documents[path]
+            same = [d for d in truth.documents.values() if d.designation == twin.designation]
+            assert len(same) == 2 and len({d.name for d in same}) == 2 and len({d.revision for d in same}) == 2
+            assert expected == {("duplicate_designation", "B1.DUP.001"), ("name_mismatch", "B1.NAME.001")}
+        case "foreign_picture":
+            [path] = added
+            assert truth.problem_files == {path: "foreign"} and kit.files[path][:2] == b"\xff\xd8"
         case _:
             assert not added and not removed
-    if mutation_id not in {"foreign_document", "unsupported_file", "byte_copy", "text_document"}:
+    if mutation_id not in {"foreign_document", "unsupported_file", "byte_copy", "text_document", "foreign_picture"}:
         assert truth.discrepancies
     else:
         assert not truth.discrepancies

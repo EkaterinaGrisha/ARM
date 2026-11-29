@@ -1120,6 +1120,22 @@ textarea {
 .table .doc-link {
   max-width: 260px;
 }
+.doc-link:disabled {
+  cursor: default;
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.sheet-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  min-width: 0;
+}
+.sheet-files .doc-link {
+  max-width: 100%;
+  min-width: 0;
+}
 .doc-link span {
   overflow: hidden;
   text-overflow: ellipsis;

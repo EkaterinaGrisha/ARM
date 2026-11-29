@@ -336,6 +336,52 @@ def test_a_see_table_in_doubt_leaves_the_missing_drawing_of_a_variant_preliminar
     assert "d1" in missing.document_ids
 
 
+def _walk(nodes):
+    for n in nodes:
+        yield n
+        yield from _walk(n.children)
+
+
+def _mirrored(origin: str, shown: bool):
+    """A specification of a part and its mirror variant «-10», and the drawing of the part alone, ``shown`` saying
+    whether it shows the variant by a note «АБВГ.100000.001-10 – зеркально» (ADR-0027)."""
+    product = spec(
+        "s0",
+        "АБВГ.100000.000",
+        "Изделие",
+        [row(1, "Детали", "АБВГ.100000.001", "Ось"), row(2, "Детали", "АБВГ.100000.001-10", "Ось")],
+    )
+    base = drawing("d1", "АБВГ.100000.001", "Ось")
+    base.doc.origin = origin
+    if shown:
+        note = "АБВГ.100000.001-10 – зеркально"
+        source = SourceRef(document_id="d1", page=1, bbox=(0.6, 0.7, 0.8, 0.72), text=note, method="text_layer")
+        base.part.variants = [Extracted(value="АБВГ.100000.001-10", raw=note, source=source)]
+    return product, base
+
+
+@pytest.mark.parametrize("origin", ["vector", "scan"])
+def test_a_variant_shown_on_the_drawing_of_its_base_has_that_drawing(origin):
+    product, base = _mirrored(origin, shown=True)
+    result = check([product], [base])
+    assert "B1.MISSING.001" not in {d.rule_id for d in result.discrepancies}
+    [node] = [n for n in _walk(result.tree) if n.designation == "АБВГ.100000.001-10"]
+    assert node.drawing_document_ids == ["d1"] and node.status == "ok"
+
+
+@pytest.mark.parametrize(("origin", "preliminary"), [("vector", False), ("scan", True)])
+def test_a_variant_the_drawing_of_its_base_does_not_show_is_missing(origin, preliminary):
+    """On a scan the note may be there and not read: the finding is then preliminary and says so."""
+    product, base = _mirrored(origin, shown=False)
+    [missing] = check([product], [base]).discrepancies
+    assert (missing.rule_id, missing.designation, missing.preliminary) == (
+        "B1.MISSING.001",
+        "АБВГ.100000.001-10",
+        preliminary,
+    )
+    assert ("OCR не прочёл" in missing.message) is preliminary
+
+
 @pytest.mark.parametrize("status", ["conflict", None])
 def test_a_no_drawing_mark_in_doubt_leaves_the_missing_drawing_preliminary(status):
     part = row(1, "Детали", PART, "Вал")
@@ -451,8 +497,6 @@ def test_no_specifications_is_reported_not_crashed():
     assert result.discrepancies == []
     assert result.log
 
-
-# ---------------------------------------------------------------- one case and one near miss per rule
 
 TOP, UNIT, PART = "АБВГ.100000.000", "АБВГ.100000.100", "АБВГ.100000.001"
 AXLE = "АБВГ.100000.101"
@@ -611,6 +655,13 @@ CASES: dict[str, tuple[Callable[[], Kit], Callable[[], Kit]]] = {
             [],
         ),
     ),
+    "B1.POS.004": (  # a part written with the designation of the product; a document of it has a code
+        lambda: ([product(row(1, "Детали", TOP, "Вал"))], [drawing("d1", PART, "Вал")]),
+        lambda: (
+            [product(drawing_row(), part_row())],
+            [drawing("d0", f"{TOP} СБ", "Изделие"), drawing("d1", PART, "Вал")],
+        ),
+    ),
     "B1.FIRSTUSE.001": (  # the shaft names the unit as its first use, and the unit lists only an axle
         lambda: (
             [product(part_row(), unit_row()), spec("s1", UNIT, "Узел", [read_row(row(1, "Детали", AXLE, "Ось"), "1")])],
@@ -668,6 +719,65 @@ def test_rule_fires(rule_id):
 @pytest.mark.parametrize("rule_id", list(CASES))
 def test_rule_stays_quiet_on_a_near_miss(rule_id):
     assert rule_id not in fired(CASES[rule_id][1]())
+
+
+def test_two_parts_under_one_designation_are_no_versions_of_one():
+    """Each part has its row and its drawing: the designation is a duplicate, and the names and the changes of the
+    two parts are no discrepancy of their own."""
+    rows = [part_row("Шайба"), row(2, "Детали", PART, "Планка")]
+    drawings = [drawing("d1", PART, "Шайба"), drawing("d2", PART, "Планка", revision=1)]
+    assert found(check([product(*rows)], drawings)) == {("B1.DUP.001", PART), ("B1.DUP.002", PART)}
+
+
+def _named(ref: DrawingRef, method: str) -> DrawingRef:
+    _read_by(ref.part.title_block.name, method)
+    return ref
+
+
+def test_a_part_under_the_designation_of_a_listed_one_is_named_by_no_row():
+    """The second drawing is of another part: its name on the text layer differs, and no row names it."""
+    drawings = [drawing("d1", PART, "Вал"), _named(drawing("d2", PART, "Кронштейн", revision=1), "text_layer")]
+    result = check([product(part_row())], drawings)
+    assert found(result) == {("B1.DUP.001", PART), ("B1.NAME.001", PART)}
+    assert [d.actual for d in result.discrepancies if d.rule_id == "B1.NAME.001"] == ["Кронштейн"]
+
+
+def test_a_name_ocr_misread_makes_no_other_part():
+    """«ВТКо» is no name a row writes and is not on a text layer: the drawing may be a version of the bushing."""
+    drawings = [drawing("d1", PART, "Втулка"), _named(drawing("d2", PART, "ВТКо", revision=1), "ocr")]
+    assert ("B1.VERSION.001", PART) in found(check([product(part_row("Втулка"))], drawings))
+
+
+def test_a_drawing_whose_name_is_not_read_may_be_a_version_of_either():
+    drawings = [
+        _named(drawing("d1", PART, "Вал", revision=1), "text_layer"),
+        _named(drawing("d2", PART, "Кронштейн"), "text_layer"),
+        drawing("d3", PART, ""),
+    ]
+    drawings[2].part.title_block.revision = Extracted(value=2)
+    versions = [d for d in check([product(part_row())], drawings).discrepancies if d.rule_id == "B1.VERSION.001"]
+    assert sorted(d.document_ids for d in versions) == [["d1", "d3"], ["d2", "d3"]]
+
+
+def test_a_position_of_the_designation_of_its_own_assembly_names_no_document():
+    """The unit lists a part under its own designation: the tree is not cut by a cycle and does not take the row for
+    the unit, and the drawing of the name of the row, which no specification names, is told in the finding."""
+    specs = [product(unit_row()), spec("s1", UNIT, "Узел", [row(1, "Детали", UNIT, "Вал")])]
+    result = check(specs, [drawing("d1", PART, "Вал")])
+    assert found(result) == {("B1.POS.004", UNIT), ("B1.ORPHAN.001", PART)}
+    assert result.log == []
+    [top] = result.tree
+    [unit] = top.children
+    assert [(n.designation, n.kind, n.status, n.children) for n in unit.children] == [(UNIT, "part", "warning", [])]
+    own = next(d for d in result.discrepancies if d.rule_id == "B1.POS.004")
+    assert own.document_ids == ["d1", "s1"] and f"в комплекте — {PART} (d1.pdf)" in own.message
+
+
+def test_a_document_row_of_the_own_designation_names_the_specification():
+    """OCR lost «СБ» of the row of the assembly drawing: no position of the product, and no document missing."""
+    lost = row(3, "Документация", TOP, "Сборочный чертёж", None)
+    result = check([product(lost, part_row())], [drawing("d1", PART, "Вал")])
+    assert found(result) == set() and result.log == []
 
 
 def _read_by(extracted: Extracted | None, method: str) -> None:
@@ -851,9 +961,6 @@ def test_report_format_lists_every_rule_with_its_type_and_default_severity():
         assert f"| `{rule.id}` | `{rule.type}` | {severity} |" in doc, rule.id
 
 
-# ---------------------------------------------------------------- documents of several files (ADR-0017)
-
-
 def _sheet_of(spec_pair: tuple[DocumentInfo, Specification], sheet: int) -> tuple[DocumentInfo, Specification]:
     spec_pair[0].sheet = sheet
     return spec_pair
@@ -926,6 +1033,17 @@ def test_a_sheet_count_read_by_ocr_is_not_trusted():
     assert one.part.title_block.sheets.source is not None
     one.part.title_block.sheets.source.method = "ocr"  # the 1 of the GOST lettering read as 7
     assert "B1.SHEETS.001" not in fired(([product(part_row())], [one, two]))
+
+
+def test_a_sheet_count_ocr_and_the_model_read_the_same_is_trusted():
+    one, two = drawing("d1", PART, "Вал", sheet=1, sheets=3), drawing("d2", PART, "Вал", sheet=2)
+    assert one.part is not None and one.part.title_block.sheets is not None
+    assert one.part.title_block.sheets.source is not None
+    one.part.title_block.sheets.source.method = "ocr"
+    assert "B1.SHEETS.001" not in fired(([product(part_row())], [one, two]))
+    one.doc.sheet_of = two.doc.sheet_of = None
+    one.part.title_block.sheets.agreed = True
+    assert "B1.SHEETS.001" in fired(([product(part_row())], [one, two]))
 
 
 def fired_with(kit: Kit, later: set[str]) -> set[str | None]:

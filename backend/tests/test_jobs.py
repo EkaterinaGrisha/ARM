@@ -54,7 +54,7 @@ def test_hung_job_times_out_and_the_next_job_runs(tmp_path):
     assert wait(store, second.id).status == "done"
 
 
-def test_a_doc_set_of_more_files_gets_more_time(tmp_path):
+def test_a_kit_of_more_files_gets_more_time(tmp_path):
     kit = tmp_path / "jobs" / "k" / "input"
     kit.mkdir(parents=True)
     for i in range(3):
@@ -185,3 +185,28 @@ def test_a_kit_name_that_starts_with_a_dash_reaches_the_core(tmp_path, monkeypat
     done = wait(store, job.id, timeout=60)
     assert done.status == "done", done.error
     assert store.load_report(job.id).kit.name == "-Комплект"
+
+
+def test_jobs_finished_before_the_retention_are_deleted_and_the_others_stay(tmp_path):
+    store = store_with(tmp_path, pipeline(), pipeline())
+    old, new = upload(store, "старое"), upload(store, "новое")
+    wait(store, old.id), wait(store, new.id)
+    path = store.root / old.id / "job.json"
+    job = json.loads(path.read_text(encoding="utf-8"))
+    job["finished_at"] = "2026-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(job), encoding="utf-8")
+    assert store.expire(0) == []
+    assert store.expire(30) == [old.id]
+    assert [j.id for j in store.list()] == [new.id]
+
+
+def test_the_job_process_runs_with_the_telemetry_of_onnxruntime_off(tmp_path, monkeypatch):
+    monkeypatch.delenv("ORT_DISABLE_TELEMETRY", raising=False)
+    code = (
+        "import json, os, sys; "
+        "json.dump({'kit': {'id': 'x', 'name': os.environ.get('ORT_DISABLE_TELEMETRY', '')}}, "
+        "open(sys.argv[1] + '/report.json', 'w'))"
+    )
+    store = store_with(tmp_path, pipeline(code))
+    job = wait(store, upload(store, "телеметрия").id)
+    assert job.status == "done" and store.load_report(job.id).kit.name == "1"

@@ -43,6 +43,18 @@ CATALOG: dict[str, Mutation] = {}
 # planted by a chance of their own (synth.kits.corpus), not in turn with the rest: the kits of a corpus built before
 # they came keep their mutations
 APART = ("lighter_assembly",)
+# the errors in the structures of documents of the review of test (synth.kits.Structures), and the cases of the same
+# review the core missed: planted by a chance of their own as well, each choosing its target by a stream of its own
+STRUCTURES = (
+    "drop_combined_part",
+    "drop_field_part",
+    "drop_paged_part",
+    "drop_mirror_note",
+    "drop_letter_drawing",
+    "position_of_self",
+    "duplicate_other_part",
+    "foreign_picture",
+)
 
 
 def _mutation(stage: Stage, title: str) -> Callable[[Callable[[Kit], bool]], Callable[[Kit], bool]]:
@@ -69,9 +81,6 @@ def _assembly_drawing(kit: Kit, unit_designation: str) -> Drawing:
     drawing = kit.drawing(f"{unit_designation} СБ")
     assert drawing is not None
     return drawing
-
-
-# ---------------------------------------------------------------------------------------- documents
 
 
 @_mutation("documents", "Удалить чертёж детали")
@@ -503,7 +512,128 @@ def text_document(kit: Kit) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------------------- files
+def _own(kit: Kit, mutation: str) -> random.Random:
+    """The stream a mutation of ``STRUCTURES`` chooses its target by: the rest of the kit is drawn as without it."""
+    return random.Random(f"{mutation} {kit.seed}")
+
+
+def _drop_packed_part(kit: Kit, packing: str, mutation: str) -> bool:
+    """The drawing of a part that only a specification drawn with its assembly drawing lists is lost."""
+    free = [(part, d) for unit, part, d in kit.free_parts() if kit.packed.get(unit.designation) == packing]
+    if not free:
+        return False
+    part, drawing = _own(kit, mutation).choice(free)
+    kit.drawings.remove(drawing)
+    kit.touched.add(part.designation)
+    kit.expect("missing_drawing", part.designation, "B1.MISSING.001", mutation)
+    return True
+
+
+@_mutation("documents", "Удалить чертёж детали из совмещённого со спецификацией сборочного чертежа")
+def drop_combined_part(kit: Kit) -> bool:
+    return _drop_packed_part(kit, "combined", "drop_combined_part")
+
+
+@_mutation("documents", "Удалить чертёж детали из таблицы спецификации на поле сборочного чертежа")
+def drop_field_part(kit: Kit) -> bool:
+    return _drop_packed_part(kit, "field", "drop_field_part")
+
+
+@_mutation("documents", "Удалить чертёж детали из спецификации на страницах PDF сборочного чертежа")
+def drop_paged_part(kit: Kit) -> bool:
+    return _drop_packed_part(kit, "pages", "drop_paged_part")
+
+
+@_mutation("documents", "Убрать с базового чертежа надпись или таблицу зеркального исполнения")
+def drop_mirror_note(kit: Kit) -> bool:
+    """The specification still lists «X-10», and no drawing of the kit shows it any more."""
+    found = [
+        (part, drawing)
+        for unit in kit.units()
+        for part in unit.parts
+        if part.shown
+        and (drawing := kit.drawing(part.designation)) is not None
+        and not {part.designation, *(v.designation for v in part.shown)} & kit.touched
+    ]
+    if not found:
+        return False
+    part, drawing = _own(kit, "drop_mirror_note").choice(found)
+    drawing.note, drawing.variants = [], []
+    kit.touched |= {part.designation, *(v.designation for v in part.shown)}
+    for variant in part.shown:
+        kit.expect("missing_drawing", variant.designation, "B1.MISSING.001", "drop_mirror_note")
+    return True
+
+
+@_mutation("documents", "Удалить чертёж одной детали из пары «-А» и «-Б»")
+def drop_letter_drawing(kit: Kit) -> bool:
+    """A check that drops the letter takes the drawing of the other part for that of the lost one."""
+    free = [(part, d) for _, part, d in kit.free_parts() if part.designation.endswith(("-А", "-Б"))]
+    if not free:
+        return False
+    part, drawing = _own(kit, "drop_letter_drawing").choice(free)
+    kit.drawings.remove(drawing)
+    kit.touched.add(part.designation)
+    kit.expect("missing_drawing", part.designation, "B1.MISSING.001", "drop_letter_drawing")
+    return True
+
+
+@_mutation("documents", "Записать позицию детали обозначением самой сборочной единицы")
+def position_of_self(kit: Kit) -> bool:
+    """The row names the assembly it is in, and the drawing of the part, under its own designation, is named by no
+    specification. The truth names the type and no rule: corpus v2 was frozen before the core had one."""
+    free = [
+        (u, p)
+        for u, p, _ in kit.free_parts()
+        if u.designation not in kit.packed and not u.variants and kit.specs[u.designation].output.kind == "vector"
+    ]
+    if not free:
+        return False
+    unit, part = _own(kit, "position_of_self").choice(free)
+    row = next(r for r in kit.specs[unit.designation].rows if r.designation == part.designation)
+    row.designation = unit.designation
+    kit.touched |= {unit.designation, part.designation}
+    kit.expect("position_anomaly", unit.designation, None, "position_of_self")
+    kit.expect("orphan_drawing", part.designation, "B1.ORPHAN.001", "position_of_self")
+    return True
+
+
+@_mutation("documents", "Две разные детали под одним обозначением")
+def duplicate_other_part(kit: Kit) -> bool:
+    """Another part, of another name, material, mass and change, under the designation of a part of the kit: no
+    version of it, so no discrepancy of versions, and its name differs from the row of the specification."""
+    if not (free := kit.free_parts()):
+        return False
+    rng = _own(kit, "duplicate_other_part")
+    unit, part, drawing = rng.choice(free)
+    kind = rng.choice([k for k in vocab.PART_KINDS if k is not part.kind])
+    # drawn as any part of the kit, by the stream of this mutation
+    kept, kit.rng, kit.shapes = (kit.rng, kit.shapes), rng, rng
+    other = kit.part_drawing(unit, Part(part.designation, _other_name(part.name, kind.names), kind, 1), drawing.fmt)
+    kit.rng, kit.shapes = kept
+    if other.file == drawing.file:
+        other.file = _beside(drawing.file, " (2)")
+    if drawing.changes:  # another change than the drawing has: no version of it, all the same
+        other.changes = []
+    else:
+        other.changes = [Change(1, f"{kit.org}.И.{rng.randint(100, 999):04d}-25", f"{rng.randint(1, 12):02d}.25")]
+    kit.drawings.append(other)
+    kit.touched.add(part.designation)
+    kit.expect("duplicate_designation", part.designation, "B1.DUP.001", "duplicate_other_part")
+    kit.expect("name_mismatch", part.designation, "B1.NAME.001", "duplicate_other_part")
+    return True
+
+
+@_mutation("files", "Подложить страницу постороннего документа картинкой")
+def foreign_picture(kit: Kit) -> bool:
+    """A photo or a scan of a page of no ESKD document: no frame, no title block."""
+    path = "Акт приёмки КД.jpg"
+    if path in kit.files:
+        return False
+    output = Output("raster", "jpg", "good")
+    kit.files[path], _ = degrade.capture(draw_foreign(kit.root.designation, kit.root.name), output, kit.seed)
+    kit.problem_files[path] = "foreign"
+    return True
 
 
 @_mutation("files", "Подложить посторонний документ")

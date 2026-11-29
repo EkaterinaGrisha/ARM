@@ -3,8 +3,8 @@
 Designations are found by the grammars of ``designations`` (ADR-0016), one per system of designation: the classifier
 of GOST 2.201 first, then the systems of a maker. A kit is read by the grammars its file names show and by those always
 on; with no designation in its file names, by all of them. Any grammar may be followed by an execution «-01» and a
-document code of GOST 2.102. A file name may also carry a code its maker writes only there, «СП» for a specification:
-it hints at the kind of the document and never becomes part of the designation.
+document code of GOST 2.102. A maker may also write a code GOST 2.102 does not have, «СП» for a specification, in the
+name of a file and on the sheet: it hints at the kind of the document and never becomes part of the designation.
 """
 
 from __future__ import annotations
@@ -26,8 +26,7 @@ _LEAD = re.compile(r"[А-ЯЁA-Z\d][А-ЯЁA-Z\d.\-]*\d")  # the start of a file
 @dataclass(frozen=True)
 class _Compiled:
     grammar: Grammar
-    text: re.Pattern[str]
-    file_name: re.Pattern[str]  # the same grammar with the codes written only into file names
+    pattern: re.Pattern[str]
 
 
 class Designations:
@@ -39,17 +38,14 @@ class Designations:
         self._lat_to_cyr = str.maketrans(words.latin_lookalikes)
         self._cyr_digits = str.maketrans(words.digit_lookalikes)
         digit = r"[\d" + "".join(re.escape(c) for c in words.digit_lookalikes) + "]"
-        text_codes = (*words.document_codes,)
-        file_codes = (*words.document_codes, *words.filename_codes)
-        self._grammars = [
-            _Compiled(g, _compile(g, digit, text_codes), _compile(g, digit, file_codes)) for g in words.designations
-        ]
+        codes = (*words.document_codes, *words.maker_codes)
+        self._grammars = [_Compiled(g, _compile(g, digit, codes)) for g in words.designations]
         self._assembly_name = re.compile(rf"\b{re.escape(words.assembly_drawing_name)}\b")
 
     def normalize_designation(self, text: str | None, *, file_name: bool = False) -> str | None:
         """Bring the first designation of a text to the canonical form of its grammar, ``АБВГ.123456.789-01 СБ``.
 
-        None if the text has none. ``file_name``: the text is a file name, so the codes written only there count.
+        None if the text has none. ``file_name``: the text is a file name, whose words «_» may join.
         """
         if not text:
             return None
@@ -82,8 +78,8 @@ class Designations:
         return [(value, start, end) for value, _, start, end in self._found(text, file_name)]
 
     def file_code(self, stem: str) -> str | None:
-        """The document code a file name writes after its first designation, a code written only into file names
-        too: «АРМ.303411.000 СП Редуктор» → «СП»."""
+        """The document code a file name writes after its first designation, a code of the maker too:
+        «АРМ.303411.000 СП Редуктор» → «СП»."""
         found = self._found(stem, True)
         if not found:
             return None
@@ -91,7 +87,7 @@ class Designations:
         compiled = self._grammars[order]
         text = stem.replace("_", " ")
         text = text.upper().translate(self._lat_to_cyr) if compiled.grammar.upper else text.translate(self._lat_to_cyr)
-        m = compiled.file_name.match(text, start)
+        m = compiled.pattern.match(text, start)
         return m["code"] if m else None
 
     def _found(self, text: str, file_name: bool) -> list[tuple[str, int, int, int]]:
@@ -104,8 +100,7 @@ class Designations:
         upper = text.upper().translate(self._lat_to_cyr)
         found: list[tuple[int, int, int, str]] = []
         for order, compiled in enumerate(self._grammars):
-            pattern = compiled.file_name if file_name else compiled.text
-            for m in pattern.finditer(upper if compiled.grammar.upper else cased):
+            for m in compiled.pattern.finditer(upper if compiled.grammar.upper else cased):
                 found.append((m.start(), order, m.end(), self._format(compiled.grammar, m)))
         result: list[tuple[str, int, int, int]] = []
         for start, order, end, value in sorted(found):
@@ -120,7 +115,7 @@ class Designations:
         result = grammar.canonical.format_map(parts)
         if m["exec"]:
             result += f"-{m['exec']}"
-        if m["code"] in self.words.document_codes:  # a code of the file name only is not part of the designation
+        if m["code"] in self.words.document_codes:  # a code of the maker is not part of the designation
             result += f" {m['code']}"
         return result
 

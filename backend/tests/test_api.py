@@ -1,4 +1,4 @@
-"""HTTP API: загрузка комплекта, ожидание обработки, отчёт и выгрузки."""
+"""The HTTP API: a kit uploaded, its processing awaited, its report and exports."""
 
 import importlib
 import time
@@ -59,7 +59,7 @@ def test_full_cycle(client, demo_kit):
     report = client.get(f"/api/jobs/{job['id']}/report").json()
     assert report["kit"]["root_designation"] == "АРМ.303411.000"
     paths = {d["path"] for d in report["documents"]}
-    assert "Спецификации/АРМ.303411.000 Редуктор колёсный.pdf" in paths  # структура папок сохранена
+    assert "Спецификации/АРМ.303411.000 Редуктор колёсный.pdf" in paths  # the folders are kept
 
     xlsx = client.get(f"/api/jobs/{job['id']}/report.xlsx")
     assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"

@@ -417,7 +417,7 @@ def measured(corpus: str, doc: DrawingTruth | SpecTruth) -> bool:
 
 
 def score(corpus: str, kit: str, report: Report, truth: KitTruth) -> list[Record]:
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     specs = {s.document_id: s for s in report.specifications}
     records = []

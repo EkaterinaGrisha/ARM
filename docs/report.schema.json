@@ -254,6 +254,19 @@
           "title": "Path",
           "type": "string"
         },
+        "first_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Страница файла, с которой начинается документ, когда документ не первый в файле: в одном PDF лежат сборочный чертёж и его спецификация. Пусто у документа с первой страницы файла. Размер и sha256 — файла. С версии 1.13",
+          "title": "First Page"
+        },
         "size_bytes": {
           "default": 0,
           "title": "Size Bytes",
@@ -1079,6 +1092,15 @@
             "$ref": "#/$defs/Parameter"
           },
           "title": "Parameters",
+          "type": "array"
+        },
+        "variants": {
+          "default": [],
+          "description": "Исполнения детали, которые чертёж показывает надписью «X-10 – зеркально» или таблицей исполнений: обозначение исполнения и область надписи. Позиция такого исполнения в спецификации закрыта этим чертежом. С версии 1.14",
+          "items": {
+            "$ref": "#/$defs/Extracted"
+          },
+          "title": "Variants",
           "type": "array"
         }
       },
@@ -1950,7 +1972,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "1.12",
+      "default": "1.14",
       "title": "Schema Version",
       "type": "string"
     },

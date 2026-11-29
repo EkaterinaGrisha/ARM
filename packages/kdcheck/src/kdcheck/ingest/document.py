@@ -171,6 +171,17 @@ def document_id(rel_path: str) -> str:
     return "d" + hashlib.sha1(rel_path.encode("utf-8")).hexdigest()[:10]
 
 
+FORMATS = {
+    ".pdf": "PDF",
+    ".jpg": "JPEG",
+    ".jpeg": "JPEG",
+    ".png": "PNG",
+    ".tif": "TIFF",
+    ".tiff": "TIFF",
+    ".bmp": "BMP",
+}
+
+
 def sniff_media_type(head: bytes) -> str | None:
     if head.startswith(b"%PDF") or b"%PDF-" in head[:1024]:
         return "application/pdf"
@@ -212,6 +223,10 @@ def load_document(
     if known and known.get(digest, rel) != rel:
         info.status = "duplicate_file"
         info.problem = f"Побайтовая копия файла {known[digest]}: повторно не разбирается"
+        return doc
+    if info.media_type is None and (expected := FORMATS.get(path.suffix.lower())):
+        info.status = "damaged"
+        info.problem = f"Файл повреждён: расширение {path.suffix}, но в начале файла нет заголовка {expected}"
         return doc
     if info.media_type is None:
         info.status = "unsupported"

@@ -237,7 +237,7 @@ def score(
 ) -> None:
     """The parameters of the field of each captured drawing against the truth, by «<input>:<category>» and by class
     of quality; ``misses`` tells why a parameter is missed."""
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     for path, doc in truth.documents.items():
         if not isinstance(doc, DrawingTruth) or doc.origin == "vector" or doc.kind != "part_drawing":
