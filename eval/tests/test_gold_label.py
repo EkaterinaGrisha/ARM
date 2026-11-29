@@ -71,6 +71,15 @@ def test_the_page_shows_masked_sheets_only_and_saves_a_checked_labelling_keeping
     assert kit.save(truth)[0] == "Чужой.jpg — нет в манифесте комплекта"
 
 
+def test_the_second_sample_has_its_own_labelling_and_its_own_documents(arm):
+    samples = {"arm-9": {"documents": [NAMES[3]]}, "second/arm-9": {"documents": [NAMES[0]]}}
+    (arm / "samples.json").write_text(json.dumps(samples), encoding="utf-8")
+    kit = gold_label.Kit(arm, "arm-9", "b", second=True)
+    assert kit.state()["sample"] == [NAMES[0]]
+    kit.save(kit.state()["truth"])
+    assert (arm / "gold" / "second" / "arm-9.b.json").exists() and not (arm / "gold" / "arm-9.b.json").exists()
+
+
 def test_the_server_gives_the_kit_and_its_sheets_and_refuses_a_labelling_out_of_the_format(arm):
     server = ThreadingHTTPServer(("127.0.0.1", 0), gold_label.handler(gold_label.Kit(arm, "arm-9", "a")))
     threading.Thread(target=server.serve_forever, daemon=True).start()

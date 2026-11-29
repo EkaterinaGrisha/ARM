@@ -55,7 +55,8 @@ SHEET_DIR = ROOT / "data" / "gold_sheets"
 SHEET_DPI = 300  # a sheet given as a picture is rendered as an office scanner would scan it
 OUT = EVAL / "results" / "gold-agreement.md"
 ARM = ROOT / "data" / "arm"  # the customer's kits and their labellings, outside git (eval/arm_kits.py)
-SAMPLES = "samples.json"  # in ARM: by kit, the documents whose contents both labellings hold
+SAMPLES = "samples.json"  # in ARM: by kit, the documents of its sample and what both labellings hold of them
+SECOND = "second"  # in ARM/gold and in the keys of SAMPLES: the second sample of a test kit, without the first
 
 # Types of the report, and those the plan names for the core to find later (docs/PLAN.md, stage 4).
 TYPES = (
@@ -240,7 +241,7 @@ def check() -> int:
         if row["form"] not in ("pdf", "jpg") or row["kind"] not in ("part", "assembly"):
             problems.append(f"{SHEETS.name}: {row['sheet']} — форма {row['form']}, вид {row['kind']}")
     paths = sorted(GOLD.rglob("*.json"))
-    arm = sorted((ARM / "gold").glob("*.json"))
+    arm = sorted((ARM / "gold").rglob("*.json"))
     manifest = json.loads((ARM / "manifest.json").read_text(encoding="utf-8")) if arm else {}
     for path in paths + arm:
         where = path.relative_to(ARM.parent.parent if path in arm else ROOT)
@@ -382,17 +383,17 @@ def _drawing(name: str, x: DocumentTruth, y: DocumentTruth) -> list[Compared]:
 
 
 def compare(
-    a: KitTruth, b: KitTruth, contents: Collection[str] | None = None, discrepancies: bool = True
+    a: KitTruth, b: KitTruth, contents: Collection[str] | None = None, discrepancies: bool = True, root: bool = True
 ) -> list[Compared]:
     """Every value filled in either labelling: its part, where it is, the value of each, whether they agree.
 
     Only the documents both drafts hold are compared: a set of sheets may be labelled twice in part. The rows, items,
     parameters and variants of a document count only for the documents in ``contents``, when a sample of them was
-    labelled twice, and the discrepancies only with ``discrepancies``. Specification rows, items of the technical
-    requirements and variants are paired by :func:`_align`, parameters by :func:`_pair_parameters`; regions agree by
-    :func:`_same_region`.
+    labelled twice, the discrepancies only with ``discrepancies`` and the root only with ``root``. Specification
+    rows, items of the technical requirements and variants are paired by :func:`_align`, parameters by
+    :func:`_pair_parameters`; regions agree by :func:`_same_region`.
     """
-    out = _compared("документы", "", {"корень": a.root}, {"корень": b.root})
+    out = _compared("документы", "", {"корень": a.root}, {"корень": b.root}) if root else []
     for name in sorted(a.documents.keys() & b.documents.keys()):
         x, y = a.documents[name], b.documents[name]
         fx, fy = (
@@ -436,7 +437,8 @@ def agree() -> int:
 
     A kit of the customer gives its numbers there, and its disagreements go next to its drafts in data/arm/gold,
     <kit>.<a>-<b>.md, outside git: they name its documents. When data/arm/samples.json gives a sample of the kit, the
-    contents of the documents count on the sample only.
+    contents of the documents count on the sample only; a sample marked ``title_blocks`` was labelled twice in its
+    title blocks alone.
     """
 
     def share(agreed: int, total: int) -> str:
@@ -462,8 +464,10 @@ def agree() -> int:
         for (wa, a), (wb, b) in combinations(sorted(labelled.items()), 2):
             pairs += 1
             sample = samples.get(kit) if arm else None
-            if sample:
-                compared = compare(a, b, set(sample["documents"]), sample["discrepancies"])
+            if sample and sample.get("title_blocks"):
+                compared = compare(a, b, (), discrepancies=False, root=False)
+            elif sample:
+                compared = compare(a, b, set(sample["documents"]), sample.get("discrepancies", False))
             else:
                 compared = compare(a, b)
             agreed = sum(same for *_, same in compared)
@@ -482,7 +486,13 @@ def agree() -> int:
                 if of:
                     lines.append(f"| {part} | {sum(of)} | {len(of)} | {share(sum(of), len(of))} |")
             lines.append("")
-            if sample:
+            if sample and sample.get("title_blocks"):
+                lines += [
+                    f"Дважды размечены только основные надписи документов выборки, {sample['how']}; строки, "
+                    "пункты ТТ, параметры, корень и расхождения размечены один раз.",
+                    "",
+                ]
+            elif sample:
                 covered, drawn = len(sample["documents"]), len(sample.get("drawn", sample["documents"]))
                 where = (
                     f"у выборки из {drawn} документов, по видам, случайно"
@@ -492,7 +502,7 @@ def agree() -> int:
                 )
                 lines += [
                     f"Основные надписи — у всех документов; строки, пункты ТТ, параметры и исполнения — {where}; "
-                    f"расхождения {'размечены дважды' if sample['discrepancies'] else 'дважды не размечены'}.",
+                    f"расхождения {'размечены дважды' if sample.get('discrepancies') else 'дважды не размечены'}.",
                     "",
                 ]
             differ = [f"| {where} | {x} | {y} |" for _, where, x, y, same in compared if not same]

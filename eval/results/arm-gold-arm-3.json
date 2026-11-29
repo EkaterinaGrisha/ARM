@@ -1,13 +1,14 @@
 {
   "kit": "arm-3",
+  "gold": "arm-3",
   "vlm": false,
   "run": {
-    "date": "2026-11-24",
-    "seconds": 0.8,
+    "date": "2026-11-29",
+    "seconds": 1.2,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR",
     "cache": false,
-    "config_sha256": "2078c9705340de83d1b9939f5b01fbc55167748d2c5a7760e08492ed90915a75",
+    "config_sha256": "ccca5069b6c45083aea2021b13af4ba3d1bfa4fcdbd38ec7d61b8079ea8e7d7a",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
@@ -18,22 +19,25 @@
   },
   "gold_sha256": "3b27bb63f1f420266d06ec8f7e03329d2bcc9e3354ae6b825e262cc0300f9c97",
   "documents": 12,
-  "root": false,
+  "root": true,
   "tree": {
     "edges": 48,
-    "report_edges": 0,
-    "found": 0,
-    "quantity_checked": 0,
-    "quantity_right": 0,
+    "report_edges": 48,
+    "found": 48,
+    "quantity_checked": 48,
+    "quantity_right": 48,
     "recall_interval": [
-      0.0,
-      0.0
+      1.0,
+      1.0
     ],
-    "precision_interval": null
+    "precision_interval": [
+      1.0,
+      1.0
+    ]
   },
   "block1": {
     "labelled": false,
-    "findings": 16,
+    "findings": 22,
     "preliminary": 0,
     "hidden": 0,
     "sure_right": 0,
@@ -43,41 +47,44 @@
   "shares": {
     "title_block": {
       "values": 66,
-      "right": 45,
-      "missed": 10,
+      "right": 57,
+      "missed": 6,
       "extra": 0,
       "interval": [
-        0.543859649122807,
-        0.7777777777777778
+        0.75,
+        0.9444444444444444
       ]
     },
     "requirement": {
       "values": 20,
-      "right": 0,
-      "missed": 20,
-      "extra": 0,
+      "right": 8,
+      "missed": 0,
+      "extra": 2,
       "interval": [
-        0.0,
-        0.0
+        0.25,
+        0.5
       ]
     },
     "row": {
       "values": 152,
-      "right": 0,
-      "missed": 152,
+      "right": 152,
+      "missed": 0,
       "extra": 0,
       "interval": [
-        0.0,
-        0.0
+        1.0,
+        1.0
       ]
     }
   },
   "parameters": {
     "ТТ:general_tolerance": {
       "expected": 10,
+      "found": 4,
+      "valued": 4,
+      "value_right": 4,
       "interval": [
-        0.0,
-        0.0
+        0.1,
+        0.7
       ]
     },
     "поле:roughness": {
@@ -93,45 +100,82 @@
   },
   "regions": {
     "параметр": {
-      "values": 10,
-      "right": 10
+      "values": 14,
+      "right": 14
     }
   },
   "calibration": {
     "title_block": {
       "status": {
         "ok": {
-          "right": 45,
-          "wrong": 11
+          "right": 57,
+          "wrong": 3
         }
       },
       "method": {
         "text_layer": {
-          "right": 45,
-          "wrong": 11
+          "right": 57,
+          "wrong": 3
         }
       },
       "confidence": {
         "0.95": {
-          "right": 45,
-          "wrong": 11
+          "right": 57,
+          "wrong": 3
+        }
+      }
+    },
+    "requirement": {
+      "status": {
+        "ok": {
+          "right": 8,
+          "wrong": 14
+        }
+      },
+      "method": {
+        "text_layer": {
+          "right": 8,
+          "wrong": 14
+        }
+      },
+      "confidence": {
+        "0.95": {
+          "right": 8,
+          "wrong": 14
+        }
+      }
+    },
+    "row": {
+      "status": {
+        "ok": {
+          "right": 152
+        }
+      },
+      "method": {
+        "text_layer": {
+          "right": 152
+        }
+      },
+      "confidence": {
+        "0.95": {
+          "right": 152
         }
       }
     },
     "parameter": {
       "status": {
         "ok": {
-          "right": 10
+          "right": 14
         }
       },
       "method": {
         "text_layer": {
-          "right": 10
+          "right": 14
         }
       },
       "confidence": {
         "0.95": {
-          "right": 10
+          "right": 14
         }
       }
     }
