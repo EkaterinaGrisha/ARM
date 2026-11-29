@@ -23,3 +23,9 @@ def test_a_draw_by_kind_takes_each_count_and_repeats_with_the_seed():
 def test_a_draw_without_kinds_takes_documents_at_random():
     drawn = gold_sample.draw(NAMES, 7, {}, 12)
     assert len(drawn) == len(set(drawn)) == 12 and drawn == gold_sample.draw(NAMES, 7, {}, 12)
+
+
+def test_a_second_draw_leaves_out_the_documents_of_the_first():
+    first = gold_sample.draw(NAMES, 7, {}, 12)
+    second = gold_sample.draw(NAMES, 8, {}, 12, first)
+    assert len(second) == 12 and not set(first) & set(second)

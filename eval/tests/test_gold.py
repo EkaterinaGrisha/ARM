@@ -61,6 +61,10 @@ def test_a_labelling_of_a_customer_kit_names_files_of_its_manifest(tmp_path, mon
     KitTruth(root="", documents={"b.jpg": _drawing()}).write(labelling)
     assert gold.check() == 1
     assert "b.jpg — нет в манифесте комплекта arm-9" in capsys.readouterr().out
+    labelling.unlink()
+    (tmp_path / "gold" / "second").mkdir()
+    KitTruth(root="", documents={"b.jpg": _drawing()}).write(tmp_path / "gold" / "second" / "arm-9.b.json")
+    assert gold.check() == 1
 
 
 def test_an_item_one_labelling_misses_shifts_no_other_and_a_name_read_two_ways_is_one_disagreement():
@@ -133,3 +137,25 @@ def test_the_contents_count_on_the_sample_only_and_discrepancies_when_both_label
         "a.jpg: параметр —/1 roughness, unit",
     ]
     assert len([c for c in gold.compare(a, b) if not c[-1]]) == 7
+
+
+def test_a_sample_labelled_twice_in_its_title_blocks_compares_them_alone(tmp_path, monkeypatch):
+    (tmp_path / "gold" / "second").mkdir(parents=True)
+    (tmp_path / "drafts").mkdir()
+    monkeypatch.setattr(gold, "ARM", tmp_path)
+    monkeypatch.setattr(gold, "DRAFTS", tmp_path / "drafts")
+    monkeypatch.setattr(gold, "OUT", tmp_path / "agreement.md")
+    parameter = ParameterTruth(category="roughness", name="Ra 3,2", value=3.2, unit="мкм")
+    KitTruth(root="", documents={"a.jpg": _drawing(requirements=[]), "c.jpg": _drawing()}).write(
+        tmp_path / "gold" / "arm-9.a.json"
+    )
+    KitTruth(
+        root="АБВГ.301411.000", documents={"a.jpg": _drawing(name="Втулка опорная", parameters=[parameter])}
+    ).write(tmp_path / "gold" / "arm-9.b.json")
+    KitTruth(root="", documents={"b.jpg": _drawing()}).write(tmp_path / "gold" / "second" / "arm-9.b.json")
+    samples = {"arm-9": {"how": "случайно", "documents": ["a.jpg"], "drawn": ["a.jpg"], "title_blocks": True}}
+    (tmp_path / "samples.json").write_text(json.dumps(samples), encoding="utf-8")
+    assert gold.agree() == 0
+    numbers = (tmp_path / "agreement.md").read_text(encoding="utf-8")
+    assert "Совпало значений: 4 из 5" in numbers and "second/arm-9" not in numbers
+    assert "Дважды размечены только основные надписи" in numbers

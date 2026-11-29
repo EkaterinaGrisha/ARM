@@ -13,7 +13,11 @@ The customer's values stay in data/arm/eval, outside git: the report, every reco
 eval/results/arm-gold-<kit>[-vlm].json and .md go the numbers, with the right and wrong values the report gives by
 status, method and confidence: the data the review mark is calibrated on.
 
+``--second`` scores the report kept by the last run against the gold of the second sample of a test kit,
+data/arm/gold/second/<kit>.json, into eval/results/arm-gold-<kit>-second[-vlm].
+
     uv run python eval/arm_gold.py arm-1 [--vlm] [--cache] [--rescore]
+    uv run python eval/arm_gold.py arm-2 --second --rescore [--vlm]
 """
 
 from __future__ import annotations
@@ -389,9 +393,10 @@ def markdown(kit: str, result: dict[str, Any]) -> str:
     lines = [
         f"# {kit}: ядро против эталона",
         "",
-        f"Получено `uv run python eval/arm_gold.py {kit}{' --vlm' if result['vlm'] else ''}` {run['date']}; "
+        f"Получено `uv run python eval/arm_gold.py {kit}{' --second' if result['gold'] != kit else ''}"
+        f"{' --vlm' if result['vlm'] else ''}` {run['date']}; "
         f"{run['machine']}; чтение: {run['reader']}{', прочтения из кэша' if run['cache'] else ''}; "
-        f"хэш настроек `{run['config_sha256'][:12]}`. Эталон — `data/arm/gold/{kit}.json`, вне git, "
+        f"хэш настроек `{run['config_sha256'][:12]}`. Эталон — `data/arm/gold/{result['gold']}.json`, вне git, "
         f"его sha256 `{result['gold_sha256'][:12]}`; документов в нём {result['documents']}. Верное значение — "
         "по правилу [gold/README.md](../gold/README.md#что-считается-верным-извлечением). Значения и находки "
         f"с обозначениями заказчика — в `data/arm/eval`, здесь только числа.",
@@ -487,8 +492,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vlm", action="store_true", help="с моделью на сервере этой машины")
     parser.add_argument("--cache", action="store_true", help="прочтения из data/cache")
     parser.add_argument("--rescore", action="store_true", help="отчёт из data/arm/eval, без прогона ядра")
+    parser.add_argument("--second", action="store_true", help="эталон второй выборки, data/arm/gold/second")
     args = parser.parse_args(argv)
-    gold = ARM / "gold" / f"{args.kit}.json"
+    key = f"second/{args.kit}" if args.second else args.kit
+    gold = ARM / "gold" / f"{key}.json"
     truth = KitTruth.read(gold)
     report, eskd, run = report_of(args.kit, args.vlm, args.cache, args.rescore)
     b1, findings = block1(report, truth, eskd, masked_away(report, args.kit))
@@ -499,6 +506,7 @@ def main(argv: list[str] | None = None) -> int:
     by_category, marks = parameters(report, truth)
     result = {
         "kit": args.kit,
+        "gold": key,
         "vlm": args.vlm,
         "run": run,
         "gold_sha256": hashlib.sha256(gold.read_bytes()).hexdigest(),
@@ -511,7 +519,7 @@ def main(argv: list[str] | None = None) -> int:
         "regions": {k.split(":", 1)[1]: dict(v) for k, v in sorted(tally.items())},
         "calibration": {**calibration(records), "parameter": marks},
     }
-    name = f"arm-gold-{args.kit}{'-vlm' if args.vlm else ''}"
+    name = f"arm-gold-{args.kit}{'-second' if args.second else ''}{'-vlm' if args.vlm else ''}"
     OUT.mkdir(exist_ok=True)
     (OUT / f"{name}.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (OUT / f"{name}.md").write_text(markdown(args.kit, result) + "\n", encoding="utf-8")

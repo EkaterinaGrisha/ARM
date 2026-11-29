@@ -8,9 +8,11 @@ deviations in numbers is offered the IT grade of GOST 25346 its tolerance equals
 labelling is data/arm/gold/<kit>.<label>.json; every save checks it as ``eval/gold.py check`` does and keeps the
 previous version in <kit>.<label>.bak. A new labelling starts from the file names alone, and the page reads no other
 labelling and no report of the core, so the labelling stays independent. The server listens on 127.0.0.1 only, and
-the sheets stay on the machine.
+the sheets stay on the machine. ``--second`` labels the second sample of a test kit (eval/gold_sample.py) into
+data/arm/gold/second/<kit>.<label>.json.
 
     uv run python eval/gold_label.py arm-1 --by a
+    uv run python eval/gold_label.py arm-2 --by b --second
 """
 
 from __future__ import annotations
@@ -65,8 +67,9 @@ def problems(truth: KitTruth, names: set[str]) -> list[str]:
 class Kit:
     """A kit to label: its files, its masked sheets with their sizes, and the labelling file of one labeller."""
 
-    def __init__(self, arm: Path, kit: str, label: str) -> None:
+    def __init__(self, arm: Path, kit: str, label: str, second: bool = False) -> None:
         self.kit, self.label = kit, label
+        key = f"{gold.SECOND}/{kit}" if second else kit
         self.names = set(json.loads((arm / "manifest.json").read_text(encoding="utf-8"))[kit])
         masked = arm / "masked" / kit
         listed = json.loads((masked / "manifest.json").read_text(encoding="utf-8"))["sheets"]
@@ -85,9 +88,9 @@ class Kit:
                         "height": height,
                     }
                 )
-        self.path = arm / "gold" / f"{kit}.{label}.json"
+        self.path = arm / "gold" / f"{key}.{label}.json"
         samples = arm / gold.SAMPLES
-        self.sample = json.loads(samples.read_text(encoding="utf-8")).get(kit, {}) if samples.exists() else {}
+        self.sample = json.loads(samples.read_text(encoding="utf-8")).get(key, {}) if samples.exists() else {}
         table = load_settings().tolerances
         self.tolerances = {"sizes": table.sizes, "grades": table.grades}
 
@@ -165,12 +168,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("kit", help="комплект АРМ, например arm-1")
     parser.add_argument("--by", required=True, help="метка разметки в имени файла: a, b")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--second", action="store_true", help="вторая выборка комплекта, data/arm/gold/second")
     parser.add_argument("--arm", type=Path, default=gold.ARM, help="папка данных заказчика, по умолчанию data/arm")
     args = parser.parse_args(argv)
     if not args.by or "." in args.by:
         print("метка — короткий тег без точки: a, b", file=sys.stderr)
         return 1
-    kit = Kit(args.arm, args.kit, args.by)
+    kit = Kit(args.arm, args.kit, args.by, args.second)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(kit))
     print(f"разметка {kit.path.name}: http://127.0.0.1:{args.port}/ (остановить — Ctrl+C)")
     try:
