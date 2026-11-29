@@ -224,7 +224,7 @@ def test_a_grammar_writes_only_its_own_groups(tmp_path):
 
 def test_a_canonical_designation_has_no_spaces(tmp_path):
     config = _copy(tmp_path)
-    _rewrite(config / "dictionaries.yaml", "canonical: '{model}-{num}'", "canonical: '{model} {num}'")
+    _rewrite(config / "dictionaries.yaml", "canonical: '{model}-{num}{letter}'", "canonical: '{model} {num}{letter}'")
     with pytest.raises(ConfigError, match=r"dictionaries\.yaml: designations\.2.*без пробелов"):
         load_settings(config)
 

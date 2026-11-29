@@ -18,6 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 from kdcheck.config import RegionRules, Settings
@@ -49,6 +50,7 @@ class FoundTable:
 
     rows: list[Row] = field(default_factory=list)
     variants: list[list[Word]] = field(default_factory=list)
+    top: float | None = None  # page units: the top line of its headers
 
 
 @dataclass
@@ -99,6 +101,8 @@ def find(
         found.table.rows = [
             row for row in (_read_row(gray, corner, table, r, settings, place) for r in table.rows) if row
         ]
+        if table.rows:
+            found.table.top = place(table.left, table.rows[0][0] - forms.specification.header_height * table.s)[1]
     return found
 
 
@@ -187,18 +191,31 @@ def read_cell(
     if (reader := ppocr_reader(settings)) is not None:  # reads the grey image, cut to the lines of the mask (ADR-0024)
         from kdcheck.ocr import ppocr
 
-        found = ppocr.read(
-            reader,
-            ImageOps.expand(image, border=pad, fill=raster.WHITE),
-            ImageOps.expand(mask, border=pad, fill=0),
-            to_page,
-            settings.models.ocr.ppocr,
-            low=low * s * f,
-            min_ink=cells.min_ink * (s * f) ** 2,
-            min_confidence=cells.min_word_confidence,
-            characters=cells.characters.get(field),
-            lookalikes=settings.dictionaries.latin_lookalikes,
-        )
+        grey, ink = ImageOps.expand(image, border=pad, fill=raster.WHITE), ImageOps.expand(mask, border=pad, fill=0)
+        rules, low_px, min_px = settings.models.ocr.ppocr, low * s * f, cells.min_ink * (s * f) ** 2
+        parts = [(0, grey.width)]
+        if field == "material" and (
+            at := ppocr.fraction_split(np.asarray(ink) > 0, rules, low_px, min_px, cells.fraction_bar)
+        ):
+            parts = [(0, at), (at, grey.width)]  # the word of the sortament, then the fraction: read apart
+        found = []
+        for a, b in parts:
+
+            def moved(x: float, y: float, a: int = a) -> tuple[float, float]:
+                return to_page(x + a, y)
+
+            found += ppocr.read(
+                reader,
+                grey.crop((a, 0, b, grey.height)),
+                ink.crop((a, 0, b, ink.height)),
+                moved,
+                rules,
+                low=low_px,
+                min_ink=min_px,
+                min_confidence=cells.min_word_confidence,
+                characters=cells.characters.get(field),
+                lookalikes=settings.dictionaries.latin_lookalikes,
+            )
     else:
         found = tesseract.words(
             ImageOps.expand(mask.point(lambda v: raster.WHITE - v), border=pad, fill=raster.WHITE),

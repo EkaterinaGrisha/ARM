@@ -42,8 +42,6 @@ def _hardness(unit: str, low: int, high: int) -> Param:
     return Param("hardness", unit, value_min=float(low), value_max=float(high), unit=unit)
 
 
-# ---------------------------------------------------------------------------------------- 1. heat treatment
-
 CASE_DEPTH = (("0,8", "1,2"), ("1,0", "1,4"), ("1,2", "1,6"))
 CASE_HRC = ((56, 62), (58, 62), (58, 63))
 CORE_HRC = ((30, 40), (32, 42), (35, 45))
@@ -137,8 +135,6 @@ def heat_treatment(rng: random.Random, kind: PartKind, material: Material) -> li
     return []
 
 
-# ---------------------------------------------------------------------------------------- 2. dimensions
-
 # Holes, shafts, the rest: the grade, and the class of GOST 30893.1 with the same deviations of holes and shafts.
 GRADES = ((14, "t2"), (14, "t2"), (12, "t1"))
 
@@ -213,8 +209,6 @@ def dimensions(rng: random.Random, kind: PartKind, material: Material) -> list[R
     return items
 
 
-# ---------------------------------------------------------------------------------------- 3. surfaces
-
 RA = ("0,4", "0,8", "1,6", "3,2")
 RZ = ("6,3", "10", "20")
 
@@ -273,8 +267,6 @@ def coating(rng: random.Random, kind: PartKind, material: Material) -> list[Requ
             return [_plating(rng)] if roll < share else []
     return []
 
-
-# ---------------------------------------------------------------------------------------- the drawing
 
 MARKING = Requirement("Маркировать обозначение детали.")
 

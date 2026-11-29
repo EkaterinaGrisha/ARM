@@ -2,7 +2,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// В режиме разработки запросы /api проксируются на FastAPI (python -m arm_web serve).
+// In development /api goes to FastAPI (python -m arm_web serve).
 export default defineConfig({
   plugins: [react()],
   server: {

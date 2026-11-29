@@ -150,6 +150,42 @@ def line_boxes(ink: NDArray[np.bool_], rules: OcrPpocr, low: float, min_ink: flo
     return boxes
 
 
+def fraction_split(ink: NDArray[np.bool_], rules: OcrPpocr, low: float, min_ink: float, bar: float) -> int | None:
+    """The column where a fraction in two storeys starts right of a word level with its bar, as GOST 2.104 writes
+    rolled stock in the material cell; None for other text. Read by lines across the whole cell, the word is cut in
+    two. The bar is the longest horizontal run of ink, ``bar`` of the width at least, with ink above and below it and
+    the word left of it across its row; the fraction starts after the last column of the word in that row, as a
+    storey may start left of the bar and touch the word. Without such a run, a broken bar of a scan, a gap of paper
+    with one line of text left of it and two right of it, the middle of the left one between them."""
+    height, width = ink.shape
+    length, row, start = max(((b - a, y, a) for y in range(height) for a, b in _runs(ink[y])), default=(0, 0, 0))
+    if length >= bar * width and start > 0:
+        middle = start + length // 2
+        top = bottom = row
+        while top > 0 and ink[top - 1, middle]:
+            top -= 1
+        while bottom < height - 1 and ink[bottom + 1, middle]:
+            bottom += 1
+        storeys = (
+            ink[:top, start : start + length].sum() >= min_ink
+            and ink[bottom + 1 :, start : start + length].sum() >= min_ink
+        )
+        word = np.flatnonzero(ink[:, :start].any(axis=1))
+        if storeys and len(word) and word[0] < top and word[-1] > bottom:
+            # right after the last column of the word across the row of the bar: a storey may start left of the bar
+            return int(np.flatnonzero(ink[top : bottom + 1, :start].any(axis=0))[-1]) + 1
+    found = None
+    for a, b in _runs(~np.any(ink, axis=0)):
+        if a == 0 or b >= width:
+            continue
+        left, right = line_boxes(ink[:, :a], rules, low, min_ink), line_boxes(ink[:, b:], rules, low, min_ink)
+        if len(left) == 1 and len(right) == 2:
+            centre = (left[0][1] + left[0][3]) / 2
+            if (right[0][1] + right[0][3]) / 2 < centre < (right[1][1] + right[1][3]) / 2:
+                found = b  # the last: the gaps between the letters of the word qualify too, its tail joining a storey
+    return found
+
+
 def _runs(values: NDArray[np.bool_]) -> list[tuple[int, int]]:
     """Starts and ends of the runs of True."""
     edges = np.flatnonzero(np.diff(np.concatenate(([0], values.astype(np.int8), [0]))))

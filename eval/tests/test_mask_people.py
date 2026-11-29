@@ -94,3 +94,53 @@ def test_masked_sheets_stay_out_of_git(tmp_path):
     assert mask_people._outside_git(tmp_path)
     assert mask_people._outside_git(mask_people.ROOT / "data" / "arm" / "masked" / "arm-1")
     assert not mask_people._outside_git(mask_people.ROOT / "eval" / "masked")
+
+
+def test_the_surnames_of_the_text_layer_lie_in_the_people_columns(sheet, settings):
+    gray, masked, corner = _masked(sheet, settings)
+    text, chars = mask_people.text_layer(DRAWING, 1, sheet[1])
+    boxes = mask_people.name_boxes(text, chars, {"иванов", "петров", "сидорова", "кузнецов"})
+    x0, y0, x1, y1 = _mm(corner, 17, 25, 65, 55)
+    assert len(boxes) == 4
+    assert all(x0 <= b[0] and b[2] <= x1 and y0 <= b[1] and b[3] <= y1 for b in boxes)
+
+
+def test_a_page_without_its_block_found_loses_the_names_of_its_text_layer_alone(sheet):
+    gray, ppmm = sheet
+    text, chars = mask_people.text_layer(DRAWING, 1, ppmm)
+    boxes = mask_people.name_boxes(text, chars, {"иванов"})
+    masked = gray.copy()
+    mask_people.fill(masked, boxes, mask_people.PAD_MM * ppmm)
+    [(x0, y0, x1, y1)] = boxes
+    assert _ink(gray, (x0, y0, x1, y1)) > 0 and _ink(masked, (x0, y0, x1, y1)) == 0
+    below = (x0, y1 + 2 * ppmm, x1, y1 + 8 * ppmm)  # «Петров» in the next row
+    assert raster.crop(masked, below).tobytes() == raster.crop(gray, below).tobytes()
+
+
+def test_a_box_covers_the_characters_of_a_name_and_a_surname_of_the_kit():
+    text = "Разраб. Иванов И.И.\nСталь 45\nСОГЛ. СИДОРОВА"
+    chars = [(float(i), 0.0, i + 1.0, 1.0) if c != "\n" else None for i, c in enumerate(text)]
+    boxes = mask_people.name_boxes(text, chars, {"сидорова"})
+    assert boxes == [(8.0, 0.0, 19.0, 1.0), (35.0, 0.0, 43.0, 1.0)]
+
+
+def test_the_surnames_of_names_with_initials_are_taken_from_a_text_layer(settings):
+    people = settings.forms.title_block.people
+    text = "Разраб. Иванов И.И.\nПров. П. С. Петров\nУтв. Кузнецов\nЛит. Ли А.Б."
+    assert mask_people.text_surnames(text, people) == {"иванов", "петров"}
+
+
+def test_the_words_of_a_reading_keep_their_lines_and_boxes():
+    data = {
+        "text": ["", "Разраб.", "Иванов", "И.И.", "Сталь"],
+        "block_num": [1, 1, 1, 1, 2],
+        "par_num": [1, 1, 1, 1, 1],
+        "line_num": [1, 1, 1, 1, 1],
+        "left": [0, 10, 40, 70, 10],
+        "top": [0, 5, 5, 5, 30],
+        "width": [100, 25, 25, 15, 20],
+        "height": [100, 8, 8, 8, 8],
+    }
+    text, chars = mask_people.joined(data, 0.5)
+    assert text == "Разраб. Иванов И.И.\nСталь"
+    assert mask_people.name_boxes(text, chars, set()) == [(80.0, 10.0, 170.0, 26.0)]

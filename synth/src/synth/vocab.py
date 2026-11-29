@@ -6,6 +6,7 @@ the demo kit truth writes them. Technical requirements come from templates (:mod
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from typing import Literal, NamedTuple
 
@@ -35,6 +36,9 @@ def lower_litera(litera: str) -> str:
 
 # Letters of an organization code by GOST 2.201: Ё, З, Й, О, Ч, Ъ, Ы and Ь are not used.
 ORG_CODES = ("АБВГ", "КТРМ", "ПМЛС", "ВЕДС", "ДРТК", "ГСНП", "ТЕХМ", "ЛМКР", "СПРН", "МАШН")
+
+# Codes of a model for the scheme of designations by model, «К4Т12-5010101»: invented, of the look of a maker's code.
+MODEL_CODES = ("К4Т12", "Т3Л05", "М2К40", "Б7Р03", "П5С21", "Д6Н08")
 
 # Classification characteristics by GOST 2.201 for the classifier scheme of designations, by item.
 ASSEMBLY_CLASSES = ("301411", "302231", "303411", "304125", "305312", "381146")
@@ -197,6 +201,53 @@ PART_KINDS = (
         variable=("H", 12, 40),
     ),
 )
+
+
+def sided(name: str, front: bool) -> str:
+    """``name`` of one part of a pair the scheme by model tells apart by a letter, «-А» and «-Б»: the rear one or the
+    front one, the adjective agreeing with the first word."""
+    word = name.split()[0]
+    if word.endswith(("а", "я", "ь")):
+        adjective = "передняя" if front else "задняя"
+    elif word.endswith(("о", "е")):
+        adjective = "переднее" if front else "заднее"
+    else:
+        adjective = "передний" if front else "задний"
+    return f"{name} {adjective}"
+
+
+# Rolled stock a part is made from, by the sketch of its kind: the word of the sortament and the profile with its
+# standard. The title block writes such a material as a fraction, GOST 2.104: the profile over the grade.
+SORTAMENTS = {
+    "bracket": (
+        ("Лист", "Б-ПН-{t} ГОСТ 19903-2015"),
+        ("Лист", "Б-ПН-О-{t} ГОСТ 19904-90"),
+        ("Труба", "{a}×{a}×{t} ГОСТ 8639-82"),
+    ),
+    "shaft": (("Круг", "{d}-В ГОСТ 2590-2006"),),
+    "gear": (("Круг", "{d}-В ГОСТ 2590-2006"),),
+    "disc": (("Лист", "Б-ПН-{t} ГОСТ 19903-2015"), ("Круг", "{d}-В ГОСТ 2590-2006")),
+    "nut": (("Шестигранник", "{s}-В ГОСТ 2879-2006"),),
+}
+
+
+def sortament(sketch: str, material: Material, rng: random.Random) -> str | None:
+    """The material of a part of the kind ``sketch`` as rolled stock of ``material``: the word, the profile and the
+    grade with their standards, one per line; none for a casting or a grade of no steel."""
+    if sketch not in SORTAMENTS or material.grade in ("iron", "aluminium", "bronze"):
+        return None
+    word, profile = rng.choice(SORTAMENTS[sketch])
+    sizes = {
+        "t": rng.choice(("2", "3", "4", "5", "6", "8")),
+        "a": rng.choice(("40", "50", "60")),
+        "d": rng.choice(("40", "50", "65")),
+        "s": rng.choice(("41", "46", "55")),
+    }
+    grade = material.text.replace("Сталь 3 ", "Ст3сп ").removeprefix("Сталь ")
+    if word == "Труба":  # a tube of GOST 8639 takes the grade of GOST 13663 by its group
+        grade = "В-20 ГОСТ 13663-86" if grade.startswith("20 ") else "В Ст3сп ГОСТ 13663-86"
+    return f"{word}\n{profile.format(**sizes)}\n{grade}"
+
 
 STANDARD_ITEMS = (
     "Болт М8×25 ГОСТ 7798-70",

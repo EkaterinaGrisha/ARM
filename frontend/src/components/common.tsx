@@ -101,7 +101,7 @@ export function sourceTitle(src: SourceRef, doc?: DocumentInfo): string {
   return `Показать в документе: ${parts.join(" · ")}`;
 }
 
-/** Кнопка «показать источник»: открывает документ и подсвечивает область страницы. */
+/** The «show the source» button: opens the document and highlights the region of the page. */
 export function SourceButton({ source }: { source?: SourceRef | null }) {
   const { openSource, index } = useReport();
   if (!source) return null;
@@ -123,7 +123,7 @@ export function SourceButton({ source }: { source?: SourceRef | null }) {
 
 type Reviewed = Pick<Extracted, "source"> & { status?: Extracted["status"] | Parameter["status"] };
 
-/** Значение или параметр требует проверки: так его отметило ядро (статус значения — с версии 1.2 отчёта, параметра — с 1.12). */
+/** A value or a parameter to check, as the core marked it: the status of a value since report 1.2, of a parameter since 1.12. */
 export function needsReview(ex?: Reviewed | null): boolean {
   return ex?.status === "low_confidence" || ex?.status === "conflict";
 }
@@ -134,7 +134,7 @@ export function reviewHint(ex: Reviewed): string {
   return `Получено: ${method ? METHOD[method] : "с низкой уверенностью"} — проверьте по документу`;
 }
 
-/** Извлечённое значение + ссылка на источник; сомнительные значения подчёркнуты. */
+/** An extracted value with a link to its source; doubtful values are underlined. */
 export function ValueCell({ ex, mono = false, empty = "—" }: { ex?: Extracted | null; mono?: boolean; empty?: string }) {
   const text = extractedText(ex);
   if (!ex || !text) return <span className="subtle">{empty}</span>;

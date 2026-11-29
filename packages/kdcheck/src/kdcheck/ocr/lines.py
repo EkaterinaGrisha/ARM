@@ -13,15 +13,22 @@ import dataclasses
 import re
 from collections.abc import Mapping
 from difflib import SequenceMatcher
+from typing import TYPE_CHECKING
 
+import numpy as np
 from PIL import Image
 
 from kdcheck.config import Settings
-from kdcheck.ingest.text import Line
-from kdcheck.layout.raster import Placement
+from kdcheck.ingest.text import Line, Word
+from kdcheck.layout.raster import WHITE, Placement
+
+if TYPE_CHECKING:
+    from kdcheck.ocr.ppocr import Recognizer
 
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 ITEM_NUMBER = re.compile(r"^\s*\d{1,2}\s?[.)]\s")  # «3. », the start of an item of technical requirements
+# the start of an item whose number OCR read as a letter or lost, «В. Острые», «. Покрытие»: a capital follows
+MISREAD_NUMBER = re.compile(r"^\s*[\dIl|!ВBЗбОO]{0,2}\s?\.\s+(?=[А-ЯЁ])")
 
 
 def weigh(tesseract: str, ppocr: str) -> str:
@@ -98,4 +105,74 @@ def reread(
         text = re.sub(words.range_dots, "...", text)
         confidence = round(sum(c.probability for c in chars) / len(chars), 2)
         out.append(dataclasses.replace(ln, text=text, confidence=confidence, engine=(reader.name, reader.version)))
-    return out
+    return out + item_numbers(out, grey, scale, origin, block, settings, reader)
+
+
+def item_numbers(
+    lines: list[Line],
+    grey: Image.Image,
+    scale: float,
+    origin: tuple[float, float],
+    block: Placement,
+    settings: Settings,
+    reader: Recognizer,
+) -> list[Line]:
+    """Numbers of items of technical requirements written in a column of their own, which Tesseract does not find
+    on a page image. Left of each line above the title block at ``block`` and within the width of the requirements,
+    within ``number_gap`` heights of the line, where no line was read and there is ink of a digit's height, PP-OCRv5
+    reads digits. «3.» or «3» read there is a line of its own, as a text layer gives it
+    (``tech_requirements.column_numbers``), when another number stands in the same column: GOST 2.316 numbers the
+    items only when there are two of them or more, and a stroke of the field read as «1» stands alone."""
+    from kdcheck.ocr import ppocr
+
+    tt, rules = settings.forms.tech_requirements, settings.models.ocr.lines
+    limit = ppocr.allowed(reader.alphabet, "0123456789.)", ())
+    found: list[Line] = []
+    for ln in lines:
+        x0, y0, x1, y1 = ln.bbox
+        if ln.vertical or ln.cy >= block.y0 or not block.x0 + (tt.left - tt.left_reach) * block.s <= x0:
+            continue
+        if ln.cx > block.x0 + tt.right * block.s or ITEM_NUMBER.match(ln.text) or MISREAD_NUMBER.match(ln.text):
+            continue
+        height, left = y1 - y0, x0 - tt.number_gap * (y1 - y0)
+        if any(
+            o is not ln and o.bbox[0] < x0 and o.bbox[2] > left and min(o.bbox[3], y1) > max(o.bbox[1], y0)
+            for o in lines
+        ):
+            continue
+        m = rules.margin * height
+        box = (
+            (left - origin[0]) / scale,
+            (y0 - m - origin[1]) / scale,
+            (x0 - origin[0]) / scale,
+            (y1 + m - origin[1]) / scale,
+        )
+        paper = np.asarray(grey.crop(box)).copy()
+        ink = paper < rules.ink_level
+        ruled = np.flatnonzero(ink.sum(axis=0) >= rules.rule_height * ink.shape[0])
+        if len(ruled):  # the frame of the sheet: the number is right of it, the binding field left
+            paper[:, : ruled[-1] + 1] = WHITE
+            ink[:, : ruled[-1] + 1] = False
+        width = ink.shape[1] - (ruled[-1] + 1 if len(ruled) else 0)
+        across = ink.sum(axis=1) >= rules.rule_height * width  # a ruled line of a cell of the frame
+        paper[across], ink[across] = WHITE, False
+        rows, cols = np.flatnonzero(ink.any(axis=1)), np.flatnonzero(ink.any(axis=0))
+        if not len(rows) or (rows[-1] - rows[0] + 1) * scale < rules.number_height * height:
+            continue
+        pad = m / scale
+        digit = (cols[0] - pad, rows[0] - pad, cols[-1] + 1 + pad, rows[-1] + 1 + pad)
+        probs = reader.probabilities(Image.fromarray(paper).crop(digit), settings.models.ocr.ppocr.height)
+        chars = ppocr.decode(probs, reader.alphabet, limit)
+        text = "".join(c.text for c in chars).strip()
+        if not _NUMBER.fullmatch(text):
+            continue
+        x, y = origin[0] + round(box[0]) * scale, origin[1] + round(box[1]) * scale
+        bbox = (x + cols[0] * scale, y + rows[0] * scale, x + (cols[-1] + 1) * scale, y + (rows[-1] + 1) * scale)
+        confidence = round(sum(c.probability for c in chars) / len(chars), 2)
+        engine = (reader.name, reader.version)
+        words = [Word(text, bbox, engine)]
+        found.append(Line(text, bbox, bbox[3] - bbox[1], words=words, confidence=confidence, engine=engine))
+    return [n for n in found if any(o is not n and abs(o.cx - n.cx) <= n.bbox[3] - n.bbox[1] for o in found)]
+
+
+_NUMBER = re.compile(r"\d{1,2}[.)]?")

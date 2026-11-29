@@ -37,3 +37,20 @@ def test_a_corpus_is_built_into_an_empty_folder_only(tmp_path, committed):
     (tmp_path / "used" / "kit_001").mkdir()
     with pytest.raises(SystemExit, match="не пуста"):
         heldout.build(tmp_path / "used", heldout.Parameters(kits=1, min_planted=0))
+
+
+def test_version_2_counts_its_structures_and_refuses_too_few(tmp_path, committed):
+    parameters = heldout.Parameters(
+        kits=3, seed=5, clean_every=4, scan_share=0, raster_share=0, min_planted=0, structures={"model": 1.0}
+    )
+    manifest = heldout.build(tmp_path / "v2", parameters)
+    assert manifest.structures["model"] == 3 and manifest.parameters.structures == {"model": 1.0}
+    with pytest.raises(SystemExit, match="нужно больше комплектов"):
+        heldout.build(tmp_path / "few", parameters.model_copy(update={"min_structures": 30}))
+
+
+def test_the_manifest_of_version_1_still_reads():
+    manifest = heldout.Manifest.read(heldout.MANIFEST)
+    assert manifest.parameters == heldout.VERSIONS["v1"][0] and manifest.structures == {}
+    v2, _ = heldout.VERSIONS["v2"]
+    assert v2.seed not in (1, manifest.parameters.seed) and v2.min_structures == 30

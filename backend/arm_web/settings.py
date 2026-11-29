@@ -23,6 +23,7 @@ OVERRIDES = {
     "job_timeout_per_file_sec": "ARM_PIPELINE_TIMEOUT_PER_FILE",
     "job_memory_mb": "ARM_JOB_MEMORY_MB",
     "workers": "ARM_WORKERS",
+    "job_retention_days": "ARM_JOB_RETENTION_DAYS",
     "cache_dir": "ARM_CACHE_DIR",
 }
 
@@ -36,6 +37,7 @@ class ApiSettings(BaseModel):
     job_timeout_per_file_sec: float = Field(ge=0)
     job_memory_mb: int = Field(ge=0, description="0: no limit")
     workers: int = Field(gt=0)
+    job_retention_days: float = Field(0, ge=0, description="0: jobs stay until deleted by hand")
     progress_poll_sec: float = Field(gt=0)
     page_image_px: int = Field(gt=0)
     cache_dir: str = ""  # the cache of readings of OCR and the model the jobs share (ADR-0018); empty — none

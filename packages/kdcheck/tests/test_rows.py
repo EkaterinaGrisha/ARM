@@ -86,6 +86,25 @@ def test_a_row_of_documentation_without_its_document_in_the_kit_is_left_alone(se
     assert (ex.value, ex.status, changed) == ("ПМЛС.303411.002 СБ", None, 0)  # the code the grammar found stays
 
 
+def test_a_shortened_row_follows_the_designation_the_kit_gave_the_row_above(settings, eskd):
+    """OCR lost the points of the row above «-10»: parsed, the row named no variant; checked, it names the variant of
+    the designation of the kit."""
+    rows = []
+    for i, reading in enumerate(["ТЕХМ.305312.100", "8ЕДС732211001", "-10"]):
+        source = SourceRef(
+            document_id="s", page=1, bbox=(0.1, 0.2 + i / 50, 0.3, 0.22 + i / 50), text=reading, method="ocr"
+        )
+        value = eskd.normalize_designation(reading) or reading
+        rows.append(
+            SpecRow(id=f"s-r{i}", section="Детали", designation=Extracted(value=value, raw=reading, source=source))
+        )
+    info = DocumentInfo(id="s", file_name="s.jpg", path="s.jpg", kind="specification")
+    spec = Specification(document_id="s", rows=rows)
+    changed = check_rows([(info, spec)], set(KIT), eskd, settings.dictionaries.row_designations)
+    assert [r.designation.value for r in rows] == ["ТЕХМ.305312.100", "ВЕДС.732211.001", "ВЕДС.732211.001-10"]
+    assert (rows[2].designation.raw, rows[2].designation.status, changed) == ("-10", None, 2)
+
+
 def _first_use(settings, eskd, reading: str, *, method: str = "ocr"):
     source = SourceRef(document_id="d", page=1, bbox=(0.02, 0.1, 0.04, 0.3), text=reading, method=method)
     ex = Extracted(value=eskd.normalize_designation(reading) or reading, raw=reading, source=source)

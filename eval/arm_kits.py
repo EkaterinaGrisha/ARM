@@ -80,9 +80,6 @@ IMAGES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
 IMAGE_STATS = {"dpi": "dpi", "paper": "Бумага", "specks": "Крап", "uneven": "Неровность фона", "skew": "Наклон, °"}
 
 
-# ------------------------------------------------------------------------------------------- register and manifest
-
-
 def load(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {}
@@ -139,9 +136,6 @@ def verify(kits: dict[str, Any]) -> bool:
         print(f"{kit}: " + ", ".join(f"{label} {n}" for label, n in counts.items() if n))
         same = same and counts["совпал"] == len(want) == len(have)
     return same
-
-
-# ------------------------------------------------------------------------------------------------------- the run
 
 
 def _filled(value: Extracted | None) -> bool:
@@ -236,9 +230,6 @@ def run(kits: dict[str, Any], use_ocr: bool, model: str | None = None) -> tuple[
         result[kit] = {"role": entry["role"], **aggregate(report, seconds, pipeline.eskd), "images": images(folder)}
         print(f"{kit}: {result[kit]['pages']} листов, {seconds:.0f} с")
     return result, engines
-
-
-# -------------------------------------------------------------------------------------------------- the results
 
 
 def _counts(counts: dict[str, int], labels: dict[str, str]) -> str:

@@ -42,8 +42,8 @@ export function extractedText(ex: Extracted | null | undefined): string {
   return typeof ex.value === "number" ? formatNumber(ex.value) : String(ex.value);
 }
 
-/** Количество строки спецификации; у групповой ГОСТ 2.113 — с номером исполнения: по варианту Б «–: 2; 01: 1»,
- * у переменных данных по варианту А «01: 2». */
+/** The quantity of a row of a specification; of a group one of GOST 2.113 with the number of its variant: «–: 2; 01: 1» by
+ * variant B, «01: 2» in the variable data by variant A. */
 export function rowQuantity(row: SpecRow): string {
   const byVariant = Object.entries(row.quantities ?? {}).map(([number, ex]) => `${number}: ${extractedText(ex)}`);
   if (byVariant.length) return byVariant.join("; ");
@@ -51,13 +51,13 @@ export function rowQuantity(row: SpecRow): string {
   return row.variant && quantity ? `${row.variant}: ${quantity}` : quantity;
 }
 
-/** Предельное отклонение со знаком: «+0,025», «−0,016», «0». */
+/** A limit deviation with its sign: «+0,025», «−0,016», «0». */
 function deviation(v: number): string {
   if (v === 0) return "0";
   return `${v > 0 ? "+" : "−"}${formatNumber(Math.abs(v))}`;
 }
 
-/** Значение параметра в человекочитаемом виде: «58…62 HRC», «0,8 мкм», размер с отклонениями «40 +0,025/0 мм». */
+/** The value of a parameter as a person reads it: «58…62 HRC», «0,8 мкм», a size with deviations «40 +0,025/0 мм». */
 export function parameterValue(p: Parameter): string {
   const unit = p.unit ? ` ${p.unit}` : "";
   const { lower_deviation: low, upper_deviation: up } = p;

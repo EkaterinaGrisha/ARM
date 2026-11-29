@@ -295,3 +295,27 @@ def test_both_backends_give_the_size_of_each_image_the_page_draws(tmp_path, name
     assert nested.image_sizes() == [(300, 200)]
     stamp = backend.open(_image_pdf(tmp_path / "stamp.pdf", depth=3, stamp=True).read_bytes()).page(0)
     assert stamp.image_sizes() == [(300, 200)]
+
+
+@pytest.mark.parametrize("name", BACKENDS)
+def test_a_font_that_keeps_cyrillic_in_cp1251_reads_as_cyrillic(tmp_path, settings, name):
+    """The sheets of arm-3 keep the text of GOST type A in cp1251 with no map to Unicode: «Ðàçìåð» is «Размер». A font
+    of the same page whose «Ø» is a sign stays as it is."""
+    canvas = _canvas(tmp_path / "cp1251.pdf")
+    canvas.setFont("Helvetica", 10)
+    canvas.drawString(100, 700, "Ðàçìåð äëÿ ñïðàâîê")
+    canvas.setFont("Courier", 10)
+    canvas.drawString(100, 600, "Ø42 h6 ±IT14/2")
+    canvas.save()
+    lines = get_backend(name).open((tmp_path / "cp1251.pdf").read_bytes()).page(0).lines(settings.ingest.text)
+    assert sorted(ln.text for ln in lines) == ["Ø42 h6 ±IT14/2", "Размер для справок"]
+
+
+@pytest.mark.parametrize("name", BACKENDS)
+def test_latin_letters_of_a_latin_font_stay(tmp_path, settings, name):
+    canvas = _canvas(tmp_path / "latin.pdf")
+    canvas.setFont("Helvetica", 10)
+    canvas.drawString(100, 700, "Ø90H8 Ø110H7 Ø42 M8×25")  # more diameters than Latin letters, as on a field
+    canvas.save()
+    [line] = get_backend(name).open((tmp_path / "latin.pdf").read_bytes()).page(0).lines(settings.ingest.text)
+    assert line.text == "Ø90H8 Ø110H7 Ø42 M8×25"

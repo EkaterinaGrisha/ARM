@@ -1,6 +1,6 @@
 import type { Health, Job, Report } from "./types";
 
-/** Особые идентификаторы отчётов, которые открываются без сервера. */
+/** Ids of reports that open without the server. */
 export const DEMO_ID = "demo";
 export const LOCAL_ID = "local";
 
@@ -26,7 +26,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
       const body = await res.json();
       detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
     } catch {
-      /* тело без JSON */
+      /* a body that is no JSON */
     }
     throw new ApiError(detail || `Ошибка ${res.status}`, res.status);
   }
@@ -51,7 +51,7 @@ export const api = {
     return request<Report>(`/api/jobs/${id}/report`);
   },
 
-  /** Загрузка комплекта с прогрессом (fetch не умеет отдавать прогресс отправки). */
+  /** Uploads a kit with its progress: fetch does not report the progress of a request body. */
   createJob(name: string, files: { file: File; path: string }[], onProgress: (share: number) => void): Promise<Job> {
     const form = new FormData();
     form.append("name", name);
@@ -93,8 +93,6 @@ export function exportUrl(jobId: string, format: ExportFormat): string | null {
   return `/api/jobs/${jobId}/report.${format}`;
 }
 
-// ---------------------------------------------------------------- отчёт, открытый из файла
-
 const LOCAL_KEY = "arm.localReport";
 let localReport: Report | null = null;
 
@@ -103,7 +101,7 @@ export function saveLocalReport(report: Report): void {
   try {
     sessionStorage.setItem(LOCAL_KEY, JSON.stringify(report));
   } catch {
-    /* большой отчёт или запрет хранилища — держим только в памяти */
+    /* a large report, or storage not allowed: kept in memory only */
   }
 }
 

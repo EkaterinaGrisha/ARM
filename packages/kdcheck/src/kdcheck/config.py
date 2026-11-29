@@ -46,9 +46,6 @@ class Section(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-# ---------------------------------------------------------------- forms.yaml
-
-
 class Sheet(Section):
     formats: dict[str, Point]
     format_tolerance: Share
@@ -217,6 +214,7 @@ class SpecificationTemplate(Section):
     header_words: SpecHeaderWords
     header_pages: int
     header_zone: Share
+    field_reach: float = Field(gt=0)  # mm: the headers of a table on the field of a drawing, above its title block
     header_row_tolerance: float
     scale_range: Span
     header_gap: float
@@ -246,6 +244,9 @@ class TechRequirementsTemplate(Section):
     min_line_gap: float
     row_indent: float  # without the item numbers, a row starting this far right of the rows below is the field's
     row_overlap: float = Field(gt=0, le=1)  # pieces of one row share this part of the height of the lower one
+    number_gap: float = Field(gt=0)  # a number alone in its column: its text this many line heights right, at most
+    storey_chars: int = Field(gt=0)  # a storey of «IT14» over «2»: this many characters at most
+    storey_overlap: float = Field(gt=0, lt=1)  # the denominator starts this share of its height above the numerator
 
 
 class Forms(Section):
@@ -253,9 +254,6 @@ class Forms(Section):
     title_block: TitleBlockTemplate
     specification: SpecificationTemplate
     tech_requirements: TechRequirementsTemplate
-
-
-# ---------------------------------------------------------------- ingest.yaml
 
 
 class ScanRules(Section):
@@ -318,6 +316,7 @@ class TextLayout(Section):
     line_shift: float
     vertical_angle: Span
     min_char_size: float
+    misencoded_letters: int = Field(ge=1)  # a font with more Latin-1 letters than ASCII, at least this many: cp1251
 
 
 class MethodConfidence(Section):
@@ -373,9 +372,6 @@ class Ingest(Section):
     confidence: MethodConfidence
     review: Review
     file_names: FileNames
-
-
-# ---------------------------------------------------------------- dictionaries.yaml
 
 
 class Term(Section):
@@ -463,11 +459,12 @@ class Dictionaries(Section):
     assembly_drawing_name: str
     document_codes: tuple[str, ...]
     text_codes: tuple[str, ...]
-    filename_codes: dict[str, DocumentKind]
+    maker_codes: dict[str, DocumentKind]
     designations: tuple[Grammar, ...] = Field(min_length=1)
     litera_order: tuple[str, ...]
     scales: tuple[str, ...]
     see_table: Term
+    variant_words: str  # pattern: a shortened «-10» next to it on a drawing names a variant the drawing shows
     latin_lookalikes: dict[str, str]
     digit_lookalikes: dict[str, str]
     letter_lookalikes: dict[str, str]
@@ -509,9 +506,6 @@ class Dictionaries(Section):
         return self
 
 
-# ---------------------------------------------------------------- checks.yaml
-
-
 class RuleSettings(Section):
     enabled: bool
     severity: Severity
@@ -524,6 +518,7 @@ class NameMatch(Section):
 
 class SheetCount(Section):
     count_methods: tuple[ExtractionMethod, ...]
+    count_agreed: bool  # «Листов» OCR and the model read the same counts the sheets too
 
 
 class PositionCheck(Section):
@@ -545,9 +540,6 @@ class Checks(Section):
     positions: PositionCheck
     preliminary: Preliminary
     mass: MassCheck
-
-
-# ---------------------------------------------------------------- criticality.yaml
 
 
 class TightFit(Section):
@@ -602,9 +594,6 @@ class Criticality(Section):
     kit_tail: KitTail
 
 
-# ---------------------------------------------------------------- models.yaml
-
-
 class PdfEngine(Section):
     backend: Literal["pdfium", "pymupdf"]
 
@@ -620,6 +609,7 @@ class OcrCells(Section):
     pixels_per_mm: float = Field(gt=0)
     margin: float  # mm
     min_ink: float = Field(ge=0)  # mm²
+    fraction_bar: Share  # of the width of the material cell: the bar of a fraction of rolled stock
     min_word_confidence: float = Field(ge=0, le=100)
     characters: dict[str, str]  # what the cells of a field or a column may hold
     letters: tuple[str, ...]  # cells whose digit between Cyrillic letters is a letter (ADR-0030)
@@ -630,6 +620,9 @@ class OcrLines(Section):
 
     engine: Literal["ppocr", "tesseract"]
     margin: float = Field(ge=0)  # of the line height
+    ink_level: int = Field(gt=0)  # grey below this is ink, where a number is looked for left of a line
+    number_height: Share  # of the line height: lower ink is a speck
+    rule_height: Share  # of the height cut: a column of ink this tall is a ruled line
 
 
 class OcrPpocr(Section):
@@ -738,12 +731,6 @@ class Engines(Section):
     pdf: PdfEngine
     ocr: OcrEngine
     vlm: VlmEngine
-
-
-# ---------------------------------------------------------------- all files
-
-
-# ---------------------------------------------------------------- tolerances.yaml
 
 
 class Tolerances(Section):

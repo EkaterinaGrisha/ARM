@@ -34,12 +34,19 @@ COPY prompts/ /app/prompts/
 COPY --from=models /app/models /app/models
 COPY backend/ ./
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
+# onnxruntime may spin for ever at the exit of a process reading files, in the teardown of its telemetry. The job
+# process starts in the folder of its job, so arm_web is found by PYTHONPATH, not by the working directory
 ENV ARM_DATA_DIR=/data \
     ARM_CONFIG_DIR=/app/configs \
     ARM_PROMPTS_DIR=/app/prompts \
     ARM_MODELS_DIR=/app/models \
     ARM_FRONTEND_DIST=/app/frontend/dist \
+    ORT_DISABLE_TELEMETRY=1 \
+    PYTHONPATH=/app/backend \
     PYTHONUNBUFFERED=1
+# The service runs as a user of its own, not root: an uploaded file that breaks a reader gets no more than this user
+RUN useradd --system --uid 10001 --home-dir /data --no-create-home arm && mkdir -p /data && chown arm /data
+USER arm
 VOLUME /data
 EXPOSE 8000
 CMD ["python", "-m", "arm_web", "serve", "--host", "0.0.0.0", "--port", "8000"]

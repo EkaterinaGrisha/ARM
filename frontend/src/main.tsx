@@ -11,7 +11,7 @@ try {
   const theme = localStorage.getItem("arm.theme");
   if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
 } catch {
-  /* тема по умолчанию — как в системе */
+  /* the theme of the system by default */
 }
 
 const router = createBrowserRouter([

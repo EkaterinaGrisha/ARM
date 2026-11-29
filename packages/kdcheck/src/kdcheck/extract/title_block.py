@@ -189,6 +189,22 @@ def lines_in(page: Page, rect: BBox, row_height: float, *, vertical: bool = Fals
     return sorted(picked, key=lambda ln: (round(ln.cy / row_height), ln.bbox[0]))
 
 
+def by_columns(lines: list[Line], row_height: float) -> list[Line]:
+    """``lines`` in the reading order of a cell that may hold a fraction: the lines that overlap in width by more than
+    half the narrower of the two make a column, read from the top; columns are read from the left. GOST 2.104 writes
+    rolled stock in the material cell as the word of the sortament, then the profile over the grade, the word level
+    with the bar between them; on a page image the box of the word may reach a little into that of a storey."""
+    columns: list[list[Line]] = []
+    for ln in sorted(lines, key=lambda ln: ln.bbox[0]):
+        if columns:
+            left, right = min(o.bbox[0] for o in columns[-1]), max(o.bbox[2] for o in columns[-1])
+            if right - ln.bbox[0] > min(ln.bbox[2] - ln.bbox[0], right - left) / 2:
+                columns[-1].append(ln)
+                continue
+        columns.append([ln])
+    return [ln for column in columns for ln in sorted(column, key=lambda ln: (round(ln.cy / row_height), ln.bbox[0]))]
+
+
 def _union(lines: list[Line]) -> BBox:
     return (
         min(ln.bbox[0] for ln in lines),
@@ -264,7 +280,12 @@ def parse(doc: LoadedDocument, page: Page, geom: Geometry, forms: Forms, eskd: D
 
     name_lines = [ln for ln in got["name"] if not eskd.find_designations(ln.text)]
     tb.name = _extracted(doc, page, name_lines, cell_value("name", _cell_text(name_lines, labels), eskd))
-    for key in ("material", "mass", "scale", "litera", "sheet", "sheets"):
+    if "material" in got:  # no label of the form stands in it, and «Лист» is a word of the sortament there
+        got["material"] = by_columns(got["material"], row)
+        tb.material = _extracted(
+            doc, page, got["material"], cell_value("material", _cell_text(got["material"], ()), eskd)
+        )
+    for key in ("mass", "scale", "litera", "sheet", "sheets"):
         if key in got:
             value = cell_value(key, _cell_text(got[key], labels), eskd)
             setattr(tb, key, _extracted(doc, page, got[key], value))

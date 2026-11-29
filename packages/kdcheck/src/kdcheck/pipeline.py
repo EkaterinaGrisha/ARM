@@ -8,6 +8,7 @@ block cells of scans that the rules left empty (ADR-0014).
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import logging
 import re
@@ -25,13 +26,21 @@ from PIL import Image
 from kdcheck.checks import rules
 from kdcheck.checks.completeness import check
 from kdcheck.config import Settings, settings_sha256
-from kdcheck.extract import review, specification, tech_requirements, title_block
+from kdcheck.extract import file_split, review, specification, tech_requirements, title_block
 from kdcheck.ingest.document import LoadedDocument, Page, kit_files, page_raster
 from kdcheck.ingest.kit import load_kit
 from kdcheck.ingest.pdf import get_backend
-from kdcheck.ingest.text import Line
+from kdcheck.ingest.text import Line, lines_confidence
 from kdcheck.normalize import file_designation
-from kdcheck.normalize.designations import Designations, base_designation, doc_code
+from kdcheck.normalize.designations import (
+    BASE_VARIANT,
+    Designations,
+    base_designation,
+    digits,
+    doc_code,
+    split_variant,
+    variant_designation,
+)
 from kdcheck.ocr import cells, tesseract
 from kdcheck.params import critical, parameters
 from kdcheck.report.labels import PARAMETER_CATEGORY
@@ -103,8 +112,8 @@ class BaselinePipeline:
         self.vlm_used = False
         self.later_sheets: set[str] = set()  # files whose form 2a says they are later sheets of a document
         self.named_unread: set[str] = set()  # files not read whose name gives the designation of their document
+        self.field_specs: dict[str, Specification] = {}  # tables on the field of assembly drawings, by document
 
-    # ------------------------------------------------------------------ run
     def run(self, input_dir: Path, *, kit_id: str, kit_name: str, progress: ProgressCallback = no_progress) -> Report:
         started = time.monotonic()
         report_log: list[LogEntry] = []
@@ -112,6 +121,7 @@ class BaselinePipeline:
         self.vlm_used = False
         self.later_sheets = set()
         self.named_unread = set()
+        self.field_specs = {}
         files, ignored = kit_files(input_dir, self.settings.ingest.file_names)
         if ignored:
             n = self.settings.checks.preliminary.listed
@@ -129,6 +139,7 @@ class BaselinePipeline:
         docs, crashed = load_kit(files, input_dir, self.settings, self.pdf, file_read)
         if crashed:
             report_log.append(LogEntry(level="warning", message=crashed))
+        docs = [d for doc in docs for d in self._documents_in_file(doc)]
 
         progress("Разбор документов", 0.6, None)
         specs: list[tuple[LoadedDocument, Specification]] = []
@@ -145,10 +156,12 @@ class BaselinePipeline:
                     parts.append(parsed)
                 if failed is not None:
                     report_log.append(failed)
+        specs += [(doc, self.field_specs[doc.id]) for doc in readable if doc.id in self.field_specs]
         for doc in docs:
             report_log += _page_problems(doc)
             if doc.info.status in UNREAD:
                 self._named_unread(doc)
+        report_log += self._readers_missing(docs)
         if self.vlm is not None and self.vlm_problem:
             message = f"Модель {self.vlm.engine.model} не ответила: {self.vlm_problem}. "
             message += "Основные надписи сканов прочитаны без неё" if not self.vlm_used else "Часть ячеек она не прочла"
@@ -169,7 +182,7 @@ class BaselinePipeline:
         kept = {info.id for info, _ in assembly.specs}
         specs, parts = [(d, s) for d, s in specs if d.id in kept], assembly.parts
         designations = {d.info.designation for d in docs if d.info.designation}
-        designations |= {f for d in docs if (f := self._filename_designation(d.info.file_name))}
+        designations |= {f for d in docs if (f := self._filename_designation(d.info))}
         row_rules = self.settings.dictionaries.row_designations
         if changed := _stage(
             "сверка строк спецификаций с комплектом",
@@ -282,6 +295,36 @@ class BaselinePipeline:
             log=report_log,
         )
 
+    def _readers_missing(self, docs: list[LoadedDocument]) -> list[LogEntry]:
+        """The readers of page images the settings name and this machine lacks, when the kit has such pages: the
+        report says by what its scans were read, as the numbers of the evaluation hold for the readers named."""
+        images = sum(p.image_only for d in docs for p in d.pages)
+        ocr = self.settings.models.ocr
+        if not images:
+            return []
+        if not ocr.enabled:
+            message = (
+                f"Распознавание выключено: страниц сканов и картинок без текста {images}, их значения не прочитаны"
+            )
+            return [LogEntry(level="info", message=message)]
+        if not tesseract.available(ocr.languages):
+            message = f"Нет Tesseract с языками {ocr.languages}: страниц сканов и картинок не распознано {images}, "
+            message += "обозначения таких документов взяты из имён файлов"
+            return [LogEntry(level="warning", message=message)]
+        if "ppocr" not in (ocr.cells.engine, ocr.lines.engine):
+            return []
+        try:
+            from kdcheck.ocr import ppocr
+        except ImportError:  # numpy is missing: kdcheck without the ppocr extra
+            reader = None
+        else:
+            reader = ppocr.recognizer(ocr.ppocr)
+        if reader is not None:
+            return []
+        message = f"Нет распознавателя PP-OCRv5 ({ocr.ppocr.model}): ячейки и строки страниц сканов ({images}) "
+        message += "прочитал Tesseract, точность ниже замеренной; файлы модели ставит scripts/fetch_ppocr.sh"
+        return [LogEntry(level="warning", message=message)]
+
     def engines(self) -> list[EngineInfo]:
         """The engines and libraries whose versions the results depend on."""
         found = [EngineInfo(name=name, version=v) for name, v in self.pdf.versions().items()]
@@ -303,11 +346,20 @@ class BaselinePipeline:
         found.append(EngineInfo(name="pillow", version=metadata.version("pillow")))
         return found
 
-    # ------------------------------------------------------------------ classification
     def _model_version(self, client: VlmClient) -> str:
         """The prompt of ``client`` and the build of the weights the settings pin."""
         weights = self.settings.models.vlm.weights
         return client.version if weights is None else f"{client.version}; weights {weights.version}"
+
+    def _documents_in_file(self, doc: LoadedDocument) -> list[LoadedDocument]:
+        """The documents of a file by the title blocks of its pages (ADR-0035); the file whole when that fails."""
+        if doc.info.status != "ok":
+            return [doc]
+        try:
+            return file_split.documents_in_file(doc, self.settings.forms, self.eskd)
+        except Exception:
+            log.exception("Страницы %s не разделены на документы", doc.info.path)
+            return [doc]
 
     def _parse(self, doc: LoadedDocument) -> tuple[Specification | PartRecord | None, LogEntry | None]:
         """What :meth:`_classify_and_parse` gives, or the log entry of its error: one file never stops the kit."""
@@ -329,7 +381,7 @@ class BaselinePipeline:
             spec = specification.parse(doc, forms, self.eskd)
             self._read_spec_cells(doc, spec)
             info.kind = "specification"
-            info.designation = self._designation(doc, spec.designation) or self._filename_designation(info.file_name)
+            info.designation = self._designation(doc, spec.designation) or self._filename_designation(info)
             info.name = _str(spec.name)
             head = title_block.locate(text_pages[0], forms)
             later = title_block.later_sheet(doc, text_pages[0], forms, self.eskd) if head is None else None
@@ -348,7 +400,7 @@ class BaselinePipeline:
             spec = specification.parse(doc, forms, self.eskd)
             self._read_spec_cells(doc, spec)
             info.kind = "specification"
-            info.designation = self._designation(doc, spec.designation) or self._filename_designation(info.file_name)
+            info.designation = self._designation(doc, spec.designation) or self._filename_designation(info)
             info.name = _str(spec.name)
             self._set_sheet(doc, None, "first")
             return None if self._text_document(doc, spec) else spec
@@ -364,6 +416,12 @@ class BaselinePipeline:
             else:
                 if page.method == "ocr" and doc.unreadable:
                     info.status, info.problem = "unreadable", f"Нечитаемый скан: {doc.unreadable}"
+                elif page.method == "ocr" and self._filename_designation(info) is None:
+                    info.status = "foreign"
+                    info.problem = (
+                        "Посторонний документ: на скане нет основной надписи, обозначения нет ни на листе, "
+                        "ни в имени файла"
+                    )
                 elif page.method == "ocr":
                     info.status = "warning"
                     info.problem = "Скан распознан, но основная надпись не найдена — тип документа не определён"
@@ -383,11 +441,22 @@ class BaselinePipeline:
         designation = self._designation(doc, tb.designation)
         name = _str(tb.name)
         info.kind = "assembly_drawing" if self.eskd.is_assembly_drawing(designation, name) else "part_drawing"
+        table = specification.field_table(page, geom, forms) if geom.form == 1 else None
+        if table is not None:
+            spec = specification.parse_field(doc, page, table, forms, self.eskd, tb)
+            self._read_spec_cells(doc, spec)
+            table = table if spec.rows else None
+        if table is not None:
+            self.field_specs[doc.id] = spec
+            info.notes.append("Спецификация — таблица на поле сборочного чертежа (ГОСТ 2.106)")
+            if designation is not None and doc_code(designation) is None:  # combined on A4: the main document
+                info.kind, name = "specification", _str(spec.name)
         info.designation = designation
         info.name = name
         if page.method == "ocr":
             info.notes.append("Текст получен распознаванием скана (OCR) — значения требуют проверки")
-        part = PartRecord(document_id=doc.id, designation=designation, name=name, kind=info.kind, title_block=tb)
+        kind = "assembly_drawing" if table is not None else info.kind
+        part = PartRecord(document_id=doc.id, designation=designation, name=name, kind=kind, title_block=tb)
 
         counter = itertools.count(1)
 
@@ -395,6 +464,10 @@ class BaselinePipeline:
             return f"{doc.id}-p{next(counter)}"
 
         block = forms.tech_requirements
+        # a table on the field stands on the title block: the requirements stand above it, and its lines are no notes
+        # of the field, as the lines of the block are not
+        if table is not None and table.head is not None:
+            geom = dataclasses.replace(geom, y0=table.head)
         tt_lines = tech_requirements.requirement_lines(page, geom, block)
         part.requirements = tech_requirements.requirement_items(doc, page, tt_lines, block)
         if (
@@ -411,11 +484,74 @@ class BaselinePipeline:
         edge = forms.title_block.edge_tolerance
         tb_x0, tb_y0 = geom.x0 - edge * geom.s, geom.y0 - edge * geom.s
 
+        def in_block(pg: Page, ln: Line) -> bool:
+            return pg is page and ln.cx >= tb_x0 and ln.cy >= tb_y0
+
         def aside(pg: Page, ln: Line) -> bool:  # technical requirements and the title block
-            return id(ln) in skip or (pg is page and ln.cx >= tb_x0 and ln.cy >= tb_y0)
+            return id(ln) in skip or in_block(pg, ln)
 
         part.parameters += self._annotations(doc, aside, next_id)
+        if designation is not None and kind == "part_drawing":
+            part.variants = self._shown_variants(doc, designation, in_block)
         return part
+
+    def _shown_variants(
+        self, doc: LoadedDocument, designation: str, in_block: Callable[[Page, Line], bool]
+    ) -> list[Extracted]:
+        """The variants of the part a drawing shows (GOST 2.113, ADR-0027): a row of its field that names the
+        designation of a variant of its part, «X-10 – зеркально» or a row of a table of variants, or a shortened
+        «-10» next to a word of ``variant_words``. A row of the technical requirements counts, the title block does
+        not. OCR splits a row into pieces and misreads the letters of a designation: a row is its pieces together,
+        and on a scan a designation with the digits of the part and «-10» next to such a word is its variant too."""
+        base, number = split_variant(designation)
+        if number != BASE_VARIANT:
+            return []
+        words, own = re.compile(self.settings.dictionaries.variant_words), digits(base)
+        overlap = self.settings.forms.tech_requirements.row_overlap
+        found: dict[str, Extracted] = {}
+        for pg in doc.pages:
+            field = [ln for ln in pg.lines if not in_block(pg, ln)]
+            for ln, variant in self._variants_under_base(field, base):
+                found.setdefault(
+                    variant, Extracted(value=variant, raw=ln.text, source=doc.source(pg, ln.bbox, ln.text))
+                )
+            for row in tech_requirements.block_rows(field, overlap):
+                text = " ".join(ln.text for ln in row)
+                named = [d for d, _, _ in self.eskd.find_designations(text) if split_variant(d)[0] == base]
+                if words.search(text):
+                    named += [variant_designation(base, n) for n in _SHORT_VARIANT.findall(text)]
+                    if pg.method == "ocr":
+                        named += [
+                            variant_designation(base, n) for d, n in _DIGITS_VARIANT.findall(text) if digits(d) == own
+                        ]
+                for variant in named:
+                    if split_variant(variant)[1] != BASE_VARIANT and variant not in found:
+                        box = (
+                            min(ln.bbox[0] for ln in row),
+                            min(ln.bbox[1] for ln in row),
+                            max(ln.bbox[2] for ln in row),
+                            max(ln.bbox[3] for ln in row),
+                        )
+                        source = doc.source(pg, box, text, lines_confidence(row))
+                        found[variant] = Extracted(value=variant, raw=text, source=source)
+        return list(found.values())
+
+    def _variants_under_base(self, lines: list[Line], base: str) -> list[tuple[Line, str]]:
+        """A table of variants writes «-10» alone below the full designation of the part, in its column (GOST 2.113,
+        5.3): each such line with the variant it names. Its centre lies within the width of a line above it that
+        holds the designation of the part."""
+        anchors = [
+            ln
+            for ln in lines
+            if any(split_variant(d) == (base, BASE_VARIANT) for d, _, _ in self.eskd.find_designations(ln.text))
+        ]
+        found = []
+        for ln in lines:
+            m = _LONE_VARIANT.match(ln.text)
+            above = [a for a in anchors if a.bbox[3] <= ln.bbox[1] and a.bbox[0] <= ln.cx <= a.bbox[2]]
+            if m and above:
+                found.append((ln, variant_designation(base, m.group(1))))
+        return found
 
     def _parse_later_sheet(self, doc: LoadedDocument, page: Page, later: title_block.LaterSheet) -> PartRecord | None:
         """A later sheet of a drawing kept in a file of its own (ADR-0017): the designation and the number of the sheet
@@ -428,7 +564,7 @@ class BaselinePipeline:
         designation = self._designation(doc, tb.designation)
         info.kind = "assembly_drawing" if self.eskd.is_assembly_drawing(designation, None) else "part_drawing"
         info.designation = designation
-        info.name = self._filename_name(info.file_name)
+        info.name = self._filename_name(info)
         if designation is not None and doc_code(designation) in self.settings.dictionaries.text_codes:
             info.kind, info.title_block = "other", tb
             return None
@@ -522,7 +658,7 @@ class BaselinePipeline:
         if tb.designation is not None:
             return
         info = doc.info
-        fname = self._filename_designation(info.file_name)
+        fname = self._filename_designation(info)
         if not fname:
             return
         confidence = self.settings.ingest.confidence.filename
@@ -539,7 +675,7 @@ class BaselinePipeline:
         first sheet, else the number its name gives. A number from the name alone makes the file a later sheet of a
         document only when form 2a confirms it."""
         info = doc.info
-        named = self.settings.ingest.file_names.sheet(Path(info.file_name).stem)
+        named = self.settings.ingest.file_names.sheet(Path(info.file_name).stem) if info.first_page is None else None
         number = read.value if read is not None and isinstance(read.value, int) else None
         if number is None and form == "first":
             number = 1
@@ -640,7 +776,7 @@ class BaselinePipeline:
         if doc.unreadable:
             info.status, info.problem = "unreadable", f"Нечитаемый скан: {doc.unreadable}"
             return None
-        des = self._filename_designation(info.file_name)
+        des = self._filename_designation(info)
         info.status = "warning"
         if not des:
             info.problem = "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение не определено"
@@ -648,7 +784,7 @@ class BaselinePipeline:
         info.problem = "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
         self._set_sheet(doc, None, None)
         info.designation = des
-        info.name = self._filename_name(info.file_name)
+        info.name = self._filename_name(info)
         info.kind = self._filename_kind(info.file_name, des)
         if info.kind not in DRAWINGS:  # a specification or a text document: its document is in the kit, not read
             self.named_unread.add(doc.id)
@@ -669,10 +805,10 @@ class BaselinePipeline:
         the document of that designation is in the kit, not read. It closes its position, and it is no unknown
         document that may be the one another position misses."""
         info = doc.info
-        des = self._filename_designation(info.file_name)
+        des = self._filename_designation(info)
         if not des:
             return
-        info.designation, info.name = des, self._filename_name(info.file_name)
+        info.designation, info.name = des, self._filename_name(info)
         info.kind = self._filename_kind(info.file_name, des)
         info.notes.append("Содержимое файла не прочитано: обозначение и вид документа взяты из имени файла")
         self.named_unread.add(doc.id)
@@ -681,26 +817,31 @@ class BaselinePipeline:
         """The kind of document a file name tells: by a code of file names, as «СП» of a specification, or by the
         document code of its designation."""
         words = self.settings.dictionaries
-        if (code := self.eskd.file_code(Path(file_name).stem)) in words.filename_codes:
-            return words.filename_codes[code]
+        if (code := self.eskd.file_code(Path(file_name).stem)) in words.maker_codes:
+            return words.maker_codes[code]
         if doc_code(designation) in words.text_codes:
             return "other"
         return "assembly_drawing" if self.eskd.is_assembly_drawing(designation, None) else "part_drawing"
 
     def _designation(self, doc: LoadedDocument, read: Extracted | None) -> str | None:
         """The designation of the title block, decided against the designation of the file name (ADR-0022)."""
-        named = self._filename_designation(doc.info.file_name)
+        named = self._filename_designation(doc.info)
         if read is not None and read.value not in (None, "") and named:
             rules = self.settings.dictionaries.file_designations
             if note := file_designation.reconcile(read, named, rules):
                 doc.info.notes.append(note)
         return _str(read)
 
-    def _filename_designation(self, file_name: str) -> str | None:
-        return self.eskd.normalize_designation(Path(file_name).stem, file_name=True)
+    def _filename_designation(self, info: DocumentInfo) -> str | None:
+        """The designation the file name gives; a file name names the first document of its file only."""
+        if info.first_page is not None:
+            return None
+        return self.eskd.normalize_designation(Path(info.file_name).stem, file_name=True)
 
-    def _filename_name(self, file_name: str) -> str | None:
-        stem = re.sub(self.settings.ingest.file_names.sheet_suffix, "", Path(file_name).stem)
+    def _filename_name(self, info: DocumentInfo) -> str | None:
+        if info.first_page is not None:
+            return None
+        stem = re.sub(self.settings.ingest.file_names.sheet_suffix, "", Path(info.file_name).stem)
         found = self.eskd.find_designations(stem, file_name=True)
         if not found:
             return None
@@ -726,6 +867,11 @@ class BaselinePipeline:
             )
             found.append(LogEntry(level="warning", message=message))
         return found
+
+
+_SHORT_VARIANT = re.compile(r"(?<![\w.])[-–—]\s?(\d{2,3})(?![\d,.])")  # «-10» of a variant, not of «±0,10»
+_LONE_VARIANT = re.compile(r"^\s*[-–—]\s?(\d{2,3})\s*$")  # «-10» alone, as a table of variants writes it
+_DIGITS_VARIANT = re.compile(r"(\S*\d)\s?[-–—]\s?(\d{2,3})(?![\d,.])")  # a designation read by OCR, then «-10»
 
 
 def _stage(name: str, report_log: list[LogEntry], run: Callable[[], T], failed: T) -> T:

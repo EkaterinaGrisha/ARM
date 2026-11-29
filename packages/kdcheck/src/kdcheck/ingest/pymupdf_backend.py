@@ -11,7 +11,7 @@ from PIL import Image
 
 from kdcheck.config import ScanRules, TextLayout
 from kdcheck.ingest.pdf import EncryptedPdfError
-from kdcheck.ingest.text import BBox, Line, Word, no_surrogates, split_wide_lines
+from kdcheck.ingest.text import BBox, Line, Word, from_cp1251, misencoded_fonts, no_surrogates, split_wide_lines
 
 pymupdf.TOOLS.mupdf_display_errors(False)
 
@@ -33,7 +33,11 @@ class PyMuPdfPage:
     def lines(self, layout: TextLayout) -> list[Line]:
         low, high = layout.vertical_angle
         lines: list[Line] = []
-        for block in self._page.get_text("rawdict")["blocks"]:
+        blocks = self._page.get_text("rawdict")["blocks"]
+        spans = [span for block in blocks for ln in block.get("lines", []) for span in ln["spans"]]
+        pairs = ((ch["c"], span["font"]) for span in spans for ch in span["chars"])
+        misencoded = misencoded_fonts(pairs, layout.misencoded_letters)
+        for block in blocks:
             for ln in block.get("lines", []):
                 words: list[Word] = []
                 chars: list[tuple[str, BBox]] = []
@@ -42,7 +46,8 @@ class PyMuPdfPage:
                         if ch["c"].isspace():
                             _flush_word(chars, words)
                         else:
-                            chars.append((no_surrogates(ch["c"]), self._box(ch["bbox"])))
+                            text = from_cp1251(ch["c"]) if span["font"] in misencoded else ch["c"]
+                            chars.append((no_surrogates(text), self._box(ch["bbox"])))
                 _flush_word(chars, words)
                 if not words:
                     continue

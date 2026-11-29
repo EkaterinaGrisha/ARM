@@ -4,11 +4,13 @@ PDFium reports characters in unrotated PDF user space. They are moved to the pag
 the page size and the rendered image, so title block geometry and source highlights work on rotated sheets too.
 
 A character PDFium cannot map to Unicode comes as its code. KOMPAS-3D exports keep text as UTF-8 bytes, which are
-decoded; a code that is no character becomes U+FFFD, so one such character never costs the page.
+decoded; a code that is no character becomes U+FFFD, so one such character never costs the page. A font that keeps
+Cyrillic in cp1251 without a map to Unicode comes as Latin-1 letters, and its characters are read as cp1251.
 """
 
 from __future__ import annotations
 
+import ctypes
 import math
 import sys
 from collections.abc import Iterator
@@ -21,7 +23,7 @@ from pypdfium2.version import PDFIUM_INFO, PYPDFIUM_INFO
 
 from kdcheck.config import ScanRules, TextLayout
 from kdcheck.ingest.pdf import EncryptedPdfError
-from kdcheck.ingest.text import BBox, Line, Word, no_surrogates, split_wide_lines
+from kdcheck.ingest.text import BBox, Line, Word, from_cp1251, misencoded_fonts, no_surrogates, split_wide_lines
 
 
 @dataclass
@@ -31,6 +33,7 @@ class _Char:
     size: float
     vertical: bool
     generated: bool
+    font: str = ""
 
 
 class PdfiumPage:
@@ -77,8 +80,13 @@ class PdfiumPage:
                     size=float(pdfium_c.FPDFText_GetFontSize(textpage, i)),
                     vertical=low <= displayed <= high,
                     generated=bool(pdfium_c.FPDFText_IsGenerated(textpage, i)),
+                    font=_font(textpage, i),
                 )
             )
+        misencoded = misencoded_fonts(((ch.text, ch.font) for ch in chars if ch.font), layout.misencoded_letters)
+        for ch in chars:
+            if ch.font in misencoded:
+                ch.text = from_cp1251(ch.text)
         return chars
 
     def lines(self, layout: TextLayout) -> list[Line]:
@@ -196,6 +204,16 @@ def _utf8_page(codes: list[int]) -> bool:
     if any(code > sys.maxunicode and _utf8_char(code) for code in wide):
         return True
     return bool(wide) and all(_utf8_char(code) for code in wide)
+
+
+def _font(textpage: pdfium.PdfTextPage, index: int) -> str:
+    """The name of the font of a character, as the PDF names it: «ABCDEF+GOSTtypeA» of an embedded subset."""
+    size = pdfium_c.FPDFText_GetFontInfo(textpage, index, None, 0, None)
+    if not size:
+        return ""
+    name = ctypes.create_string_buffer(size)
+    pdfium_c.FPDFText_GetFontInfo(textpage, index, name, size, None)
+    return name.value.decode("latin-1")
 
 
 def _char_text(code: int, utf8: bool) -> str:

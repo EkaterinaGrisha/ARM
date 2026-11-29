@@ -33,7 +33,7 @@ from typing import Any
 import scoring
 from kdcheck import cache as read_cache
 from kdcheck.ingest.document import kit_files
-from kdcheck.normalize.designations import Designations
+from kdcheck.normalize.designations import Designations, base_designation
 from kdcheck.pipeline import BaselinePipeline
 from kdcheck.render import render_page
 from kdcheck.report.labels import DISCREPANCY_TYPES, PARAMETER_CATEGORY
@@ -217,7 +217,7 @@ class KitScorer(Scorer):
 
 
 def block2(report: Report, truth: KitTruth) -> list[Record]:
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     specs = {s.document_id: s for s in report.specifications}
     records: list[Record] = []
@@ -237,15 +237,16 @@ def block2(report: Report, truth: KitTruth) -> list[Record]:
     return records
 
 
-def parameters(report: Report, truth: KitTruth) -> tuple[dict[str, dict[str, int]], dict[str, Any]]:
+def parameters(report: Report, truth: KitTruth) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """By «<where>:<category>», where is the items of technical requirements or the field: parameters of the gold,
     found, with numbers to check and right in them, and extra; an extra one lies in the items when its region has its
     centre in the box of an item of the gold. Then the parameters of the report, right and wrong, by status, method and
     bin of confidence, as :func:`calibration` gives the values: a found one is right when its numbers are or the gold
     has none, an extra one is wrong."""
-    ids = {d.path: d.id for d in report.documents}
+    ids = scoring.documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     tally: dict[str, Counter[str]] = defaultdict(Counter)
+    found: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     marks: dict[str, dict[str, Counter[str]]] = {k: defaultdict(Counter) for k in ("status", "method", "confidence")}
 
     def mark(p: Parameter, right: bool) -> None:
@@ -263,10 +264,13 @@ def parameters(report: Report, truth: KitTruth) -> tuple[dict[str, dict[str, int
         matches = scoring.match_parameters(doc.parameters, got)
         items = [b for b in doc.requirement_boxes if b is not None]
         for want, index in zip(doc.parameters, matches, strict=True):
-            counts = tally[f"{'ТТ' if want.box is not None and want.box in items else 'поле'}:{want.category}"]
+            key = f"{'ТТ' if want.box is not None and want.box in items else 'поле'}:{want.category}"
+            counts = tally[key]
             counts["expected"] += 1
+            found[key][path][1] += 1
             if index is not None:
                 counts["found"] += 1
+                found[key][path][0] += 1
                 right = True
                 if scoring.has_value(want):
                     right = scoring.value_right(want, got[index])
@@ -284,8 +288,22 @@ def parameters(report: Report, truth: KitTruth) -> tuple[dict[str, dict[str, int
                 and any(b.page == src.page and scoring._holds(b.bbox, scoring._centre(src.bbox)) for b in items)
             )
             tally[f"{'ТТ' if inside else 'поле'}:{p.category}"]["extra"] += 1
-    by_category = {k: dict(v) for k, v in sorted(tally.items())}
+    by_category: dict[str, dict[str, Any]] = {k: dict(v) for k, v in sorted(tally.items())}
+    for key, docs in found.items():
+        by_category[key]["interval"] = scoring.interval([(f, n) for f, n in docs.values()])
     return by_category, {name: {k: dict(v) for k, v in sorted(t.items())} for name, t in marks.items()}
+
+
+def tree_of(report: Report, truth: KitTruth, eskd: Designations) -> dict[str, Any]:
+    """The edges of the product tree against the specifications of the gold, with an interval over specifications."""
+    specs = [d for d in truth.documents.values() if isinstance(d, SpecTruth)]
+    t = scoring.tree(report.tree, specs, lambda text: base_designation(eskd.normalize_designation(text) or text))
+    units = t.pop("by_parent").values()
+    return {
+        **t,
+        "recall_interval": scoring.interval([(f, e) for f, e, _ in units]),
+        "precision_interval": scoring.interval([(f, r) for f, _, r in units]),
+    }
 
 
 def given(records: list[Record]) -> list[Record]:
@@ -328,22 +346,42 @@ PARTS = {
 }
 
 
-def shares(records: list[Record]) -> dict[str, dict[str, int]]:
+def shares(records: list[Record]) -> dict[str, dict[str, Any]]:
     """Values of the gold read right, and values the report gives beyond the gold, per part."""
     out = {}
     for what, mine in parts_of(records).items():
         truths = [r for r in mine if r.truth]
+        docs: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for r in truths:
+            docs[r.document][0] += r.right
+            docs[r.document][1] += 1
         out[what] = {
             "values": len(truths),
             "right": sum(r.right for r in truths),
             "missed": sum(not scoring.norm(r.read) for r in truths),
             "extra": sum(not r.truth for r in mine),
+            "interval": scoring.interval([(r, n) for r, n in docs.values()]),
         }
     return out
 
 
 def _share(a: int, b: int) -> str:
     return f"{a / b:.3f}".replace(".", ",") if b else "—"
+
+
+def _interval(bounds: list[float] | None) -> str:
+    return f"{bounds[0]:.2f}–{bounds[1]:.2f}".replace(".", ",") if bounds else "—"
+
+
+def _tree_line(t: dict[str, Any] | None) -> str:
+    if not t or not t["edges"]:
+        return ""
+    return (
+        f" Рёбер дерева «сборочная единица → позиция» под размеченными спецификациями в эталоне {t['edges']}, в отчёте "
+        f"{t['report_edges']}, совпало {t['found']}: полнота {_share(t['found'], t['edges'])} "
+        f"({_interval(t['recall_interval'])}), точность {_share(t['found'], t['report_edges'])} "
+        f"({_interval(t['precision_interval'])}); количество верно у {t['quantity_right']} из {t['quantity_checked']}."
+    )
 
 
 def markdown(kit: str, result: dict[str, Any]) -> str:
@@ -393,29 +431,30 @@ def markdown(kit: str, result: dict[str, Any]) -> str:
     lines += [
         "## Блок 2",
         "",
-        f"Корень дерева {'верен' if result['root'] else 'неверен или не найден'}.",
+        f"Корень дерева {'верен' if result['root'] else 'неверен или не найден'}." + _tree_line(result.get("tree")),
         "",
-        "| Что | Значений в эталоне | Верно | Доля | Не прочитано | Лишних в отчёте |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Что | Значений в эталоне | Верно | Доля | 95 % интервал | Не прочитано | Лишних в отчёте |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for what, c in result["shares"].items():
         lines.append(
             f"| {PARTS.get(what, what)} | {c['values']} | {c['right']} | {_share(c['right'], c['values'])} | "
-            f"{c['missed']} | {c['extra']} |"
+            f"{_interval(c.get('interval'))} | {c['missed']} | {c['extra']} |"
         )
     lines += [
         "",
         "Параметры: где — пункты ТТ или поле чертежа; значение верно, если числа, единица и квалитет те, что задаёт "
         "эталон.",
         "",
-        "| Где | Категория | В эталоне | Найдено | С числами | Числа верны | Лишних |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Где | Категория | В эталоне | Найдено | 95 % интервал доли найденных | С числами | Числа верны | Лишних |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for key, c in result["parameters"].items():
         where, category = key.split(":")
         lines.append(
             f"| {where} | {PARAMETER_CATEGORY.get(category, category)} | {c.get('expected', 0)} | "
-            f"{c.get('found', 0)} | {c.get('valued', 0)} | {c.get('value_right', 0)} | {c.get('extra', 0)} |"
+            f"{c.get('found', 0)} | {_interval(c.get('interval'))} | {c.get('valued', 0)} | "
+            f"{c.get('value_right', 0)} | {c.get('extra', 0)} |"
         )
     lines += ["", "Области значений, которые отчёт дал и у которых в эталоне есть рамка:", ""]
     lines += [f"- {k}: верно {c.get('right', 0)} из {c.get('values', 0)}" for k, c in result["regions"].items()]
@@ -465,6 +504,7 @@ def main(argv: list[str] | None = None) -> int:
         "gold_sha256": hashlib.sha256(gold.read_bytes()).hexdigest(),
         "documents": len(truth.documents),
         "root": bool(root) and (eskd.normalize_designation(report.kit.root_designation) or "") == root,
+        "tree": tree_of(report, truth, eskd),
         "block1": b1,
         "shares": shares(records),
         "parameters": by_category,

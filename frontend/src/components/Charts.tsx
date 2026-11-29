@@ -8,7 +8,7 @@ export interface BarItem {
   hint?: string;
 }
 
-/** Горизонтальные столбцы одной серии; значение подписано у конца столбца. */
+/** Horizontal bars of one series, each value written at the end of its bar. */
 export function BarList({ items, onSelect }: { items: BarItem[]; onSelect?: (key: string) => void }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
@@ -56,8 +56,8 @@ function topRounded(x: number, y: number, w: number, h: number): string {
 }
 
 /**
- * Распределение значений в комплекте (одна величина — один столбец).
- * Выделенные столбцы — акцентный цвет, остальные — нейтральный; подписи — в легенде и подсказке.
+ * Distribution of values in a kit, one column a value.
+ * Marked columns take the accent colour, the others a neutral one; the legend and the tooltip name them.
  */
 export function ColumnChart({
   items,
@@ -71,7 +71,7 @@ export function ColumnChart({
   unitLabel: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  // ширина в пикселях: подписи осей остаются читаемыми при любом размере карточки
+  // width in pixels: the axis labels stay readable whatever the size of the card
   const ref = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(560);
   useEffect(() => {

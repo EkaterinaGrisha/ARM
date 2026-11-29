@@ -10,7 +10,7 @@ The models run on an OpenAI-compatible server on this machine, LM Studio by defa
 Writes eval/results/vlm-title-block.json and eval/results/vlm-title-block.md. ``--real`` measures the real sheets of
 the gold set instead (eval/gold/sheets.json, cut into data/gold_sheets by ``eval/gold.py sheets``) and writes
 eval/results/vlm-title-block-real.json and .md, with a table by sheet. A field the truth leaves empty or the blank lacks
-is not scored, as in backend/arm_web/evaluate.py.
+is not scored, as in eval/demo_quality.py.
 
     uv run python eval/vlm_title_block.py --model google/gemma-4-e4b --model qwen/qwen3.6-27b \
         [--verify google/gemma-4-e4b] [--real] [--append]
@@ -39,7 +39,7 @@ from kdcheck.config import Settings
 from kdcheck.pipeline import BaselinePipeline
 from kdcheck.run import load_settings, ocr_available
 from kdcheck.schemas import Report
-from scoring import norm
+from scoring import documents_by_key, norm
 from synth.truth import DrawingTruth, KitTruth
 
 from synth import kits
@@ -68,7 +68,7 @@ def settings_for(model: str | None, url: str, verify: bool) -> Settings:
 
 
 def score(report: Report, truth: KitTruth, labels: dict[str, str], tally: dict[str, Counter[str]]) -> None:
-    ids = {d.path: d.id for d in report.documents}
+    ids = documents_by_key(report, truth)
     parts = {p.document_id: p for p in report.parts}
     notes = {d.id: d.notes for d in report.documents}
     by_label = {label: field for field, label in labels.items()}

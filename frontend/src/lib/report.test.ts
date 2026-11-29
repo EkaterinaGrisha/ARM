@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Parameter, Report, SpecRow, TreeNode } from "../api/types";
+import type { DocumentInfo, Parameter, Report, SpecRow, TreeNode } from "../api/types";
 import { formatBytes, parameterValue, plural, rowQuantity } from "./format";
-import { branchIds, buildIndex, filterTree, matchesQuery, sameBox, sheetFormats } from "./report";
+import { branchIds, buildIndex, filterTree, matchesQuery, sameBox, sheetFiles, sheetFormats, sheetPages } from "./report";
 
 const demo = JSON.parse(readFileSync(new URL("../../public/demo/report.json", import.meta.url), "utf-8")) as Report;
 
@@ -102,5 +102,26 @@ describe("количество строки спецификации", () => {
   it("у переменных данных по варианту А — с номером исполнения", () => {
     expect(rowQuantity({ id: "r3", quantities: {}, variant: "01", quantity: { value: 2 } })).toBe("01: 2");
     expect(rowQuantity({ id: "r4", quantities: {}, variant: "01" })).toBe("");
+  });
+});
+
+describe("документ по листу в файле", () => {
+  const file = (id: string, sheet: number | null, sheet_of: string | null, pages = 1): DocumentInfo =>
+    ({ id, file_name: `${id}.jpg`, path: `${id}.jpg`, sheet, sheet_of, pages: Array.from({ length: pages }, () => ({})) }) as unknown as DocumentInfo;
+  const docs = [file("c", 3, "a"), file("x", null, null, 2), file("a", 1, null), file("b", 2, "a")];
+
+  it("файлы идут от первого листа по номерам, с любого из них", () => {
+    expect(sheetFiles(docs, "b").map((d) => d.id)).toEqual(["a", "b", "c"]);
+    expect(sheetFiles(docs, "a").map((d) => d.id)).toEqual(["a", "b", "c"]);
+    expect(sheetFiles(docs, "x").map((d) => d.id)).toEqual(["x"]);
+  });
+
+  it("страницы всех файлов по порядку, с номерами листов", () => {
+    expect(sheetPages(sheetFiles(docs, "c"))).toEqual([
+      { docId: "a", page: 1, sheet: 1 },
+      { docId: "b", page: 1, sheet: 2 },
+      { docId: "c", page: 1, sheet: 3 },
+    ]);
+    expect(sheetPages(sheetFiles(docs, "x")).map((p) => p.page)).toEqual([1, 2]);
   });
 });

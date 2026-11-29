@@ -67,6 +67,7 @@ def read_cells(
             continue
         if current is not None and _same(field, current.value, value, eskd):
             current.confidence = max(current.confidence or 0, settings.ingest.confidence.agreed)
+            current.agreed = True
             continue
         confidence = settings.ingest.confidence.vlm
         source = SourceRef(

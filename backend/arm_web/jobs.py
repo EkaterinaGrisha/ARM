@@ -11,6 +11,7 @@ Job folder layout::
 
 from __future__ import annotations
 
+import builtins
 import logging
 import re
 import shutil
@@ -19,7 +20,7 @@ import traceback
 import uuid
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import BinaryIO
 
@@ -73,7 +74,6 @@ class JobStore:
         self._lock = threading.Lock()
         self._recover()
 
-    # ------------------------------------------------------------------ storage
     def _dir(self, job_id: str) -> Path:
         if not _JOB_ID.match(job_id):
             raise JobNotFound(job_id)
@@ -100,6 +100,18 @@ class JobStore:
                 log.warning("Пропущен повреждённый файл задания %s", path)
         return sorted(jobs, key=lambda j: j.created_at, reverse=True)
 
+    def expire(self, days: float) -> builtins.list[str]:
+        """Delete the jobs finished more than ``days`` ago, with their files; none when ``days`` is 0."""
+        if not days:
+            return []
+        edge = datetime.now(UTC) - timedelta(days=days)
+        gone = []
+        for job in self.list():
+            if job.status in ("done", "failed") and job.finished_at and datetime.fromisoformat(job.finished_at) < edge:
+                shutil.rmtree(self.root / job.id, ignore_errors=True)
+                gone.append(job.id)
+        return gone
+
     def input_dir(self, job_id: str) -> Path:
         return self._dir(job_id) / "input"
 
@@ -124,7 +136,6 @@ class JobStore:
                     return path
         raise JobNotFound(doc_id)
 
-    # ------------------------------------------------------------------ lifecycle
     def create(self, name: str, files: Sequence[tuple[str, BinaryIO]], *, max_bytes: int | None = None) -> Job:
         """Store the upload and queue the job; past ``max_bytes`` in total nothing is kept."""
         job_id = uuid.uuid4().hex[:12]

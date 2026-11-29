@@ -74,6 +74,9 @@ text:                            # lines of words from the PDF text layer and fr
   line_shift: 0.5                # a character shifted across the line by more than this many font sizes starts a line
   vertical_angle: [60, 120]      # degrees: text at these angles to the horizontal is vertical
   min_char_size: 1.0             # pt: smaller font sizes count as this one
+  misencoded_letters: 3          # a font of the text layer that gives more Latin-1 letters than ASCII ones, at least this
+                                 # many on a page, writes Cyrillic in cp1251 without a map to Unicode: «Ðàçìåð» is
+                                 # «Размер». GOST type A of the sheets of arm-3 gives 56–778 such letters a font, 2–25 ASCII
 
 confidence:                      # of a value, by how it was read
   text_layer: 0.95

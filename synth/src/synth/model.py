@@ -12,6 +12,10 @@ Container = Literal["pdf", "jpg", "png", "tiff"]
 Quality = Literal["", "good", "fair", "poor", "unreadable"]
 FontType = Literal["A", "B"]  # the drafting lettering of GOST 2.304: type A or type B
 Group = Literal["", "A", "B"]  # a group specification of GOST 2.113 by variant A or B; empty for a single one
+# How the specification of an assembly is drawn with its assembly drawing: combined with it on A4 under the designation
+# of the specification (GOST 2.106, 1.4), as a table on its field above the title block, or on the pages after it in
+# one PDF; empty for a specification on sheets of its own
+Packing = Literal["", "combined", "field", "pages"]
 
 
 SEE_TABLE = "См. табл."  # what a group drawing writes for a mass that changes from variant to variant, GOST 2.113
@@ -79,6 +83,12 @@ class Drawing:
     dropped_sheet: int = 0  # a sheet whose file is left out of the kit, for a document kept one sheet per file
     font_type: FontType = "A"
     variants: list[Variant] = field(default_factory=list)  # the table of variants of a group drawing
+    title: str = ""  # the designation the title block writes when it is not ``designation``: «X» of a combined one
+    spec: Spec | None = None  # the specification drawn with this assembly drawing, as ``packing`` says
+    packing: Packing = ""
+    note: list[str] = field(default_factory=list)  # lines at the top of the field: «X-10 зеркальное изображение.»
+    tt_apart: bool = False  # the number of each item of the requirements in a column of its own, left of the text
+    stacked: bool = False  # «±IT14/2» of the requirements written with the fraction in two storeys
 
     @property
     def sheets(self) -> int:
@@ -115,3 +125,9 @@ class Spec:
     group: Group = ""
     variants: list[str] = field(default_factory=list)  # a group specification: its variants, the base one first
     text: list[str] = field(default_factory=list)  # a text document on form 2, «… ПЗ»: its lines, and no rows
+    code: str = ""  # what a maker writes after the designation in the title block, with its space: «СП», « СП»
+
+    @property
+    def title(self) -> str:
+        """The designation as the title block writes it."""
+        return f"{self.designation}{self.code}"

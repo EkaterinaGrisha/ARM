@@ -31,15 +31,17 @@ from kdcheck.ingest.text import BBox, Word
 from kdcheck.normalize.designations import (
     BASE_VARIANT,
     Designations,
+    base_designation,
     shortened,
     split_variant,
     variant_designation,
     variant_number,
 )
-from kdcheck.schemas import Extracted, Specification, SpecRow
+from kdcheck.schemas import Extracted, Specification, SpecRow, TitleBlock
 
 Column = tuple[str, float, float]  # field, left and right edge, mm from the left edge of the table
 NO_QUANTITY = "×"  # a document of a group specification by variant B in the columns of the variants it serves
+_ASSEMBLY_NAME = re.compile(r"\s*сборочный\s+черт[её]ж\s*$", re.IGNORECASE)
 
 
 @dataclass
@@ -62,6 +64,7 @@ class Table:
     width: float = 0.0  # mm; 0 for the width of the title block
     variants: list[str] = dataclasses.field(default_factory=list)  # numbers of the variants of the columns «q0», «q1»…
     read: set[str] = dataclasses.field(default_factory=set)  # of them, those read at the tops of their columns
+    head: float | None = None  # the top of the headers of a table on the field of a drawing
 
     def column(self, x: float) -> str | None:
         mm = (x - self.x0) / self.s
@@ -71,8 +74,11 @@ class Table:
         return None
 
 
-def find_header(page: Page, template: SpecificationTemplate) -> tuple[Word, Word] | None:
+def find_header(page: Page, template: SpecificationTemplate, zone: BBox | None = None) -> tuple[Word, Word] | None:
+    """The headers «Обозначение» and «Наименование» of the columns on one row, in the top ``header_zone`` of the sheet
+    or within ``zone``."""
     words = template.header_words
+    x0, y0, x1, y1 = zone or (0.0, 0.0, page.width, page.height * template.header_zone)
     lines = [ln for ln in page.lines if not ln.vertical]
     des = [w for ln in lines for w in ln.words if w.text.lower().startswith(words.designation)]
     names = [w for ln in lines for w in ln.words if w.text.lower().startswith(words.name)]
@@ -81,16 +87,38 @@ def find_header(page: Page, template: SpecificationTemplate) -> tuple[Word, Word
             if (
                 abs(d.cy - n.cy) < template.header_row_tolerance * page.mm
                 and n.cx > d.cx
-                and d.cy < page.height * template.header_zone
+                and y0 <= d.cy < y1
+                and x0 <= d.cx
+                and n.cx <= x1
             ):
                 return d, n
     return None
 
 
+def field_table(page: Page, geom: title_block.Geometry, forms: Forms) -> Table | None:
+    """The table of GOST 2.106 drawn on the field of an assembly drawing, on its title block (ADR-0035): its headers
+    within the width of the block and at most ``field_reach`` above it, its rows down to the block. None without one."""
+    template = forms.specification
+    ruled = page.regions.table if page.regions is not None else None
+    if ruled is not None:  # on a page image, by its ruled lines
+        return Table(geom.x0, geom.s, ruled.top, geom.y0, [], head=ruled.top) if ruled.top is not None else None
+    s, (left, right) = geom.s, template.word_range
+    zone = (geom.x0 + left * s, geom.y0 - template.field_reach * s, geom.x0 + right * s, geom.y0)
+    header = find_header(page, template, zone)
+    if header is None:
+        return None
+    table = _table(page, header, None, forms)
+    if table is None:
+        return None
+    head = min(header[0].bbox[1], header[1].bbox[1])
+    return dataclasses.replace(table, bottom=geom.y0 - template.title_block_gap * s, head=head)
+
+
 def is_specification(page: Page, forms: Forms) -> bool:
-    """A table of form 1 of GOST 2.106: by its ruled lines on a page image, else by the column headers."""
+    """A table of form 1 of GOST 2.106: by its ruled lines on a page image, else by the column headers. A table found
+    above a title block of form 1 stands on the field of a drawing: :func:`field_table`."""
     if page.regions is not None and page.regions.table is not None:
-        return True
+        return page.regions.block.form != 1
     return find_header(page, forms.specification) is not None
 
 
@@ -180,6 +208,29 @@ def variant_numbers(subheads: list[str]) -> tuple[list[str], set[str]]:
             read.add(number)
         numbers.append(number)
     return numbers, read
+
+
+def parse_field(
+    doc: LoadedDocument, page: Page, table: Table, forms: Forms, eskd: Designations, tb: TitleBlock
+) -> Specification:
+    """The rows of a table on the field of an assembly drawing; the specification takes the title block of the
+    drawing, its designation without the code of the assembly drawing and its name without «Сборочный чертёж»."""
+    spec = Specification(document_id=doc.id, litera=tb.litera, revision=tb.revision, first_use=tb.first_use)
+    if tb.designation is not None and tb.designation.value:
+        spec.designation = tb.designation.model_copy(update={"value": base_designation(str(tb.designation.value))})
+    if tb.name is not None and tb.name.value:
+        name = _ASSEMBLY_NAME.sub("", str(tb.name.value)).strip(" .,")
+        spec.name = tb.name.model_copy(update={"value": name or tb.name.value})
+    rows: list[SpecRow] = []
+    sections = {re.sub(r"[^а-я]", "", s.lower()): s for s in eskd.words.spec_sections}
+    ruled = page.regions.table if page.regions is not None else None
+    if ruled is not None:
+        similarity = forms.specification.section_similarity
+        _parse_rows(doc, page, ruled.rows, rows, _Rows(), sections, eskd, similarity, [])
+    else:
+        _parse_page(doc, page, table, rows, _Rows(), forms, sections, eskd)
+    spec.rows = rows
+    return spec
 
 
 def parse(doc: LoadedDocument, forms: Forms, eskd: Designations) -> Specification:
@@ -310,6 +361,10 @@ def _parse_rows(
     for cells in clusters:
         if not cells:
             continue
+        # no row writes a format alone: on a text layer it is a letter at the edge of the table, on a page image the
+        # rest of the row may yet be read by the model (ADR-0021)
+        if set(cells) == {"format"} and page.method == "text_layer":
+            continue
         text = {k: " ".join(w.text for w in v) for k, v in cells.items()}
         line = " ".join(text.values())
         if _same_letters(line, eskd.words.variable_data, close):
@@ -380,19 +435,16 @@ def _expand_shortened(row: SpecRow, rows: list[SpecRow], eskd: Designations) -> 
 
 def full_designation(text: str, above: list[SpecRow], eskd: Designations) -> str | None:
     """The designation a row names when it writes only «-03» or «-01 СБ»: that variant of the item of the nearest row
-    of ``above`` with a full designation (GOST 2.113, 5.3); None for any other text or without such a row."""
+    of ``above`` with a designation (GOST 2.113, 5.3); None for any other text, or when that designation is not one.
+
+    The nearest row is the base even when OCR misread its designation: a row further up is another item. The check
+    against the kit (:mod:`kdcheck.tree.rows`) corrects the base and expands the row again."""
     short = shortened(eskd.cyrillic(text.upper()))
     if short is None:
         return None
-    full = next(
-        (
-            str(r.designation.value)
-            for r in reversed(above)
-            if r.designation is not None and eskd.normalize_designation(str(r.designation.value))
-        ),
-        None,
-    )
-    if full is None:
+    nearest = next((r.designation for r in reversed(above) if r.designation is not None and r.designation.value), None)
+    full = str(nearest.value) if nearest is not None else None
+    if full is None or not eskd.normalize_designation(full):
         return None
     number, code = short
     base, _ = split_variant(full)

@@ -72,6 +72,40 @@ def test_two_lines_a_descender_joins_part_at_the_valley_of_ink():
     assert top1 == 10 - m and bottom1 <= 38 + m and top2 >= 30 - round(RULES.margin * 28) and bottom2 < 63 + m
 
 
+def letters(ink: np.ndarray, rows: slice, left: int, right: int) -> None:
+    """Strokes of text: 3 px of ink, 3 px of paper, as letters are; no run of ink as long as a bar."""
+    for x in range(left, right, 6):
+        ink[rows, x : min(x + 3, right)] = True
+
+
+def fraction(word: tuple[int, int], grade_from: int) -> np.ndarray:
+    ink = np.zeros((80, 300), dtype=bool)
+    letters(ink, slice(30, 50), *word)  # the word of the sortament, level with the bar
+    letters(ink, slice(10, 28), 70, 280)  # the profile
+    ink[38:40, 70:280] = True  # the bar
+    letters(ink, slice(44, 62), grade_from, 270)  # the grade
+    return ink
+
+
+def test_a_word_level_with_the_bar_of_a_fraction_is_cut_from_it():
+    """«Круг 65-В…» over «40Х…»: read by lines across the cell, the word would be cut in two."""
+    assert ppocr.fraction_split(fraction((10, 48), 70), RULES, low=10, min_ink=10, bar=0.4) == 48
+
+
+def test_a_storey_that_starts_left_of_the_bar_stays_with_the_fraction():
+    """The grade starts right after the word, before the bar: no column of paper parts the two."""
+    assert ppocr.fraction_split(fraction((10, 54), 54), RULES, low=10, min_ink=10, bar=0.4) == 54
+
+
+def test_two_lines_without_a_word_beside_them_have_no_fraction():
+    ink = np.zeros((80, 300), dtype=bool)
+    ink[10:28, 10:280] = ink[45:63, 10:200] = True
+    assert ppocr.fraction_split(ink, RULES, low=10, min_ink=10, bar=0.4) is None
+    one = np.zeros((40, 300), dtype=bool)
+    one[10:28, 10:60] = one[10:28, 70:280] = True  # one line, two words
+    assert ppocr.fraction_split(one, RULES, low=10, min_ink=10, bar=0.4) is None
+
+
 class FakeSession:
     """Spells «АБ Б» along a line, the space at its middle: a step of the answer covers 8 px, as with the model."""
 

@@ -24,7 +24,7 @@ function applyTheme(theme: Theme) {
     if (theme === "system") localStorage.removeItem(THEME_KEY);
     else localStorage.setItem(THEME_KEY, theme);
   } catch {
-    /* хранилище недоступно — тема действует до перезагрузки */
+    /* no storage: the theme holds until the page reloads */
   }
 }
 
@@ -113,7 +113,7 @@ export function Layout() {
   );
 }
 
-/** Состояние сервера, которое проверяет шапка приложения. */
+/** The state of the server the header of the app checks. */
 export function useServer(): ServerState {
   return useOutletContext<ServerState>();
 }

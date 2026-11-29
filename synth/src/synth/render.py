@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import io
+import re
 from itertools import pairwise
 from pathlib import Path
 
@@ -263,6 +264,27 @@ def _frame(sh: Sheet, archive: str, first_use: str, *, top: bool = True) -> None
         y += height
 
 
+def _written(d: Drawing | Spec) -> str:
+    """The designation the title block of ``d`` writes."""
+    return d.title if isinstance(d, Spec) else d.title or d.designation
+
+
+def _material(sh: Sheet, x0: float, x1: float, y: float, material: str) -> None:
+    """The material in its cell; rolled stock as GOST 2.104 writes it, the word of the sortament, then the profile
+    over the grade as a fraction."""
+    if "\n" not in material:
+        sh.text_center(x0, x1, y, material, 3.5, key="material")
+        return
+    word, profile, grade = material.split("\n")
+    sh.text(x0 + 1.5, y, word, 3.5, key="material")
+    left = x0 + 2.5 + sh.width(word, 3.5)
+    room = x1 - 1 - left
+    width = min(max(sh.width(profile, 2.5), sh.width(grade, 2.5)), room)
+    sh.text(left + (width - min(sh.width(profile, 2.5), room)) / 2, y - 3, profile, 2.5, max_width=room, key="material")
+    sh.line(left, y - 1.9, left + width, y - 1.9, width=0.18)
+    sh.text(left + (width - min(sh.width(grade, 2.5), room)) / 2, y + 1.6, grade, 2.5, max_width=room, key="material")
+
+
 def _title_block(
     sh: Sheet,
     d: Drawing | Spec,
@@ -305,7 +327,7 @@ def _title_block(
         sh.text(X + 17.8, yb, name, 2.5, max_width=21.4)
     # right part
     sh.line(X + 65, Y + 15, X + 185, Y + 15, width=0.7)
-    sh.text_center(X + 65, X + 185, Y + 11, d.designation, 7, key="designation")
+    sh.text_center(X + 65, X + 185, Y + 11, _written(d), 7, key="designation")
     if spec_form:
         sh.line(X + 135, Y + 15, X + 135, Y + 40, width=0.7)
         sh.text(X + 68, Y + 25, d.name, 5, max_width=65, key="name")
@@ -326,7 +348,7 @@ def _title_block(
     lines = d.name.split("\n")
     for i, part in enumerate(lines):
         sh.text(X + 68, Y + 27 + i * 6 - (len(lines) - 1) * 3, part, 5, max_width=65, key="name")
-    sh.text_center(X + 65, X + 135, Y + 49.5, material, 3.5, key="material")
+    _material(sh, X + 65, X + 135, Y + 49.5, material)
     sh.line(X + 135, Y + 20, X + 185, Y + 20)
     sh.line(X + 135, Y + 35, X + 185, Y + 35, width=0.7)
     sh.line(X + 135, Y + 40, X + 185, Y + 40, width=0.7)
@@ -445,29 +467,92 @@ def _variant_table(sh: Sheet, variants: list[Variant]) -> None:
         sh.text_center(x, x + columns[-1][1], yb, variant.mass, 3.5, key=key + "mass")
 
 
-def draw_drawing(d: Drawing, password: str | None = None, boxes: dict[str, Box] | None = None) -> bytes:
-    """The drawing ``d``; with ``boxes`` also where its values are drawn, keyed as ``Drawing.param_keys`` says."""
+APART = 14  # mm from the number of an item of the requirements to its text, when the number stands in a column
+STACKED = re.compile(r"IT(\d+)/2")  # «±IT14/2», whose fraction a CAD system may write in two storeys
+
+
+def _shrunk_sketch(sh: Sheet, d: Drawing, k: float, centre: tuple[float, float]) -> None:
+    """The view of ``d`` made ``k`` times smaller about ``centre``, mm, for a sheet that also holds a table of a
+    specification. Its annotations keep no boxes: an assembly drawing has no parameters to find."""
+    plain = Sheet(sh.c, d.fmt, font=d.font_type)
+    origin = ((20 + sh.w - 5) / 2 - (40 if sh.w > 300 else 0), 95 if sh.w > 300 else 90)
+    sh.c.saveState()
+    sh.c.translate(*sh._pt(*centre))
+    sh.c.scale(k, k)
+    x, y = sh._pt(*origin)
+    sh.c.translate(-x, -y)
+    _sketch(plain, d.sketch, d.annotations, vertical=tuple(d.vertical))
+    sh.c.restoreState()
+
+
+def _requirement(sh: Sheet, x: float, y: float, text: str, key: str, max_width: float, stacked: bool) -> None:
+    """A line of the requirements; with ``stacked``, «IT14/2» in it as a fraction in two storeys."""
+    match = STACKED.search(text) if stacked else None
+    if match is None:
+        sh.text(x, y, text, 3.5, max_width=max_width, key=key)
+        return
+    head, numerator, tail = text[: match.start()], f"IT{match.group(1)}", text[match.end() :]
+    sh.text(x, y, head, 3.5, key=key)
+    left = x + sh.width(head) + 0.5
+    width = max(sh.width(numerator, 2.5), sh.width("2", 2.5))
+    sh.text(left + (width - sh.width(numerator, 2.5)) / 2, y - 2.2, numerator, 2.5, key=key)
+    sh.line(left, y - 1.4, left + width, y - 1.4, width=0.18)
+    sh.text(left + (width - sh.width("2", 2.5)) / 2, y + 1.8, "2", 2.5, key=key)
+    sh.text(left + width + 0.5, y, tail, 3.5, key=key)
+
+
+def draw_drawing(
+    d: Drawing,
+    password: str | None = None,
+    boxes: dict[str, Box] | None = None,
+    spec_boxes: dict[str, Box] | None = None,
+) -> bytes:
+    """The drawing ``d``; with ``boxes`` also where its values are drawn, keyed as ``Drawing.param_keys`` says.
+
+    An assembly drawing with its specification draws it as ``d.packing`` says: as a table above the title block, its
+    rows keyed as :func:`draw_spec` keys them, or on the pages after the drawing, whose boxes go to ``spec_boxes``.
+    """
     c = new_canvas(password, d.font_type)
     sh = Sheet(c, d.fmt, boxes=boxes, font=d.font_type)
     _frame(sh, d.archive, d.first_use)
     _title_block(sh, d, material=d.material, mass=d.mass, scale=d.scale, sheets=d.sheets)
-    _sketch(sh, d.sketch, d.annotations, vertical=tuple(d.vertical))
+    bottom: float = sh.h - 5 - 55
+    if d.spec is not None and d.packing in ("combined", "field"):
+        bottom = _field_table(sh, d.spec, bottom)
+        if sh.w < 300:  # the view shrinks to the top of an A4 sheet, or to the left of a larger one
+            _shrunk_sketch(sh, d, 0.5, (112.5, 55))
+        else:
+            _shrunk_sketch(sh, d, 0.6, (125, 95))
+    else:
+        _sketch(sh, d.sketch, d.annotations, vertical=tuple(d.vertical))
     if d.variants:
         _variant_table(sh, d.variants)
     if d.general_roughness:
         sh.text(sh.w - 45, 16, f"√{d.general_roughness} (√)", 5, key="general_roughness")
-    # technical requirements above the title block; an item of several lines goes on from the left edge
+    # technical requirements above the title block; an item of several lines goes on from the left edge, or from its
+    # text when the numbers stand in a column of their own
     X = sh.w - 5 - 185
     lines = [(i, n, part) for i, req in enumerate(d.requirements) for n, part in enumerate(req.split("\n"))]
-    y = sh.h - 5 - 55 - 6 - 6 * len(lines)
+    y = bottom - 6 - 6 * len(lines)
+    for n, line in enumerate(d.note):  # above the requirements, where the view leaves room
+        sh.text(X, y - 4 - 6 * (len(d.note) - n), line, 3.5, key="note")
     for row, (i, n, part) in enumerate(lines):
-        sh.text(X, y + row * 6, f"{i + 1}. {part}" if n == 0 else part, 3.5, max_width=185, key=f"requirement:{i}")
+        key = f"requirement:{i}"
+        if d.tt_apart:
+            if n == 0:
+                sh.text(X, y + row * 6, f"{i + 1}.", 3.5, key=key)
+            _requirement(sh, X + APART, y + row * 6, part, key, 185 - APART, d.stacked)
+        else:
+            _requirement(sh, X, y + row * 6, f"{i + 1}. {part}" if n == 0 else part, key, 185, d.stacked)
     for number, sheet_notes in enumerate(d.more_sheets[: len(d.more_sheets) - d.missing_sheets], start=2):
         c.showPage()
         sh = Sheet(c, d.fmt, page=number, boxes=boxes, font=d.font_type)
         _frame(sh, "", "", top=False)
-        _title_block_2a(sh, d.designation, number)
+        _title_block_2a(sh, _written(d), number)
         _sketch(sh, "disc" if d.sketch == "assembly" else d.sketch, sheet_notes, keys=f"sheet{number}:annotation")
+    if d.spec is not None and d.packing == "pages":
+        c.showPage()
+        _spec_pages(c, d.spec, spec_boxes, offset=d.sheets - d.missing_sheets)
     return c.getpdfdata()
 
 
@@ -543,6 +628,11 @@ def _lines(s: Spec) -> list[list[Line]]:
     return groups
 
 
+def spec_lines(s: Spec) -> int:
+    """Lines the table of ``s`` takes: headings, rows and the lines of long names, blank lines between sections."""
+    return sum(len(group) for group in _lines(s))
+
+
 def _spec_header(sh: Sheet, s: Spec, X: float, bottom: float) -> None:
     sh.line(X, 20, X + 185, 20, width=0.7)
     for x0, x1, label in GROUP_COLS if s.group == "B" else SPEC_COLS:
@@ -572,6 +662,89 @@ def _heading(sh: Sheet, X: float, y: float, text: str, right: float, key: str | 
     sh.line(x, y - 1.2, x + width, y - 1.2, width=0.25)
 
 
+def _spec_line(sh: Sheet, s: Spec, X: float, y: float, line: Line) -> None:
+    """One line of the table of ``s`` whose bottom rule is at ``y``: a section, a heading, a row or the next line of
+    its name."""
+    kind, row, index, name = line
+    name_right = 133 if s.group == "B" else 153
+    name_width = GROUP_NAME_WIDTH if s.group == "B" else NAME_WIDTH
+    key = f"row:{index}:"
+    if kind == "section" and row:
+        sh.text_center(X + 90, X + name_right, y - 2, row.section, 3.5)
+        width = min(sh.width(row.section), name_right - 90 - 1.6)  # under the text, squeezed to the column
+        mid = X + (90 + name_right) / 2
+        sh.line(mid - width / 2, y - 1.2, mid + width / 2, y - 1.2, width=0.25)
+    elif kind == "heading":
+        _heading(sh, X, y, name, X + name_right, key=f"variant:{row.variant}" if row else None)
+    elif kind == "row" and row:
+        sh.text_center(X + 0, X + 6, y - 2, row.fmt, 2.5, key=key + "fmt")
+        sh.text_center(X + 12, X + 20, y - 2, row.pos, 3.5, key=key + "pos")
+        sh.shortened(X + 21, y - 2, row.designation, row.written, key=key + "designation")
+        sh.text(X + 91, y - 2, name, 3.5, max_width=name_width, key=key + "name")
+        if s.group == "B":
+            for k, variant in enumerate(s.variants):
+                value = row.quantities.get(variant, "")
+                sh.text_center(X + 133 + 10 * k, X + 143 + 10 * k, y - 2, value, 3.5, key=f"{key}qty:{variant}")
+        else:
+            sh.text_center(X + 153, X + 163, y - 2, row.qty, 3.5, key=key + "qty")
+        sh.text(X + 164, y - 2, row.note, 3.5, max_width=20, key=key + "note")
+    elif kind == "more":
+        sh.text(X + 91, y - 2, name, 3.5, max_width=name_width, key=key + "name")
+
+
+def _field_table(sh: Sheet, s: Spec, bottom: float) -> float:
+    """The specification ``s`` as a table on the field of an assembly drawing, standing on its title block, whose top
+    is at ``bottom``: the header of the columns first, then the lines of the rows. Returns where the table starts."""
+    lines = [line for group in _lines(s) for line in group]
+    X, top = sh.w - 5 - 185, bottom - 15 - 8 * len(lines)
+    sh.rect(X, top, X + 185, bottom, width=0.7)
+    sh.line(X, top + 15, X + 185, top + 15, width=0.7)
+    for x0, x1, label in SPEC_COLS:
+        if x0:
+            sh.line(X + x0, top, X + x0, bottom, width=0.7)
+        if x1 - x0 <= 8:
+            sh.text(X + x0 + 4, top + 13, label, 2.5, rotate=90)
+        else:
+            parts = label.split("\n")
+            for i, part in enumerate(parts):
+                sh.text_center(X + x0, X + x1, top + 7 + i * 4 - (len(parts) - 1) * 2, part, 2.5)
+    y = top + 15
+    for line in lines:
+        y += 8
+        if y < bottom:
+            sh.line(X, y, X + 185, y, width=0.18)
+        _spec_line(sh, s, X, y, line)
+    return top
+
+
+def _spec_pages(c: Canvas, s: Spec, boxes: dict[str, Box] | None, offset: int = 0) -> None:
+    """The sheets of the specification ``s`` on ``c``, after ``offset`` pages of the file already drawn: the boxes
+    count the pages of the file, the title blocks the sheets of the specification."""
+    pages: list[list[Line]] = [[]]
+    capacity = 23  # lines on the first sheet, 29 on the next ones
+    for group in _lines(s):
+        if len(pages[-1]) + len(group) > capacity:
+            pages.append([])
+            capacity = 29
+        pages[-1].extend(group)
+    for page_no, page_lines in enumerate(pages, start=1):
+        sh = Sheet(c, "A4", page=offset + page_no, boxes=boxes, font=s.font_type)
+        _frame(sh, s.archive, s.first_use)
+        X = 20
+        tb_height = 40 if page_no == 1 else 15
+        _spec_header(sh, s, X, sh.h - 5 - tb_height)
+        y = 20
+        for line in page_lines:
+            y += 8
+            sh.line(X, y, X + 185, y, width=0.18)
+            _spec_line(sh, s, X, y, line)
+        if page_no == 1:
+            _title_block(sh, s, spec_form=True, sheets=len(pages))
+        else:
+            _title_block_2a(sh, s.title, page_no)
+        c.showPage()
+
+
 def draw_spec(s: Spec, boxes: dict[str, Box] | None = None) -> bytes:
     """The specification ``s``; with ``boxes`` also where its values are drawn: the title block by field, the rows
     as «row:<index in s.rows>:<column>», the headings of the variants as «variant:<designation>». A name with line
@@ -581,52 +754,7 @@ def draw_spec(s: Spec, boxes: dict[str, Box] | None = None) -> bytes:
     headings; by variant B it takes form 5, the quantity of each variant in its column as «row:<index>:qty:<variant>».
     """
     c = new_canvas(font=s.font_type)
-    pages: list[list[Line]] = [[]]
-    capacity = 23  # lines on the first sheet, 29 on the next ones
-    for group in _lines(s):
-        if len(pages[-1]) + len(group) > capacity:
-            pages.append([])
-            capacity = 29
-        pages[-1].extend(group)
-    name_right = 133 if s.group == "B" else 153
-    name_width = GROUP_NAME_WIDTH if s.group == "B" else NAME_WIDTH
-    for page_no, page_lines in enumerate(pages, start=1):
-        sh = Sheet(c, "A4", page=page_no, boxes=boxes, font=s.font_type)
-        _frame(sh, s.archive, s.first_use)
-        X = 20
-        tb_height = 40 if page_no == 1 else 15
-        _spec_header(sh, s, X, sh.h - 5 - tb_height)
-        y = 20
-        for kind, row, index, name in page_lines:
-            y += 8
-            sh.line(X, y, X + 185, y, width=0.18)
-            key = f"row:{index}:"
-            if kind == "section" and row:
-                sh.text_center(X + 90, X + name_right, y - 2, row.section, 3.5)
-                width = min(sh.width(row.section), name_right - 90 - 1.6)  # under the text, squeezed to the column
-                mid = X + (90 + name_right) / 2
-                sh.line(mid - width / 2, y - 1.2, mid + width / 2, y - 1.2, width=0.25)
-            elif kind == "heading":
-                _heading(sh, X, y, name, X + name_right, key=f"variant:{row.variant}" if row else None)
-            elif kind == "row" and row:
-                sh.text_center(X + 0, X + 6, y - 2, row.fmt, 2.5, key=key + "fmt")
-                sh.text_center(X + 12, X + 20, y - 2, row.pos, 3.5, key=key + "pos")
-                sh.shortened(X + 21, y - 2, row.designation, row.written, key=key + "designation")
-                sh.text(X + 91, y - 2, name, 3.5, max_width=name_width, key=key + "name")
-                if s.group == "B":
-                    for k, variant in enumerate(s.variants):
-                        value = row.quantities.get(variant, "")
-                        sh.text_center(X + 133 + 10 * k, X + 143 + 10 * k, y - 2, value, 3.5, key=f"{key}qty:{variant}")
-                else:
-                    sh.text_center(X + 153, X + 163, y - 2, row.qty, 3.5, key=key + "qty")
-                sh.text(X + 164, y - 2, row.note, 3.5, max_width=20, key=key + "note")
-            elif kind == "more":
-                sh.text(X + 91, y - 2, name, 3.5, max_width=name_width, key=key + "name")
-        if page_no == 1:
-            _title_block(sh, s, spec_form=True, sheets=len(pages))
-        else:
-            _title_block_2a(sh, s.designation, page_no)
-        c.showPage()
+    _spec_pages(c, s, boxes)
     return c.getpdfdata()
 
 

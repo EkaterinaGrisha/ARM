@@ -1,5 +1,5 @@
 {
- "schema_version": "1.12",
+ "schema_version": "1.14",
  "kit": {
   "id": "demo",
   "name": "demo",
@@ -24,7 +24,7 @@
     "version": "13.0.0"
    }
   ],
-  "config_sha256": "e7dd82c87957fde10b42e8e6876cf1806c6b34d1363ebc51d79d213326da1188"
+  "config_sha256": "44a190270cca6d6ae525603207b9c87b60c32784533ad78d190e977ae7952648"
  },
  "summary": {
   "documents_total": 23,
@@ -65,6 +65,7 @@
    "id": "d38e3c2d80f",
    "file_name": "Акт приёмки КД.pdf",
    "path": "Акт приёмки КД.pdf",
+   "first_page": null,
    "size_bytes": 16541,
    "media_type": "application/pdf",
    "sha256": "94ac50a7d291960b5771a338c0925da14f8050fcaab37da18755fe9ad87e7cd4",
@@ -94,6 +95,7 @@
    "id": "de30ad614f6",
    "file_name": "Редуктор колёсный.dwg",
    "path": "Редуктор колёсный.dwg",
+   "first_page": null,
    "size_bytes": 1024,
    "media_type": null,
    "sha256": "07e49baaf55bd6e5763039ede96ea90ca390e3ea64b027f5c4b0b59e0254eea0",
@@ -113,6 +115,7 @@
    "id": "dbdc34cc098",
    "file_name": "АРМ.303411.000 Редуктор колёсный.pdf",
    "path": "Спецификации/АРМ.303411.000 Редуктор колёсный.pdf",
+   "first_page": null,
    "size_bytes": 20157,
    "media_type": "application/pdf",
    "sha256": "e1841063aec93ae85d3c23ac294cd7ff82f1a625854c915a8a0b441a525fa5f8",
@@ -151,6 +154,7 @@
    "id": "d9662af05e1",
    "file_name": "АРМ.303411.100 Корпус в сборе.pdf",
    "path": "Спецификации/АРМ.303411.100 Корпус в сборе.pdf",
+   "first_page": null,
    "size_bytes": 18175,
    "media_type": "application/pdf",
    "sha256": "ead8637d1511d53e4ac2405dea04d4f1cfd45640c656a5b14b1b59831006ef2f",
@@ -180,6 +184,7 @@
    "id": "d31cd3e410e",
    "file_name": "АРМ.303411.200 Вал ведомый в сборе.pdf",
    "path": "Спецификации/АРМ.303411.200 Вал ведомый в сборе.pdf",
+   "first_page": null,
    "size_bytes": 18153,
    "media_type": "application/pdf",
    "sha256": "744a140129c6f30b71f620ce849171607e4fa4d5b56e2b64d599f6334e88cd56",
@@ -209,6 +214,7 @@
    "id": "d30d4d43f1d",
    "file_name": "АРМ.303411.000 СБ.pdf",
    "path": "Чертежи/АРМ.303411.000 СБ.pdf",
+   "first_page": null,
    "size_bytes": 18481,
    "media_type": "application/pdf",
    "sha256": "cbe43c8825c638715fe3bbda67a85e70f5f5eebc2e3f891bf2ce5c8d5c6dd1f9",
@@ -238,6 +244,7 @@
    "id": "d76fc0818d5",
    "file_name": "АРМ.303411.001 Шестерня солнечная.pdf",
    "path": "Чертежи/АРМ.303411.001 Шестерня солнечная.pdf",
+   "first_page": null,
    "size_bytes": 18109,
    "media_type": "application/pdf",
    "sha256": "66bd4b00d7f50eccf125ddbe6f408f198abe2ca1691908016c3cd7560cb26a0f",
@@ -267,6 +274,7 @@
    "id": "dd754d78b4d",
    "file_name": "АРМ.303411.002 Водило.pdf",
    "path": "Чертежи/АРМ.303411.002 Водило.pdf",
+   "first_page": null,
    "size_bytes": 18003,
    "media_type": "application/pdf",
    "sha256": "1c85bee3f0b6a38b23f09244cf82e3b15b8e33f48e0d604310acdd197460c484",
@@ -296,6 +304,7 @@
    "id": "d84e62831ff",
    "file_name": "АРМ.303411.003 Крышка торцевая.pdf",
    "path": "Чертежи/АРМ.303411.003 Крышка торцевая.pdf",
+   "first_page": null,
    "size_bytes": 121572,
    "media_type": "application/pdf",
    "sha256": "9256b2afbb4e1272938d4282366e9b59d4e773a84d7a6a915c49b47144664311",
@@ -325,6 +334,7 @@
    "id": "dc5e4b1e710",
    "file_name": "АРМ.303411.005 Гайка специальная.pdf",
    "path": "Чертежи/АРМ.303411.005 Гайка специальная.pdf",
+   "first_page": null,
    "size_bytes": 17858,
    "media_type": "application/pdf",
    "sha256": "db966cd46d0c7e8c15fa0996167b63d2b1669fc0bcaf9933f6c1a2011140b194",
@@ -354,6 +364,7 @@
    "id": "d12892a73c8",
    "file_name": "АРМ.303411.100 СБ.pdf",
    "path": "Чертежи/АРМ.303411.100 СБ.pdf",
+   "first_page": null,
    "size_bytes": 17848,
    "media_type": "application/pdf",
    "sha256": "18ff7957460c0493f892a08905501d3b341e61da63aabd1a35e504b0ac2f9392",
@@ -383,6 +394,7 @@
    "id": "df422efefbb",
    "file_name": "АРМ.303411.101 Корпус.pdf",
    "path": "Чертежи/АРМ.303411.101 Корпус.pdf",
+   "first_page": null,
    "size_bytes": 18500,
    "media_type": "application/pdf",
    "sha256": "88746e2cd461356d725f90012353b9c6660ebb72e18a1882e859e275b36a1d42",
@@ -412,6 +424,7 @@
    "id": "d6ba1ea778d",
    "file_name": "АРМ.303411.102 Крышка.pdf",
    "path": "Чертежи/АРМ.303411.102 Крышка.pdf",
+   "first_page": null,
    "size_bytes": 18187,
    "media_type": "application/pdf",
    "sha256": "2658ccbaa1571725a590a9e841072af35ad0171fd93450457c76838aa7632ce6",
@@ -441,6 +454,7 @@
    "id": "d9e9ad7ed82",
    "file_name": "АРМ.303411.200 СБ.pdf",
    "path": "Чертежи/АРМ.303411.200 СБ.pdf",
+   "first_page": null,
    "size_bytes": 17764,
    "media_type": "application/pdf",
    "sha256": "10641cba949045b07712b8a570263d32990d0605a657aa967eb2a9bd435b072f",
@@ -470,6 +484,7 @@
    "id": "d85087e6bb3",
    "file_name": "АРМ.303411.201 Вал ведомый.pdf",
    "path": "Чертежи/АРМ.303411.201 Вал ведомый.pdf",
+   "first_page": null,
    "size_bytes": 18206,
    "media_type": "application/pdf",
    "sha256": "be0f32481bf520f7401fa9589d5da07ca946daab6fb49b39ffb1ad6a0e25dcd9",
@@ -499,6 +514,7 @@
    "id": "da388548f68",
    "file_name": "АРМ.303411.202 Колесо зубчатое.pdf",
    "path": "Чертежи/АРМ.303411.202 Колесо зубчатое.pdf",
+   "first_page": null,
    "size_bytes": 17984,
    "media_type": "application/pdf",
    "sha256": "0ed4857acd8707d064499863f05b2a8c9a1041485928b7878ae538acb5d83d29",
@@ -528,6 +544,7 @@
    "id": "d88f2f263a2",
    "file_name": "АРМ.303411.203.jpg",
    "path": "Чертежи/АРМ.303411.203.jpg",
+   "first_page": null,
    "size_bytes": 116341,
    "media_type": "image/jpeg",
    "sha256": "d70f949e645164ff1013b365059dfb7b6bbfad07f4e226f3c527918496cf2f3b",
@@ -557,6 +574,7 @@
    "id": "d9b0859b388",
    "file_name": "АРМ.303411.300 СБ.pdf",
    "path": "Чертежи/АРМ.303411.300 СБ.pdf",
+   "first_page": null,
    "size_bytes": 17226,
    "media_type": "application/pdf",
    "sha256": "7b04a0c6a11fe5216b831bd81313aa987f58135a85a4fc6b87fdb6056c5d5a64",
@@ -586,6 +604,7 @@
    "id": "d665e900424",
    "file_name": "АРМ.303412.007 Кронштейн.pdf",
    "path": "Чертежи/АРМ.303412.007 Кронштейн.pdf",
+   "first_page": null,
    "size_bytes": 17762,
    "media_type": "application/pdf",
    "sha256": "b31cb1db5c4620787c9fed69682c0834e7a63496362cddd8fc3ab0a65634b0b2",
@@ -615,6 +634,7 @@
    "id": "d20dd9e78b2",
    "file_name": "Вал_изм3.pdf",
    "path": "Чертежи/Вал_изм3.pdf",
+   "first_page": null,
    "size_bytes": 18199,
    "media_type": "application/pdf",
    "sha256": "485a19955c67ea5d648c3e0526327d86b96f1df82190e88b27eaa339c9d515ba",
@@ -644,6 +664,7 @@
    "id": "db567c79f9b",
    "file_name": "Чертежи_архив.pdf",
    "path": "Чертежи_архив.pdf",
+   "first_page": null,
    "size_bytes": 4009,
    "media_type": "application/pdf",
    "sha256": "e62842c58916e8e3660921802a2ab6ae25d11d5c5c64e6e3b9bd967f3df37474",
@@ -663,6 +684,7 @@
    "id": "d6d576eefde",
    "file_name": "скан_0034.jpg",
    "path": "скан_0034.jpg",
+   "first_page": null,
    "size_bytes": 186969,
    "media_type": "image/jpeg",
    "sha256": "a03a2f4976c20e373af78148e3dfb2409a6920951a5515df71791f015c16e011",
@@ -692,6 +714,7 @@
    "id": "d047447788f",
    "file_name": "скан_0035.jpg",
    "path": "скан_0035.jpg",
+   "first_page": null,
    "size_bytes": 27063,
    "media_type": "image/jpeg",
    "sha256": "56e3adf48c617c2d77a8e06b63a3e15ed252b4174a3775724e5a137ef587dfc1",
@@ -4949,7 +4972,8 @@
      }
     }
    ],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "d76fc0818d5",
@@ -5520,7 +5544,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "dd754d78b4d",
@@ -6104,7 +6129,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d84e62831ff",
@@ -6156,7 +6182,8 @@
     "format": null
    },
    "requirements": [],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "dc5e4b1e710",
@@ -6641,7 +6668,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d12892a73c8",
@@ -6906,7 +6934,8 @@
      }
     }
    ],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "df422efefbb",
@@ -7477,7 +7506,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d6ba1ea778d",
@@ -7962,7 +7992,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d9e9ad7ed82",
@@ -8207,7 +8238,8 @@
      }
     }
    ],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "d85087e6bb3",
@@ -8898,7 +8930,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "da388548f68",
@@ -9461,7 +9494,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d88f2f263a2",
@@ -9498,7 +9532,8 @@
     "format": null
    },
    "requirements": [],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "d9b0859b388",
@@ -9722,7 +9757,8 @@
      }
     }
    ],
-   "parameters": []
+   "parameters": [],
+   "variants": []
   },
   {
    "document_id": "d665e900424",
@@ -10153,7 +10189,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   },
   {
    "document_id": "d20dd9e78b2",
@@ -10844,7 +10881,8 @@
      "confidence": 0.95,
      "status": "ok"
     }
-   ]
+   ],
+   "variants": []
   }
  ],
  "critical_parameters": [
@@ -11480,6 +11518,11 @@
   {
    "level": "info",
    "message": "Обозначения комплекта читаются по грамматикам classifier: их показывают имена файлов",
+   "document_id": null
+  },
+  {
+   "level": "info",
+   "message": "Распознавание выключено: страниц сканов и картинок без текста 4, их значения не прочитаны",
    "document_id": null
   },
   {

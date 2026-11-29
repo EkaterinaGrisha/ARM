@@ -213,7 +213,7 @@ function minBy<T>(items: T[], get: (t: T) => number | null | undefined): T | und
   return best;
 }
 
-/** Ключевые параметры деталей в одной строке — для сравнения и выгрузки в учётные системы. */
+/** The key parameters of each part in one row, to compare parts and load them into accounting systems. */
 function Compare({ parts }: { parts: PartRecord[] }) {
   const rows = parts
     .filter((p) => p.kind !== "assembly_drawing")

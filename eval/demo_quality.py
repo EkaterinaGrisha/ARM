@@ -1,23 +1,18 @@
-"""Оценка качества отчёта по эталонной разметке.
+"""Quality of a report of the demo kit against its truth, the comparison of eval/pdf_backends.py (ADR-0007).
 
-    python -m arm_web.evaluate report.json truth.json [--write]
-
-Формат эталона — как у ``<комплект>_truth.json``, который пишет генератор демо-комплекта:
-ключи ``documents`` (по пути файла: тип, поля основной надписи, параметры),
-``discrepancies`` (тип + обозначение) и ``problem_files`` (путь → статус).
+The truth is ``samples/demo_kit_truth.json``: ``documents`` by the path of the file (kind, title block fields,
+parameters), ``discrepancies`` (type and designation) and ``problem_files`` (path to status). The rule is older than
+``scoring.py`` and stays as it was, so that the measurement of ADR-0007 can be repeated; other measurements use
+``scoring.py``.
 """
 
 from __future__ import annotations
 
-import json
 import re
-import sys
 from collections import defaultdict
-from pathlib import Path
 
 from kdcheck.report.labels import PARAMETER_CATEGORY
-
-from .models import ErrorCase, QualityMetric, QualityReport, Report
+from kdcheck.schemas import ErrorCase, QualityMetric, QualityReport, Report
 
 TITLE_FIELDS = {
     "designation": "Обозначение",
@@ -62,8 +57,6 @@ def evaluate(report: Report, truth: dict, dataset: str = "") -> QualityReport:
     q = QualityReport(dataset=dataset)
     by_path = {d.path: d for d in report.documents}
     parts = {p.document_id: p for p in report.parts}
-
-    # ---------------------------------------------------------------- блок 1: расхождения
     expected = {(d["type"], d["designation"]) for d in truth.get("discrepancies", [])}
     found = {(d.type, d.designation) for d in report.discrepancies}
     for t in TYPE_NAMES:
@@ -124,8 +117,6 @@ def evaluate(report: Report, truth: dict, dataset: str = "") -> QualityReport:
                         document_id=by_path[path].id if path in by_path else None,
                     )
                 )
-
-    # ---------------------------------------------------------------- блок 2: основные надписи
     field_stats: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     origin_stats: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     param_tp = param_fp = param_fn = 0
@@ -156,7 +147,7 @@ def evaluate(report: Report, truth: dict, dataset: str = "") -> QualityReport:
                         document_id=doc.id if doc else None,
                     )
                 )
-        # параметры ТТ — сопоставление один к одному по категории и имени
+        # parameters of technical requirements, one to one by category and name
         want_params = list(t.get("parameters", []))
         got_params = list(part.parameters) if part else []
         used: set[int] = set()
@@ -228,8 +219,6 @@ def evaluate(report: Report, truth: dict, dataset: str = "") -> QualityReport:
             support=param_tp + param_fn,
         )
     )
-
-    # ---------------------------------------------------------------- спецификации
     rows_hit = rows_total = 0
     specs_by_doc = {s.document_id: s for s in report.specifications}
     for path, t in truth.get("documents", {}).items():
@@ -287,27 +276,3 @@ def evaluate(report: Report, truth: dict, dataset: str = "") -> QualityReport:
         "Правила проверки литеры (ГОСТ 2.103) и отбора критичных параметров требуют согласования с технологами АРМ.",
     ]
     return q
-
-
-def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    if len(argv) < 2:
-        print(__doc__)
-        return 2
-    report_path, truth_path = Path(argv[0]), Path(argv[1])
-    report = Report.model_validate_json(report_path.read_text(encoding="utf-8"))
-    truth = json.loads(truth_path.read_text(encoding="utf-8"))
-    quality = evaluate(report, truth, dataset=truth_path.name)
-    for m in quality.metrics:
-        vals = " ".join(
-            f"{k}={getattr(m, k)}" for k in ("precision", "recall", "f1", "accuracy") if getattr(m, k) is not None
-        )
-        print(f"[{m.block}] {m.name}: {vals} (n={m.support})")
-    if "--write" in argv:
-        report.quality = quality
-        report_path.write_text(report.model_dump_json(indent=2, exclude_none=True), encoding="utf-8")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -11,11 +11,13 @@ same (:func:`value_right`). The region of a value is right when it points to the
 from __future__ import annotations
 
 import math
+import random
 import re
-from collections.abc import Sequence
-from typing import Protocol
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any, Protocol
 
 from kdcheck.config import load_settings
+from synth.truth import page_key
 
 # What looks the same on the sheet but differs as typed: Latin letters like Cyrillic ones (configs/dictionaries.yaml),
 # dashes, quotes and the sign «×» of a thread pitch, which a labelling types as «x». The diameter sign is left out:
@@ -123,3 +125,84 @@ def region_problem(want: Region, got: Region | None, others: Sequence[Region]) -
 def region_right(want: Region, got: Region | None, others: Sequence[Region]) -> bool:
     """Whether the region ``got`` points to the box ``want`` of the truth and to no other, :func:`region_problem`."""
     return region_problem(want, got, others) is None
+
+
+def interval(units: Sequence[tuple[int, int]], rounds: int = 2000, seed: int = 20261124) -> list[float] | None:
+    """95 % bootstrap interval of the share hits / all, resampling whole units, documents or kits: the values of one
+    unit are not independent, one misread line shifts several of them. None when no unit has a value."""
+    kept = [u for u in units if u[1]]
+    if not kept:
+        return None
+    rng = random.Random(seed)
+    shares = []
+    for _ in range(rounds):
+        sample = [rng.choice(kept) for _ in kept]
+        shares.append(sum(h for h, _ in sample) / sum(n for _, n in sample))
+    shares.sort()
+    return [shares[int(0.025 * rounds)], shares[int(0.975 * rounds) - 1]]
+
+
+TREE_SECTIONS = ("Сборочные единицы", "Детали")
+
+
+def _quantity(text: str) -> float | None:
+    try:
+        return float(text.replace(",", ".").strip())
+    except ValueError:
+        return None
+
+
+def documents_by_key(report: Any, truth: Any = None) -> dict[str, str]:
+    """The id of each document of a report by its key in a truth: the path of its file, «path#page=N» for one that
+    starts on page N of the file after another document (ADR-0035). A truth that keeps one document a file, as the gold
+    of ``arm-3`` keeps the specification after the assembly drawing in its PDF, names by the path the document of the
+    kind it labels when the file holds one."""
+    found: dict[str, str] = {}
+    for d in report.documents:
+        found.setdefault(page_key(d.path, d.first_page or 1), d.id)
+    if truth is not None:
+        kinds = {d.id: d.kind for d in report.documents}
+        for key, doc in truth.documents.items():
+            if key in found and kinds[found[key]] != doc.kind:
+                same = [d.id for d in report.documents if d.path == key and d.kind == doc.kind]
+                found[key] = same[0] if same else found[key]
+    return found
+
+
+def tree(nodes: Iterable[Any], specs: Iterable[Any], normalize: Callable[[str], str | None]) -> dict[str, Any]:
+    """The edges «assembly → position» of a report tree against the specifications of a truth: the designation of
+    the assembly, of the position and its quantity. The truth gives the rows of «Сборочные единицы» and «Детали» that
+    have a designation, the report the assembly and part nodes; only the assemblies whose specification the truth
+    labels count, so a truth of a sample is measured on the sample. ``normalize`` brings a designation of the truth to
+    the form of the report, the assembly without its document code."""
+    want: dict[tuple[str, str], float | None] = {}
+    for spec in specs:
+        parent = normalize(spec.designation)
+        for row in spec.rows:
+            child = normalize(row.designation) if row.designation and row.section in TREE_SECTIONS else None
+            if parent and child:
+                want[(parent, child)] = _quantity(row.qty)
+    parents = {p for p, _ in want}
+    got: dict[tuple[str, str], float | None] = {}
+
+    def walk(children: Iterable[Any], parent: str | None) -> None:
+        for node in children:
+            if parent in parents and node.designation and node.kind in ("assembly", "part"):
+                got[(parent, node.designation)] = node.quantity
+            walk(node.children, node.designation if node.kind == "assembly" else None)
+
+    walk(nodes, None)
+    found = [k for k in want if k in got]
+    checked = [k for k in found if want[k] is not None]
+    by_parent = {
+        p: [sum(1 for k in found if k[0] == p), sum(1 for k in want if k[0] == p), sum(1 for k in got if k[0] == p)]
+        for p in sorted(parents)
+    }
+    return {
+        "edges": len(want),
+        "report_edges": len(got),
+        "found": len(found),
+        "quantity_checked": len(checked),
+        "quantity_right": sum(1 for k in checked if got[k] is not None and math.isclose(got[k], want[k])),
+        "by_parent": by_parent,
+    }

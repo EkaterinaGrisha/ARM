@@ -17,6 +17,8 @@ other variants stay listed in a specification, so their documents are not ones t
 A row stands for what its documents are, not for its section (ADR-0027): an assembly written in «Детали» is
 expanded through its specification, and a part written in «Сборочные единицы», which has a part drawing and neither a
 specification nor an assembly drawing, is a part; the section stays in the node, and the rules report the mismatch.
+A row that names the assembly it is in stands for no document: its node is not expanded, and the row is no reference
+to that assembly when the top of the tree is looked for.
 """
 
 from __future__ import annotations
@@ -90,6 +92,7 @@ class ProductTree:
     # node id → why the value that would close its finding is in doubt, and the documents of that value: the finding
     # stays, preliminary
     doubtful: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
+    own_positions: list[TreeNode] = field(default_factory=list)  # positions that name the assembly they are in
 
     def nodes(self) -> Iterator[TreeNode]:
         """Every node, depth first, each before its children."""
@@ -126,9 +129,7 @@ class _Builder:
         self._node_ids = 0
         self.spec_by_des: defaultdict[str, list[tuple[DocumentInfo, Specification]]] = defaultdict(list)
         for doc, spec in specs:
-            read = eskd.normalize_designation(text(spec.designation))
-            des = base_designation(read) if read else doc.designation  # a specification has no code (GOST 2.102)
-            if des:
+            if des := self._designation(doc, spec):
                 self.spec_by_des[des].append((doc, spec))
         self.variants: dict[str, tuple[str, str]] = {}  # a variant of a group specification → its base and number
         for des, found in self.spec_by_des.items():
@@ -148,6 +149,10 @@ class _Builder:
             node_index=self.node_index,
         )
 
+    def _designation(self, doc: DocumentInfo, spec: Specification) -> str | None:
+        read = self.eskd.normalize_designation(text(spec.designation))
+        return base_designation(read) if read else doc.designation  # a specification has no code (GOST 2.102)
+
     def _next_node(self) -> str:
         self._node_ids += 1
         return f"n{self._node_ids}"
@@ -157,10 +162,10 @@ class _Builder:
         if not tree.specs:
             tree.log.append("Спецификации не найдены — дерево изделия не построено, проверка комплектности ограничена")
         children_des = {
-            self.eskd.normalize_designation(text(r.designation))
-            for _, spec in tree.specs
+            listed
+            for doc, spec in tree.specs
             for r in spec.rows
-            if r.designation is not None
+            if (listed := self.eskd.normalize_designation(text(r.designation))) != self._designation(doc, spec)
         }
         named = children_des | {self.variants[d][0] for d in children_des if d in self.variants}
         roots = [des for des in self.spec_by_des if des not in named]
@@ -236,16 +241,23 @@ class _Builder:
                 if listed := self.eskd.normalize_designation(text(r.designation)):
                     self.tree.referenced.add(listed)
                 continue  # a position of other variants of the group specification
-            child = self._row_node(r, number, total, path + (des,))
+            child = self._row_node(r, number, total, path + (des,), {des, group})
             self.tree.parents[child.id] = node
             node.children.append(child)
         return node
 
-    def _row_node(self, row: SpecRow, variant: str | None, parent_total: float, path: tuple[str, ...]) -> TreeNode:
+    def _row_node(
+        self, row: SpecRow, variant: str | None, parent_total: float, path: tuple[str, ...], own: set[str]
+    ) -> TreeNode:
+        """The node of a row of the specification of an assembly whose designations are ``own``."""
         kind = self.sections.get(row.section or "", "unknown")
         des = self.eskd.normalize_designation(text(row.designation))
         qty = _qty(row, variant)
         total = parent_total * qty if qty is not None else parent_total
+        if des in own:
+            node = self._position(row, des, kind, qty, total)
+            self.tree.own_positions.append(node)
+            return node
         if des:
             self.tree.referenced.add(des)
         if kind == "assembly" and des and self._part_only(des):
@@ -254,6 +266,32 @@ class _Builder:
             kind = "assembly"  # an assembly written in «Детали», or under a section not read
         if kind == "assembly" and des:
             return self._assembly_node(des, row, qty, row.section, total, path)
+        node = self._position(row, des, kind, qty, total)
+        if des:
+            self.node_index[des].append(node)
+        if kind in self.needs_drawing or (kind == "unknown" and des):
+            mark = self._no_drawing(row)
+            if not des or (mark is not None and mark.status != "conflict"):
+                node.status = "not_required"
+            else:
+                found = self.drawings_by_des.get(des, [])
+                doubtful: list[DrawingRef] = []
+                scanned: list[DrawingRef] = []
+                if not found:
+                    found, doubtful = self._group_drawings(des)
+                if not found:
+                    found, scanned = self._base_drawings(des)
+                node.drawing_document_ids = [d.doc.id for d in found]
+                if not found:
+                    node.status = "missing"
+                    self._doubt(node, mark, doubtful, scanned)
+                    if unread := [d for d in self.named.get(des, []) if d.kind != "specification"]:
+                        self.tree.unread_files[node.id] = unread  # its drawing is in the kit, not read
+        else:
+            node.status = "not_required"
+        return node
+
+    def _position(self, row: SpecRow, des: str | None, kind: NodeKind, qty: float | None, total: float) -> TreeNode:
         node = TreeNode(
             id=self._next_node(),
             designation=des,
@@ -265,34 +303,21 @@ class _Builder:
             total_quantity=total if qty is not None else None,
         )
         self.tree.rows[node.id] = row
-        if des:
-            self.node_index[des].append(node)
-        if kind in self.needs_drawing or (kind == "unknown" and des):
-            mark = self._no_drawing(row)
-            if not des or (mark is not None and mark.status != "conflict"):
-                node.status = "not_required"
-            else:
-                found = self.drawings_by_des.get(des, [])
-                doubtful: list[DrawingRef] = []
-                if not found:
-                    found, doubtful = self._group_drawings(des)
-                node.drawing_document_ids = [d.doc.id for d in found]
-                if not found:
-                    node.status = "missing"
-                    self._doubt(node, mark, doubtful)
-                    if unread := [d for d in self.named.get(des, []) if d.kind != "specification"]:
-                        self.tree.unread_files[node.id] = unread  # its drawing is in the kit, not read
-        else:
-            node.status = "not_required"
         return node
 
-    def _doubt(self, node: TreeNode, mark: Extracted | None, group: list[DrawingRef]) -> None:
-        """Why a missing drawing may be no finding: a «БЧ» or a «См. табл.» whose readings disagree."""
+    def _doubt(self, node: TreeNode, mark: Extracted | None, group: list[DrawingRef], base: list[DrawingRef]) -> None:
+        """Why a missing drawing may be no finding: a «БЧ» or a «См. табл.» whose readings disagree, or a base drawing
+        read by OCR, whose note of the variant may be there unread."""
         if group:
             files = ", ".join(d.doc.path for d in group)
             why = f"«{self.eskd.words.see_table.name}» в графе «Масса» чертежа {files} прочитано одной моделью или с "
             why += "расхождением прочтений, а с ним чертёж групповой и изображает исполнение"
             self.tree.doubtful[node.id] = (why, [d.doc.id for d in group])
+        elif base:
+            files = ", ".join(d.doc.path for d in base)
+            why = f"базовый чертёж {files} — скан, и исполнение может быть показано на нём надписью, "
+            why += "которую OCR не прочёл"
+            self.tree.doubtful[node.id] = (why, [d.doc.id for d in base])
         elif mark is not None:
             why = f"«{self.eskd.words.no_drawing_mark}» в строке спецификации прочитано с расхождением прочтений, а с "
             why += "ним деталь изготавливается без чертежа"
@@ -330,6 +355,20 @@ class _Builder:
             self.tree.referenced.add(base)
             return sure, []
         return [], found
+
+    def _base_drawings(self, des: str) -> tuple[list[DrawingRef], list[DrawingRef]]:
+        """The drawing of the base of the variant ``des`` that shows it, by a note «X-10 – зеркально» or a table of
+        variants (ADR-0027); none for a base variant. Second, the drawings of the base read by OCR that show no
+        variant: their note may be there, unread."""
+        base, number = split_variant(des)
+        if number == BASE_VARIANT:
+            return [], []
+        drawings = [d for d in self.drawings_by_des.get(base, []) if d.part is not None]
+        shown = [d for d in drawings if d.part is not None and des in {str(v.value) for v in d.part.variants}]
+        if shown:
+            self.tree.referenced.add(base)
+            return shown, []
+        return [], [d for d in drawings if d.doc.origin in ("scan", "mixed")]
 
 
 def _qty(row: SpecRow, variant: str | None) -> float | None:
