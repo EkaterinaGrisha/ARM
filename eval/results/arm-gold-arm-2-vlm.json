@@ -1,13 +1,14 @@
 {
   "kit": "arm-2",
+  "gold": "arm-2",
   "vlm": true,
   "run": {
-    "date": "2026-11-24",
-    "seconds": 5722.5,
+    "date": "2026-11-30",
+    "seconds": 286.0,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR и модель qwen3.6-35b-a3b-mlx",
-    "cache": false,
-    "config_sha256": "9b6526482903bc599ddba36744ac32c0b880f7663600e1f48f109647e67cc22d",
+    "cache": true,
+    "config_sha256": "ff2703e1d6b80ca869e99858aae102aefa2d1ccd303b45c69bffc49c6bd8ab86",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
@@ -23,22 +24,22 @@
   "tree": {
     "edges": 50,
     "report_edges": 47,
-    "found": 43,
-    "quantity_checked": 43,
-    "quantity_right": 42,
+    "found": 47,
+    "quantity_checked": 47,
+    "quantity_right": 47,
     "recall_interval": [
-      0.5,
+      0.9318181818181818,
       1.0
     ],
     "precision_interval": [
-      0.9024390243902439,
+      1.0,
       1.0
     ]
   },
   "block1": {
     "labelled": false,
-    "findings": 90,
-    "preliminary": 2,
+    "findings": 89,
+    "preliminary": 25,
     "hidden": 0,
     "sure_right": 0,
     "sure_extra": 0,
@@ -47,12 +48,12 @@
   "shares": {
     "title_block": {
       "values": 71,
-      "right": 57,
-      "missed": 5,
+      "right": 61,
+      "missed": 1,
       "extra": 1,
       "interval": [
-        0.6714285714285714,
-        0.8939393939393939
+        0.8108108108108109,
+        0.9104477611940298
       ]
     },
     "requirement": {
@@ -67,12 +68,12 @@
     },
     "row": {
       "values": 341,
-      "right": 307,
-      "missed": 16,
-      "extra": 3,
+      "right": 319,
+      "missed": 5,
+      "extra": 1,
       "interval": [
-        0.4230769230769231,
-        0.9217391304347826
+        0.88,
+        1.0
       ]
     }
   },
@@ -134,25 +135,25 @@
       "status": {
         "conflict": {
           "right": 7,
-          "wrong": 4
+          "wrong": 3
         },
         "low_confidence": {
-          "wrong": 3,
-          "right": 7
+          "right": 5,
+          "wrong": 3
         },
         "ok": {
-          "right": 43,
-          "wrong": 3
+          "right": 49,
+          "wrong": 4
         }
       },
       "method": {
         "ocr": {
-          "right": 47,
-          "wrong": 6
+          "right": 49,
+          "wrong": 7
         },
         "vlm": {
-          "right": 10,
-          "wrong": 4
+          "right": 12,
+          "wrong": 3
         }
       },
       "confidence": {
@@ -160,15 +161,15 @@
           "wrong": 3
         },
         "0.70": {
-          "right": 14,
-          "wrong": 4
+          "right": 12,
+          "wrong": 3
         },
         "0.90": {
-          "right": 4
+          "right": 1
         },
         "0.95": {
-          "right": 39,
-          "wrong": 3
+          "right": 48,
+          "wrong": 4
         }
       }
     },
@@ -195,35 +196,35 @@
     "row": {
       "status": {
         "conflict": {
-          "right": 89,
-          "wrong": 17
+          "right": 93,
+          "wrong": 15
         },
         "low_confidence": {
-          "right": 117
+          "right": 121
         },
         "ok": {
-          "right": 101,
-          "wrong": 4
+          "right": 105,
+          "wrong": 3
         }
       },
       "method": {
         "ocr": {
-          "right": 219,
-          "wrong": 4
+          "right": 227,
+          "wrong": 3
         },
         "vlm": {
-          "right": 88,
-          "wrong": 17
+          "right": 92,
+          "wrong": 15
         }
       },
       "confidence": {
         "0.70": {
-          "right": 205,
-          "wrong": 17
+          "right": 213,
+          "wrong": 15
         },
         "0.95": {
-          "right": 102,
-          "wrong": 4
+          "right": 106,
+          "wrong": 3
         }
       }
     },
