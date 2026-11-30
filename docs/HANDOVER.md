@@ -25,17 +25,19 @@
 
 ## Как повторить оценку
 
-Конфигурация заморожена тегом `freeze-2026-11-24` ([EVALUATION.md](EVALUATION.md#заморозка)). На этом коде:
+Конфигурация заморожена тегом `freeze-2026-11-29` ([EVALUATION.md](EVALUATION.md#заморозка)); числа единственного прогона test на теге `freeze-2026-11-24` лежат в `eval/results/freeze-2026-11-24`. На коде тега:
 
 ```bash
-uv run python eval/snapshots.py check                     # отчёты те же, что у снимков
-uv run python eval/synth_kits.py --heldout --vlm qwen3.6-35b-a3b-mlx   # отложенная синтетика
-uv run python eval/arm_gold.py arm-1 --vlm                 # dev; arm-2, arm-3 — test
-uv run python eval/arm_mutations.py arm-2                   # файловые мутации test
+uv run python scripts/check_model_weights.py                  # файлы модели те же, что у замеров
+uv run python eval/snapshots.py check                         # отчёты те же, что у снимков
+uv run python eval/synth_kits.py --heldout v2 --vlm qwen3.6-35b-a3b-mlx   # отложенная синтетика v2
+uv run python eval/arm_gold.py arm-1 --vlm                    # dev
+uv run python eval/arm_gold.py arm-2 --vlm                    # test; --second — вторая выборка
+uv run python eval/arm_mutations.py arm-2 --seed 20261125 --copies 4   # файловые мутации; arm-3 — --copies 3
 uv run python eval/reading_errors.py run --vlm --cache --stress
 ```
 
-Комплекты заказчика лежат в `data/arm` и в репозиторий не входят; эталоны — `data/arm/gold/<комплект>.json`. Test меряется один раз: изменение кода или настроек, которое меняет отчёт, — новый тег, и цифры test после него уже не независимы.
+Комплекты заказчика лежат в `data/arm` и в репозиторий не входят; эталоны — `data/arm/gold/<комплект>.json` и `data/arm/gold/second/<комплект>.json` для второй выборки. Test меряется один раз на теге. Правки по test сделали `arm-2` и `arm-3` данными настройки, поэтому новый тег независимо меряют корпус v2 и вторая выборка; изменение кода или настроек, которое меняет отчёт, — снова новый тег и повторный замер.
 
 ## Рецепты
 
@@ -55,4 +57,8 @@ uv run python eval/reading_errors.py run --vlm --cache --stress
 
 ## Чего нет
 
-Входа по паролю в API нет, страницы для просмотра рисует процесс API, архивы zip не принимаются ([README.md](../README.md#ограничения)). Ограничения качества — [EVALUATION.md](EVALUATION.md#ограничения-известные-до-test) и раздел test там же.
+Входа по паролю в API нет, страницы для просмотра рисует процесс API, архивы zip не принимаются ([README.md](../README.md#ограничения)). Ограничения качества — [EVALUATION.md](EVALUATION.md#ограничения-известные-до-test), раздел test и [ограничения после правок](EVALUATION.md#ограничения-после-правок).
+
+## Лицензия
+
+Код — Apache-2.0, текст в [LICENSE](../LICENSE). Модели PP-OCRv5, Tesseract и Qwen3.6-35B-A3B, которые ядро скачивает или вызывает, тоже распространяются по Apache-2.0 и в репозиторий не входят. AGPL в поставке нет: зависимости `backend/requirements.txt` проверяет `scripts/check_licenses.sh` в CI.
