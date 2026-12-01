@@ -4,7 +4,9 @@ The kits of the customer are confidential, and their title blocks carry real nam
 person or an AI service outside this machine only with the cells GOST 2.104 gives to people masked
 (``forms.title_block.people`` in ``configs/forms.yaml``): «№ докум.», «Подп.» and «Дата» of the change record table,
 the name, signature and date of each signer, and the two «Подп. и дата» columns of the binding field. The rest of the
-sheet, every field the case reads included, stays as it is.
+sheet, every field the case reads included, stays as it is. The ruled lines of the form are put back after the fill,
+and the copy keeps the resolution the original has: the core finds the title block and the table of a specification
+by those lines and the sheet format by that resolution, so the copy reads as the original does.
 
 The title block is found by its ruled lines, as the core finds it (:func:`kdcheck.layout.raster.find_corner`); a PDF
 page is rendered first. A check then reads the sheets with Tesseract. First the people columns of every original sheet:
@@ -13,9 +15,10 @@ with initials in the text layer of a PDF. They stay in memory, never printed or 
 are such names or surnames are filled too, wherever they lie: a block taken for another form misplaces its columns,
 and a page of a PDF without its block found is masked this way alone. Then each sheet whole, the original and the
 masked one, is searched for those surnames and for any name written with initials; the words found on the masked
-sheet are filled and the sheet searched again. The originals show the search finds them; a masked sheet with one left,
-or a raster sheet without a title block found, is not written, and the summary names its file to be masked by hand.
-Only counts and file names are printed and kept.
+sheet are filled and the sheet searched again. A word whose box on the masked sheet holds nothing but ruled lines is
+not a name: Tesseract reads words into the empty cells of a form. The originals show the search finds them; a masked
+sheet with one left, or a raster sheet without a title block found, is not written, and the summary names its file to
+be masked by hand. Only counts and file names are printed and kept.
 
     uv run python eval/mask_people.py arm-1                 # data/arm/masked/arm-1 and its manifest.json
     uv run python eval/mask_people.py ПАПКА --out data/ПАПКА_2
@@ -32,6 +35,7 @@ from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import numpy as np
 import pypdfium2 as pdfium
 import pypdfium2.raw as pdfium_c
 import pytesseract
@@ -43,6 +47,7 @@ from PIL import Image, ImageDraw
 MM_PER_INCH = 25.4
 IMAGES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
 PAD_MM = 0.5  # around each masked area: a stroke on its border is masked too
+LINE_MM = 4.0  # a dark run this long is a ruled line: no stroke of a letter is this long
 CHECK_ROUNDS = 3  # a word filled may leave a fragment the next reading takes for a name
 # «Иванов И. И.», «ИВАНОВ И.И.», «И. И. Иванов»: a surname of three letters at least and two initials
 NAME = re.compile(
@@ -63,7 +68,7 @@ class Sheet:
     form: str | None  # «1», «2» or «2а»; None without a title block found
     people_words: int  # surnames of the kit read in its people columns
     names_before: int | None  # surnames of the kit and names with initials read on the whole original sheet
-    names_after: int | None  # on the whole masked sheet
+    names_after: int | None  # on the whole masked sheet, but those read over ruled lines alone
     written: str | None  # path of the masked image in the output folder; None when it is not written
     text_boxes: int = 0  # names and surnames of the kit filled by the text layer
     read_boxes: int = 0  # filled after the check read them on the masked sheet
@@ -204,6 +209,40 @@ def fill(image: Image.Image, boxes: list[raster.Box], pad: float) -> None:
         draw.rectangle((x0 - pad, y0 - pad, x1 + pad, y1 + pad), fill=raster.WHITE)
 
 
+def _runs(dark: np.ndarray, length: int) -> np.ndarray:
+    """Pixels on a dark run of ``length`` at least along a row."""
+    c = np.zeros((dark.shape[0], dark.shape[1] + 1), dtype=np.int32)
+    np.cumsum(dark, axis=1, out=c[:, 1:])
+    start = c[:, length:] - c[:, :-length] == length
+    s = np.zeros((start.shape[0], start.shape[1] + 1), dtype=np.int32)
+    np.cumsum(start, axis=1, out=s[:, 1:])
+    x = np.arange(dark.shape[1])
+    return s[:, np.minimum(x, start.shape[1] - 1) + 1] - s[:, np.maximum(0, x - length + 1)] > 0
+
+
+def ruled(gray: Image.Image, ppmm: float) -> np.ndarray:
+    """Pixels of the ruled lines of a sheet: dark runs of ``LINE_MM`` at least, across or down."""
+    dark = np.asarray(gray) < 128
+    length = round(LINE_MM * ppmm)
+    return _runs(dark, length) | _runs(dark.T, length).T
+
+
+def keep_lines(original: Image.Image, masked: Image.Image, lines: np.ndarray) -> Image.Image:
+    """The masked sheet with the ruled lines of the original put back."""
+    back = np.array(masked)
+    back[lines] = np.asarray(original)[lines]
+    return Image.fromarray(back)
+
+
+def names_left(
+    masked: Image.Image, lines: np.ndarray, ppmm: float, check_dpi: int, surnames: set[str]
+) -> list[raster.Box]:
+    """Boxes of the names the check reads on a masked sheet but those with nothing in them but ruled lines."""
+    ink = (np.asarray(masked) < 128) & ~lines
+    boxes = name_boxes(*read_words(masked, ppmm, check_dpi), surnames)
+    return [b for b in boxes if ink[int(b[1]) : math.ceil(b[3]), int(b[0]) : math.ceil(b[2])].any()]
+
+
 def read_people(gray: Image.Image, corner: raster.Corner, settings: Settings) -> str:
     """Text of the people columns of an original sheet, read at its own resolution."""
     return str(
@@ -293,24 +332,32 @@ def mask_kit(
         if corner is None and not text:
             continue
         sheet.names_before = count_kit_names(read_sheet(gray, ppmm, check_dpi), surnames)
+        lines = ruled(gray, ppmm)
         masked = mask_sheet(gray, corner, settings) if corner else gray.copy()
         boxes = name_boxes(text, chars, surnames)
         fill(masked, boxes, PAD_MM * ppmm)
         sheet.text_boxes = len(boxes)
-        sheet.names_after = count_kit_names(read_sheet(masked, ppmm, check_dpi), surnames)
+        masked = keep_lines(gray, masked, lines)
+        left = names_left(masked, lines, ppmm, check_dpi, surnames)
         for _ in range(CHECK_ROUNDS):
-            boxes = name_boxes(*read_words(masked, ppmm, check_dpi), surnames) if sheet.names_after else []
-            if not boxes:
+            if not left:
                 break
-            fill(masked, boxes, PAD_MM * ppmm)
-            sheet.read_boxes += len(boxes)
-            sheet.names_after = count_kit_names(read_sheet(masked, ppmm, check_dpi), surnames)
-        if sheet.names_after:
+            fill(masked, left, PAD_MM * ppmm)
+            masked = keep_lines(gray, masked, lines)
+            sheet.read_boxes += len(left)
+            left = names_left(masked, lines, ppmm, check_dpi, surnames)
+        sheet.names_after = len(left)
+        if left:
             continue
         name = rel.with_suffix(".png") if pages_of[str(rel)] == 1 else rel.with_name(f"{rel.stem}.{page}.png")
         target = out / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        masked.save(target, optimize=True)
+        if path.suffix.lower() == ".pdf":
+            dpi = (pdf_dpi, pdf_dpi)
+        else:
+            with Image.open(path) as image:
+                dpi = image.info.get("dpi")
+        masked.save(target, optimize=True, dpi=dpi)
         sheet.written = str(name)
     return sheets
 

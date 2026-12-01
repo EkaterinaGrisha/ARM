@@ -3,10 +3,11 @@
 from pathlib import Path
 
 import mask_people
+import numpy as np
 import pytest
 from kdcheck.config import load_settings
 from kdcheck.layout import raster
-from PIL import Image
+from PIL import Image, ImageDraw
 
 DEMO = Path(__file__).resolve().parents[2] / "samples" / "demo_kit"
 DRAWING = DEMO / "Чертежи" / "АРМ.303411.001 Шестерня солнечная.pdf"
@@ -65,6 +66,47 @@ def test_the_signature_columns_of_the_binding_field_are_masked_and_the_archive_n
     archive = (0, b.y1 - 24 * s, 20 * s, b.y1 - 1 * s)  # column 19 «Инв. № подл.»
     assert _ink(gray, signature) > 0 and _ink(masked, signature) == 0
     assert raster.crop(masked, archive).tobytes() == raster.crop(gray, archive).tobytes()
+
+
+def test_the_ruled_lines_come_back_and_the_names_do_not(sheet, settings):
+    gray, masked, corner = _masked(sheet, settings)
+    lines = mask_people.ruled(gray, sheet[1])
+    kept = np.asarray(mask_people.keep_lines(gray, masked, lines))
+    x0, y0, x1, y1 = (round(v) for v in _mm(corner, 17.5, 25, 64.5, 54.5))
+    grid, ink = lines[y0:y1, x0:x1], np.asarray(gray)[y0:y1, x0:x1] < 128
+    left = kept[y0:y1, x0:x1] < 128
+    assert (left & grid).sum() == (ink & grid).sum() > 0
+    assert (ink & ~grid).any() and not (left & ~grid).any()
+
+
+def test_a_word_read_over_ruled_lines_alone_is_not_a_name(monkeypatch):
+    sheet = Image.new("L", (200, 100), 255)
+    draw = ImageDraw.Draw(sheet)
+    draw.line((0, 50, 199, 50), fill=0, width=2)
+    for x in range(120, 160, 8):  # strokes of a name, each shorter than a ruled line
+        draw.rectangle((x, 10, x + 3, 30), fill=0)
+    over_line, over_name = (10.0, 45.0, 60.0, 55.0), (120.0, 10.0, 160.0, 30.0)
+    chars = [over_line] * 6 + [None] + [over_name] * 6
+    monkeypatch.setattr(mask_people, "read_words", lambda *_: ("Иванов Петров", chars))
+    lines = mask_people.ruled(sheet, 10)
+    assert mask_people.names_left(sheet, lines, 10, 150, {"иванов", "петров"}) == [over_name]
+
+
+def test_a_copy_keeps_the_ruled_lines_and_the_resolution_of_its_original(sheet, settings, tmp_path, monkeypatch):
+    gray, ppmm = sheet
+    kit, out = tmp_path / "kit", tmp_path / "out"
+    kit.mkdir()
+    gray.save(kit / "с dpi.png", dpi=(200, 200))
+    gray.save(kit / "без dpi.png")
+    monkeypatch.setattr(mask_people, "read_people", lambda *_: "")
+    monkeypatch.setattr(mask_people, "read_sheet", lambda *_: "")
+    monkeypatch.setattr(mask_people, "read_words", lambda *_: ("", []))
+    sheets = mask_people.mask_kit(kit, out, settings, pdf_dpi=200, image_dpi=200, check_dpi=150)
+    assert [s.written for s in sheets] == ["без dpi.png", "с dpi.png"]
+    lines = mask_people.ruled(gray, ppmm)
+    with Image.open(out / "с dpi.png") as copy, Image.open(out / "без dpi.png") as bare:
+        assert copy.info["dpi"] == pytest.approx((200, 200), abs=0.01) and "dpi" not in bare.info
+        assert np.array_equal(np.asarray(copy)[lines], np.asarray(gray)[lines])
 
 
 def test_a_sheet_without_a_title_block_has_no_block_to_mask(settings):
