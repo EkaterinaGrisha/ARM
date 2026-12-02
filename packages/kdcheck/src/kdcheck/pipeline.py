@@ -538,19 +538,24 @@ class BaselinePipeline:
 
     def _variants_under_base(self, lines: list[Line], base: str) -> list[tuple[Line, str]]:
         """A table of variants writes «-10» alone below the full designation of the part, in its column (GOST 2.113,
-        5.3): each such line with the variant it names. Its centre lies within the width of a line above it that
-        holds the designation of the part."""
-        anchors = [
-            ln
-            for ln in lines
-            if any(split_variant(d) == (base, BASE_VARIANT) for d, _, _ in self.eskd.find_designations(ln.text))
-        ]
+        5.3): each such line with the variant it names. The column reaches from the line left of the designation on
+        its row to the line right of it, the number and the length of a row of the table; a designation alone on its
+        row gives its own width. A CAD program may set the designation to the left of its column and «-10» to the
+        centre of it."""
+        overlap = self.settings.forms.tech_requirements.row_overlap
         found = []
-        for ln in lines:
-            m = _LONE_VARIANT.match(ln.text)
-            above = [a for a in anchors if a.bbox[3] <= ln.bbox[1] and a.bbox[0] <= ln.cx <= a.bbox[2]]
-            if m and above:
-                found.append((ln, variant_designation(base, m.group(1))))
+        for row in tech_requirements.block_rows([ln for ln in lines if not ln.vertical], overlap):
+            for anchor in row:
+                named = self.eskd.find_designations(anchor.text)
+                if not any(split_variant(d) == (base, BASE_VARIANT) for d, _, _ in named):
+                    continue
+                x0, _, x1, bottom = anchor.bbox
+                left = max((ln.bbox[2] for ln in row if ln.bbox[2] <= x0), default=x0)
+                right = min((ln.bbox[0] for ln in row if ln.bbox[0] >= x1), default=x1)
+                for ln in lines:
+                    m = _LONE_VARIANT.match(ln.text)
+                    if m and ln.bbox[1] >= bottom and left <= ln.cx <= right:
+                        found.append((ln, variant_designation(base, m.group(1))))
         return found
 
     def _parse_later_sheet(self, doc: LoadedDocument, page: Page, later: title_block.LaterSheet) -> PartRecord | None:
