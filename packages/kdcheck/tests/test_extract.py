@@ -600,6 +600,40 @@ def test_a_table_of_variants_writes_the_variant_below_the_designation_of_the_par
     assert [v.value for v in shown] == ["АРМ.303411.201-10"]
 
 
+def test_a_variant_in_the_centre_of_the_column_of_a_designation_set_to_its_left_is_read(settings):
+    """A CAD program sets the designation of the base part to the left of its column and «-10» to the centre: the
+    column reaches from the number of the row to its length (ADR-0027). A «-30» in the column of the length and a
+    «-40» out of the width of a designation alone on its row are no variants."""
+    from kdcheck.pipeline import BaselinePipeline
+
+    pipeline = BaselinePipeline(settings)
+    doc = load_document(KIT / "Чертежи/АРМ.303411.201 Вал ведомый.pdf", KIT, settings)
+    page = doc.pages[0]
+    mm = page.mm
+
+    def line(text: str, x0: float, x1: float, top: float) -> Line:
+        return Line(text, (x0 * mm, top * mm, x1 * mm, (top + 4) * mm), 3.5 * mm)
+
+    page.lines = [
+        line("АРМ.303411.201", 20, 50, 20),  # the designation in the stamp of the margin
+        line("-40", 60, 66, 30),
+        line("№", 40, 44, 160),
+        line("Обозначение", 66, 96, 160),
+        line("L, мм", 120, 132, 160),
+        line("1", 40, 44, 166),
+        line("АРМ.303411.201", 50, 80, 166),
+        line("534", 122, 130, 166),
+        line("2", 40, 44, 172),
+        line("-10", 78, 84, 172),
+        line("538", 122, 130, 172),
+        line("3", 40, 44, 178),
+        line("-20", 78, 84, 178),
+        line("-30", 122, 130, 178),
+    ]
+    shown = pipeline._shown_variants(doc, "АРМ.303411.201", lambda pg, ln: False)
+    assert [v.value for v in shown] == ["АРМ.303411.201-10", "АРМ.303411.201-20"]
+
+
 def test_on_a_scan_a_note_of_a_variant_reads_by_its_row_and_the_digits_of_the_part(settings):
     """OCR splits «-10 зеркальное изображение.» into pieces of one row and misreads the code of the maker in
     «АРМ.303411.201-11»: the row still names the variants of the part, the digits of another part name none."""
