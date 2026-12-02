@@ -217,6 +217,18 @@ def test_the_model_fills_a_cell_the_rules_left_empty(settings, eskd, server):
     assert source.bbox == cell  # the evidence is the template cell the model was shown
 
 
+def test_the_model_keeps_the_word_sheet_in_the_name_and_the_material(settings, eskd, server):
+    server.say("Наименование", "Лист опорный")
+    server.say("Материал", "Лист Б-ПН-4 ГОСТ 19903-2015 Ст3сп ГОСТ 380-2005")
+    on = _settings(settings, server.url, verify=False, fields={"name": "Наименование", "material": "Материал"})
+    doc, page, geom, tb = _drawing(on, eskd)
+    tb.name = tb.material = None
+    client = VlmClient(on.models.vlm, Prompt("cell.v1", "«{label}»"))
+    raster = page_raster(doc, page, on, get_backend(on.models.pdf.backend))
+    vlm_title_block.read_cells(doc, page, geom, tb, client=client, raster=raster, settings=on, eskd=eskd)
+    assert (tb.name.value, tb.material.value) == ("Лист опорный", "Лист Б-ПН-4 ГОСТ 19903-2015 Ст3сп ГОСТ 380-2005")
+
+
 def test_a_cell_with_less_ink_than_a_digit_is_not_given_to_the_model(settings, eskd, server):
     """OCR found the litera cell empty on the sheet: a letter the model reads there would be made up."""
     from kdcheck.layout.raster import Placement
