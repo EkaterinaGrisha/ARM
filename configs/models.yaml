@@ -41,6 +41,10 @@ ocr:
     ink_level: 128               # grey below this is ink where the number of an item is looked for left of its line
     number_height: 0.5           # of the line height: ink lower than this is a speck, not a digit
     rule_height: 0.9             # of the height cut: a column of ink this tall is a ruled line, the frame of the sheet
+    note_gap: 1.5                # of the line height: a note (note_words in dictionaries.yaml) is read again from the ink
+                                 # left of its line while no gap in it is wider: Tesseract loses a designation in the
+                                 # slanted type of GOST in front of «зеркальное изображение»
+    note_reach: 25               # of the line height: how far left of the line that ink is looked for
   ppocr:                         # the PP-OCRv5 text line recognizer for East Slavic languages (ADR-0024), Apache-2.0:
                                  # 8 MB, about 4 ms a cell on the CPU through onnxruntime. scripts/fetch_ppocr.sh takes
                                  # the files of the revision from Hugging Face, checks them and makes models/ppocr

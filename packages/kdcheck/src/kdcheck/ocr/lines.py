@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from PIL import Image
 
-from kdcheck.config import Settings
+from kdcheck.config import OcrLines, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout.raster import WHITE, Placement
 
@@ -80,6 +80,7 @@ def reread(
     if reader is None:
         return lines
     words = settings.dictionaries
+    note = re.compile(words.note_words)
     grey = image.convert("L")
     out = []
     for ln in lines:
@@ -87,6 +88,8 @@ def reread(
             out.append(ln)
             continue
         x0, y0, x1, y1 = ln.bbox
+        if note.search(ln.text):
+            x0 = note_start(grey, ln, scale, origin, rules.lines)
         m = rules.lines.margin * (y1 - y0)
         crop = grey.crop(
             (
@@ -104,8 +107,28 @@ def reread(
         text = letters_for_digits(weigh(ln.text, read), words.letter_lookalikes)
         text = re.sub(words.range_dots, "...", text)
         confidence = round(sum(c.probability for c in chars) / len(chars), 2)
-        out.append(dataclasses.replace(ln, text=text, confidence=confidence, engine=(reader.name, reader.version)))
+        engine = (reader.name, reader.version)
+        out.append(dataclasses.replace(ln, bbox=(x0, y0, x1, y1), text=text, confidence=confidence, engine=engine))
     return out + item_numbers(out, grey, scale, origin, block, settings, reader)
+
+
+def note_start(grey: Image.Image, ln: Line, scale: float, origin: tuple[float, float], rules: OcrLines) -> float:
+    """Where the ink of a note begins left of its line: Tesseract loses a designation set in the slanted type of GOST
+    in front of the word of a note, «АРМ.303411.201-10 зеркальное изображение». The ink goes on left while no gap in it
+    is wider than ``note_gap`` heights of the line, within ``note_reach`` heights and up to a ruled line."""
+    x0, y0, _, y1 = ln.bbox
+    height = y1 - y0
+    left = max(origin[0], x0 - rules.note_reach * height)
+    box = ((left - origin[0]) / scale, (y0 - origin[1]) / scale, (x0 - origin[0]) / scale, (y1 - origin[1]) / scale)
+    ink = np.asarray(grey.crop(box)) < rules.ink_level
+    ruled = np.flatnonzero(ink.sum(axis=0) >= rules.rule_height * ink.shape[0])
+    columns = np.flatnonzero(ink.any(axis=0))
+    start, edge = None, ink.shape[1]
+    for c in columns[columns > (ruled[-1] if len(ruled) else -1)][::-1]:
+        if (edge - c - 1) * scale > rules.note_gap * height:
+            break
+        start = edge = int(c)
+    return x0 if start is None else origin[0] + (round(box[0]) + start) * scale
 
 
 def item_numbers(
