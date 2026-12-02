@@ -522,7 +522,9 @@ class BaselinePipeline:
                     named += [variant_designation(base, n) for n in _SHORT_VARIANT.findall(text)]
                     if pg.method == "ocr":
                         named += [
-                            variant_designation(base, n) for d, n in _DIGITS_VARIANT.findall(text) if digits(d) == own
+                            variant_designation(base, n)
+                            for d, n in _DIGITS_VARIANT.findall(text)
+                            if digits(_ZERO_READ_AS_O.sub("0", d)) == own
                         ]
                 for variant in named:
                     if split_variant(variant)[1] != BASE_VARIANT and variant not in found:
@@ -877,6 +879,7 @@ class BaselinePipeline:
 _SHORT_VARIANT = re.compile(r"(?<![\w.])[-–—]\s?(\d{2,3})(?![\d,.])")  # «-10» of a variant, not of «±0,10»
 _LONE_VARIANT = re.compile(r"^\s*[-–—]\s?(\d{2,3})\s*$")  # «-10» alone, as a table of variants writes it
 _DIGITS_VARIANT = re.compile(r"(\S*\d)\s?[-–—]\s?(\d{2,3})(?![\d,.])")  # a designation read by OCR, then «-10»
+_ZERO_READ_AS_O = re.compile(r"(?<=[.\d])[оОoO](?=\d)")  # OCR reads «.01.» of a designation as «.о1.»
 
 
 def _stage(name: str, report_log: list[LogEntry], run: Callable[[], T], failed: T) -> T:

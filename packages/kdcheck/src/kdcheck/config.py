@@ -465,6 +465,7 @@ class Dictionaries(Section):
     scales: tuple[str, ...]
     see_table: Term
     variant_words: str  # pattern: a shortened «-10» next to it on a drawing names a variant the drawing shows
+    note_words: str  # pattern: a line of a page image with it is a note, read again from the ink left of it
     latin_lookalikes: dict[str, str]
     digit_lookalikes: dict[str, str]
     letter_lookalikes: dict[str, str]
@@ -623,6 +624,8 @@ class OcrLines(Section):
     ink_level: int = Field(gt=0)  # grey below this is ink, where a number is looked for left of a line
     number_height: Share  # of the line height: lower ink is a speck
     rule_height: Share  # of the height cut: a column of ink this tall is a ruled line
+    note_gap: float = Field(gt=0)  # of the line height: the widest gap in the ink of a note left of its line
+    note_reach: float = Field(gt=0)  # of the line height: how far left of a note its designation is looked for
 
 
 class OcrPpocr(Section):

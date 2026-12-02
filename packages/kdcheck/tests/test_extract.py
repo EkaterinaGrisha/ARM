@@ -652,6 +652,13 @@ def test_on_a_scan_a_note_of_a_variant_reads_by_its_row_and_the_digits_of_the_pa
         piece("зеркальное изображение.", 30, 80, 40.3),
         piece("АPN.303411.201-11 зеркальное изображение.", 20, 110, 50),
         piece("АPN.303411.202-12 зеркальное изображение.", 20, 110, 60),
+        piece("АPN.303411.201-13 зеркольное изодражение.", 20, 110, 70),  # «а» read as «о»
+        piece("АPN.3О3411.201-14 зеркальное изображение.", 20, 110, 80),  # the digit 0 read as the letter «О»
     ]
     shown = pipeline._shown_variants(doc, "АРМ.303411.201", lambda pg, ln: False)
-    assert [v.value for v in shown] == ["АРМ.303411.201-10", "АРМ.303411.201-11"]
+    assert [v.value for v in shown] == [
+        "АРМ.303411.201-10",
+        "АРМ.303411.201-11",
+        "АРМ.303411.201-13",
+        "АРМ.303411.201-14",
+    ]

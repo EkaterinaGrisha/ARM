@@ -92,8 +92,12 @@ scales: ["1:1", "1:2", "1:2,5", "1:4", "1:5", "1:10", "1:15", "1:20", "1:25", "1
   "1:200", "1:400", "1:500", "1:800", "1:1000", "2:1", "2,5:1", "4:1", "5:1", "10:1", "20:1", "40:1", "50:1", "100:1"]
   # GOST 2.302: a scale cell whose colon OCR lost is the one of these its digits spell, when there is one
 see_table: {pattern: '[сc(]м\.?\s*т[аоo]бл', name: См. табл.}  # the mass of a group drawing, GOST 2.113, p. 4.1.10
-variant_words: '(?i)зеркал|исполнен'  # a drawing of a part shows a variant of it, ADR-0027: «X-10 – зеркально» or a table of
-                                 # variants names its designation, a shortened «-10» counts next to one of these words
+variant_words: '(?i)зерк|исполнен'  # a drawing of a part shows a variant of it, ADR-0027: «X-10 – зеркально» or a table of
+                                 # variants names its designation, a shortened «-10» counts next to one of these words;
+                                 # «зерк» as OCR reads «зеркольное» too
+note_words: '(?i)зерк|изо|исполн'  # a note of a variant on a page image, «X – изображено; X-10 зеркальное изображение»,
+                                 # is read again from the ink left of its line (models.yaml, ocr.lines.note_gap);
+                                 # «изо» as Tesseract reads «изодлажение» too
 
 latin_lookalikes:                # Latin letters typed or recognized instead of Cyrillic ones
   "A": "А"

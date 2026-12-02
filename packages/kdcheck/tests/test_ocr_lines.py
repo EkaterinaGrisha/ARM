@@ -109,6 +109,25 @@ def test_a_line_that_starts_with_its_number_is_not_read_left_of(monkeypatch):
     assert _numbers(image, found, block, monkeypatch) == []
 
 
+def test_a_note_is_read_from_the_ink_left_of_its_line(monkeypatch):
+    """Tesseract loses the designation in front of «зеркальное изображение»: the line of a note reaches left over its
+    ink through gaps narrower than ``note_gap`` heights, up to the frame; a line of other text keeps its box."""
+    image = Image.new("L", (900, 600), 255)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((10, 0, 12, 599), fill=0)  # the frame
+    for x0, top in ((30, 100), (200, 100), (240, 100), (240, 200), (16, 300)):
+        draw.rectangle((x0, top + 2, x0 + 30, top + 18), fill=0)
+    found = [
+        Line(text="зеркальное изображение.", bbox=(300, 100, 500, 120), size=20),  # a word far left stays out
+        Line(text="Сталь 45", bbox=(300, 200, 400, 220), size=20),
+        Line(text="-10 зеркально", bbox=(60, 300, 200, 320), size=20),  # the ink starts right of the frame
+    ]
+    reader = ppocr.Recognizer(Digits(), ("", "7", "."), "fake", "1")
+    monkeypatch.setattr(ppocr, "recognizer", lambda rules: reader)
+    got = lines.reread(found, image, 1.0, (0.0, 0.0), Placement(50, 400, 1.0), SETTINGS)
+    assert [ln.bbox[0] for ln in got[:3]] == [200, 300, 16]
+
+
 needs_ocr = pytest.mark.skipif(not tesseract.available(SETTINGS.models.ocr.languages), reason="нужен Tesseract")
 
 
