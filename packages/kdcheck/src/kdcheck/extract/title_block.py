@@ -231,13 +231,16 @@ def _cell_text(lines: list[Line], labels: Collection[str]) -> str:
 
 
 def cell_value(field: str, text: str, eskd: Designations, labels: Collection[str] = ()) -> str | int | None:
-    """The value of the title block cell ``field`` in ``text``, without the column labels; None if there is none."""
-    text = " ".join(w for w in text.split() if _key(w) not in labels)
+    """The value of the title block cell ``field`` in ``text``, without the column labels; None if there is none. The
+    name and the material keep every word: no label stands in their cells, and «Лист» begins the name of a sheet part
+    and the sortament of rolled stock."""
+    words = text.split()
+    if field in ("name", "material"):
+        return " ".join(words).strip(_EDGE_NOISE) or None
+    text = " ".join(w for w in words if _key(w) not in labels)
     if field == "designation":
         found = eskd.find_designations(text)
         return found[0][0] if found else None
-    if field in ("name", "material"):
-        return text.strip(_EDGE_NOISE) or None
     if field == "mass":
         if re.search(eskd.words.see_table.pattern, text, re.IGNORECASE):
             return eskd.words.see_table.name
@@ -279,8 +282,8 @@ def parse(doc: LoadedDocument, page: Page, geom: Geometry, forms: Forms, eskd: D
         tb.designation = _extracted(doc, page, [ln], d)
 
     name_lines = [ln for ln in got["name"] if not eskd.find_designations(ln.text)]
-    tb.name = _extracted(doc, page, name_lines, cell_value("name", _cell_text(name_lines, labels), eskd))
-    if "material" in got:  # no label of the form stands in it, and «Лист» is a word of the sortament there
+    tb.name = _extracted(doc, page, name_lines, cell_value("name", _cell_text(name_lines, ()), eskd))
+    if "material" in got:
         got["material"] = by_columns(got["material"], row)
         tb.material = _extracted(
             doc, page, got["material"], cell_value("material", _cell_text(got["material"], ()), eskd)

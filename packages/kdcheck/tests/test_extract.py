@@ -36,6 +36,19 @@ def test_title_block_of_vector_drawing(path, settings, eskd):
     assert {f: _text(getattr(tb, f)) for f in FIELDS} == {f: TRUTH[path][f] for f in FIELDS}
 
 
+def test_a_name_that_begins_with_the_word_sheet_keeps_it(settings, eskd):
+    """«Лист» is a label of the form and the first word of the name of a sheet part, as «Лист опорный»."""
+    path = DRAWINGS[0]
+    doc = load_document(KIT / path, KIT, settings)
+    page = doc.pages[0]
+    geom = title_block.locate(page, settings.forms)
+    line = next(ln for ln in page.lines if ln.text == TRUTH[path]["name"])
+    line.words.insert(0, Word("Лист", line.words[0].bbox))
+    line.text = f"Лист {line.text}"
+    tb = title_block.parse(doc, page, geom, settings.forms, eskd)
+    assert _text(tb.name) == f"Лист {TRUTH[path]['name']}"
+
+
 @pytest.mark.parametrize("path", SPECS)
 def test_specification_rows(path, settings, eskd):
     doc = load_document(KIT / path, KIT, settings)
@@ -143,6 +156,25 @@ def test_rolled_stock_in_the_material_cell_reads_word_profile_grade():
 )
 def test_cell_value_by_gost(settings, field, text, value):
     assert title_block.cell_value(field, text, Designations(settings.dictionaries)) == value
+
+
+@pytest.mark.parametrize(
+    ("field", "text", "value"),
+    [
+        ("name", "Лист опорный", "Лист опорный"),
+        ("name", "Редуктор колёсный.\nСборочный чертеж", "Редуктор колёсный. Сборочный чертеж"),  # a reply of the model
+        (
+            "material",
+            "Лист Б-ПН-4 ГОСТ 19903-2015 Ст3сп ГОСТ 380-2005",
+            "Лист Б-ПН-4 ГОСТ 19903-2015 Ст3сп ГОСТ 380-2005",
+        ),
+        ("litera", "Лит. О1", "О1"),  # the label read with the cell: «И» of «Лит.» is a litera too
+        ("sheets", "Листов 2", 2),
+    ],
+)
+def test_the_labels_of_the_form_leave_their_cells_but_the_name_and_the_material(settings, field, text, value):
+    labels = settings.forms.title_block.label_words
+    assert title_block.cell_value(field, text, Designations(settings.dictionaries), labels) == value
 
 
 def test_section_header_read_with_errors(settings):
