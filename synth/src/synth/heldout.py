@@ -12,7 +12,9 @@ documents of the review of test (``synth.kits.TEST_REVIEW``) and the mutations t
 planted at least ``min_structures`` times; its manifest is frozen before the core fixed by that review runs on it
 (the plan, item 2 of 26.11). Version 3 adds the structures of the real kits of 02.12 (``synth.kits.REAL_REVIEW``):
 flat parts named «Лист …», variants of other lengths in a table «№ | Обозначение | L, мм» and the mutation that drops
-a row of it; «IT14/2» in two storeys is drawn as the sheets of ARM draw it. Each version keeps the files it was built
+a row of it, rolled stock with a Roman numeral or «h11», items of «Прочие изделия» under the code of their maker,
+platings «Ц6.хр», inventory numbers with the code of the organization and names one pair of confused letters turns into
+another word; «IT14/2» in two storeys is drawn as the sheets of ARM draw it. Each version keeps the files it was built
 with: the generator they came from is the one of the commit in its manifest.
 
     uv run python -m synth.heldout build data/synth/heldout-v3 --version v3
@@ -57,6 +59,11 @@ STRUCTURES = (
     "sortament",
     "sheet_names",
     "lengths",
+    "calibrated",
+    "coded",
+    "plating6",
+    "archive_letters",
+    "terms",
 )
 # the share of synth.kits.Structures that draws a structure or a mutation named otherwise; a corpus whose share of it
 # is 0 does not hold it
