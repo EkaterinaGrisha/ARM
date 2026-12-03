@@ -378,6 +378,7 @@ def test_a_scan_without_a_title_block_or_a_designation_is_foreign(settings, file
 
 def test_the_report_names_the_reader_of_scans_it_lacks(settings, monkeypatch):
     """A scan read without the reader the settings name gives other numbers than measured: the log says so."""
+    from kdcheck import ocr
     from kdcheck.config import load_settings
     from kdcheck.ocr import ppocr
 
@@ -387,9 +388,13 @@ def test_the_report_names_the_reader_of_scans_it_lacks(settings, monkeypatch):
     assert [(e.level, e.message.split(":")[0]) for e in off] == [("info", "Распознавание выключено")]
     on = BaselinePipeline(load_settings(use_ocr=True))
     monkeypatch.setattr(pipeline.tesseract, "available", lambda languages: False)
-    assert on._readers_missing([doc])[0].message.startswith("Нет Tesseract с языками")
+    assert on._readers_missing([doc])[0].message.startswith("Нет ни файлов PP-OCRv5")
     monkeypatch.setattr(pipeline.tesseract, "available", lambda languages: True)
     monkeypatch.setattr(ppocr, "recognizer", lambda rules: None)
-    assert on._readers_missing([doc])[0].message.startswith("Нет распознавателя PP-OCRv5")
+    assert on._readers_missing([doc])[0].message.startswith("Нет детектора или распознавателя PP-OCRv5")
+    monkeypatch.setattr(ocr, "ppocr_readers", lambda settings: ("detector", "recognizer"))
+    assert [e.message.split(":")[0] for e in on._readers_missing([doc])] == ["Нет словаря ru_RU"]
+    monkeypatch.setattr(pipeline, "lexicon", lambda settings: "lexicon")
+    assert on._readers_missing([doc]) == []
     text = Page(number=1, width=595.0, height=842.0)
     assert on._readers_missing([LoadedDocument(doc.info, Path("a.pdf"), pages=[text])]) == []

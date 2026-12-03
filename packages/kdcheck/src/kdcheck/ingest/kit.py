@@ -21,7 +21,7 @@ from kdcheck import cache
 from kdcheck.config import Settings
 from kdcheck.ingest.document import LoadedDocument, load_document
 from kdcheck.ingest.pdf import PdfBackend
-from kdcheck.ocr import tesseract
+from kdcheck.ocr import page_reader
 
 log = logging.getLogger(__name__)
 
@@ -48,9 +48,8 @@ def load_kit(
     Files are read in ``ingest.processes`` processes when OCR is on: text layers alone are read faster than the
     processes start. ``done`` gets the count of files read and the last of them."""
     copies = first_copies(paths, root)
-    ocr = settings.models.ocr
     workers = min(settings.ingest.processes, len(paths))
-    pooled = workers > 1 and ocr.enabled and tesseract.available(ocr.languages)
+    pooled = workers > 1 and page_reader(settings) is not None
     read: dict[int, LoadedDocument] = {}
     if pooled:
         # spawn, not fork: a forked child would inherit the threads of onnxruntime and of the caller mid-way

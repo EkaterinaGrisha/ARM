@@ -8,7 +8,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# The PP-OCRv5 recognizer of cells (ADR-0024), converted to ONNX: PaddlePaddle has Linux wheels for x86-64 only, and
+# The PP-OCRv5 recognizer (ADR-0024) and text detector (ADR-0036), converted to ONNX: PaddlePaddle has Linux wheels for x86-64 only, and
 # the ONNX file is the same on any platform
 FROM --platform=linux/amd64 python:3.11-slim AS models
 # PaddlePaddle needs the OpenMP runtime, which the slim image lacks
@@ -17,6 +17,9 @@ RUN pip install --no-cache-dir paddlepaddle==3.3.1 paddle2onnx==2.1.0 packaging=
 COPY configs/models.yaml /app/configs/models.yaml
 COPY scripts/fetch_ppocr.py /app/scripts/fetch_ppocr.py
 RUN ARM_CONFIG_DIR=/app/configs ARM_MODELS_DIR=/app/models python /app/scripts/fetch_ppocr.py
+# The Russian word forms that correct letters of the GOST type (ADR-0037)
+COPY scripts/fetch_lexicon.py /app/scripts/fetch_lexicon.py
+RUN ARM_CONFIG_DIR=/app/configs ARM_MODELS_DIR=/app/models python /app/scripts/fetch_lexicon.py
 
 FROM python:3.12-slim
 RUN apt-get update \

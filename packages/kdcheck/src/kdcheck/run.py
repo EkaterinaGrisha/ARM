@@ -7,7 +7,7 @@ from pathlib import Path
 
 from kdcheck import cache as read_cache
 from kdcheck.config import ConfigError, Settings, config_dir, load_settings
-from kdcheck.ocr import tesseract
+from kdcheck.ocr import page_reader
 from kdcheck.pipeline import BaselinePipeline, ProgressCallback, no_progress
 from kdcheck.schemas import Report
 
@@ -57,6 +57,5 @@ def run(
 
 
 def ocr_available(settings: Settings | None = None) -> bool:
-    """Whether scans get recognized: OCR is on in the settings and Tesseract has their languages."""
-    ocr = (settings or load_settings()).models.ocr
-    return ocr.enabled and tesseract.available(ocr.languages)
+    """Whether scans get recognized: OCR is on in the settings and PP-OCRv5 or Tesseract is there to read them."""
+    return page_reader(settings or load_settings()) is not None

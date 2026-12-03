@@ -26,7 +26,7 @@ from kdcheck.config import BlankSheet, FileNames, ScanQuality, Settings, Sheet
 from kdcheck.ingest.pdf import EncryptedPdfError, PdfBackend, PdfPage, get_backend
 from kdcheck.ingest.text import BBox, Engine, Line
 from kdcheck.layout import raster
-from kdcheck.ocr import cells, tesseract
+from kdcheck.ocr import cells, page_reader, ppocr_readers, tesseract
 from kdcheck.ocr import lines as ocr_lines
 from kdcheck.schemas import DocumentInfo, PageInfo, SourceRef
 
@@ -271,16 +271,24 @@ def _short(exc: Exception) -> str:
 
 
 def _use_ocr(settings: Settings) -> bool:
-    ocr = settings.models.ocr
-    return ocr.enabled and tesseract.available(ocr.languages)
+    return page_reader(settings) is not None
 
 
 def _ocr(page: Page, image: Image.Image, settings: Settings, scale: float, origin: tuple[float, float]) -> None:
     ocr = settings.models.ocr
-    lines = tesseract.recognize(image, ocr, settings.ingest.text, scale=scale, origin=origin)
+    readers = ppocr_readers(settings) if ocr.engine == "ppocr" else None
+    if readers is not None:  # ADR-0036
+        from kdcheck.ocr import page as page_ocr
+
+        detector, recognizer = readers
+        lines = page_ocr.read(image, scale, origin, page.mm / scale, settings, detector, recognizer)
+        engine, version = recognizer.name, recognizer.version
+    else:
+        lines = tesseract.recognize(image, ocr, settings.ingest.text, scale=scale, origin=origin)
+        engine, version = "tesseract", tesseract.version()
     if lines:
         page.lines = lines
-        page.read_by("ocr", ocr.engine, tesseract.version(), settings.ingest.confidence.ocr)
+        page.read_by("ocr", engine, version, settings.ingest.confidence.ocr)
         try:
             page.regions = cells.find(image, scale, origin, page.mm / scale, settings)
         except limits.SheetTimeout:

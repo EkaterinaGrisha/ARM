@@ -4,11 +4,34 @@ pdf:
   backend: pdfium                # pdfium; pymupdf (AGPL-3.0) only for a rollback. ARM_PDF_BACKEND overrides
 
 ocr:
-  engine: tesseract
+  engine: ppocr                  # what reads a page image: ppocr — the PP-OCRv5 detector below finds its lines and the
+                                 # PP-OCRv5 recognizer reads them (ADR-0036); tesseract — Tesseract with the settings
+                                 # below. Without the files of ppocr or onnxruntime Tesseract reads the page, and the run
+                                 # log says so
   enabled: true                  # --no-ocr and ARM_OCR=0 turn it off
-  languages: rus+eng
+  languages: rus+eng             # of Tesseract
   page_segmentation: 11          # Tesseract --psm: sparse text in any order
-  min_word_confidence: 30        # 0–100: words recognized with less are dropped
+  min_word_confidence: 30        # 0–100: words recognized with less are dropped, by Tesseract or PP-OCRv5
+  detector:                      # the PP-OCRv5 text detector (ADR-0036), Apache-2.0: 4.7 MB. scripts/fetch_ppocr.sh
+                                 # takes the files of the revision from Hugging Face, checks them and makes models/ppocr
+    model: PP-OCRv5_mobile_det
+    repository: PaddlePaddle/PP-OCRv5_mobile_det
+    revision: 0d63e78e2b680928f6b1747d76a08db6e645efb7
+    sha256:
+      inference.json: 05feef1acb00aa4cd7362b15f7f501fc4f99d7b1fa73c1c871e0c7b1504b0f5c
+      inference.pdiparams: afa1820cb16c1fd0dad589d0f8b389139061c1ef6d68019685fd07be997dda5b
+      inference.yml: 98069072e1b6b37d727fd9d9f11725faa46d6ea0de012f2ed26caea011c37699
+    pixels_per_mm: 8             # the page is brought to this before detection: text 2.5 mm high is 20 px
+    tile: 2048                   # px: a larger page is detected in squares this large, side by side
+    overlap: 128                 # px: of neighbouring squares; each gives its map without this half at the joint
+    threshold: 0.3               # probability of text above which a pixel lies in the core of a line
+    box_threshold: 0.6           # the mean probability of a core below which it is no line
+    min_side: 3                  # px of the map: a narrower core is a speck
+    margin: 0.25                 # of the height of a core: paper kept above and below it when its line is cut. The
+                                 # box of DB, the core widened by its unclip of 1.5, holds the edges of the lines above
+                                 # and below in a block of technical requirements, and they are read into the line
+    ends: 0.5                    # of the height of a core: paper kept before and after it
+    upright: 1.5                 # a box this many times taller than wide is read turned a quarter either way too
   cells:                         # cells of a title block and a specification table found by their ruled lines
     engine: ppocr                # ppocr — the PP-OCRv5 recognizer below (ADR-0024); tesseract — Tesseract with the
                                  # settings below. Without the files of ppocr or onnxruntime the cells are read by
@@ -62,6 +85,53 @@ ocr:
                                  # speck, not a character
     margin: 0.2                  # of the line height: paper kept around a line cut to its ink. With all the paper of
                                  # the cell the recognizer drops characters even of a clean print: «МАШН.7.002»
+    page_characters: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\
+      АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя±×·°⌀Ø√⊥∥∠≈≤≥—–«»№…′″"
+                                 # what a line of a page image may hold (ADR-0036): the recognizer knows Ukrainian,
+                                 # Belarusian and Greek letters, accented Latin ones and signs a drawing does not use
+    page_lookalikes:             # and gives their probability to these: «±IТ14/2» is read with the Ukrainian «І»
+      "І": "I"
+      "і": "i"
+      "Ї": "I"
+      "ї": "i"
+      "Є": "Е"
+      "є": "е"
+      "Ґ": "Г"
+      "ґ": "г"
+      "Ў": "У"
+      "ў": "у"
+      "Α": "A"
+      "Β": "B"
+      "Ε": "E"
+      "Η": "H"
+      "Ι": "I"
+      "Κ": "K"
+      "Μ": "M"
+      "Ν": "N"
+      "Ο": "O"
+      "Ρ": "P"
+      "Τ": "T"
+      "Χ": "X"
+      "ο": "o"
+      "∓": "±"
+      "∕": "/"
+      "−": "-"
+      "‐": "-"
+      "‑": "-"
+      "‒": "-"
+      "―": "—"
+  lexicon:                       # Russian word forms that correct letters of the GOST type OCR confuses (ADR-0037):
+                                 # the Hunspell dictionary of LibreOffice, BSD. scripts/fetch_lexicon.py takes the files
+                                 # of the revision, checks them and unfolds their word forms into models/lexicon
+    model: ru_RU
+    repository: LibreOffice/dictionaries
+    revision: eff9495b70722d8e590e97b1710cfc7c00f6ce72
+    sha256:
+      ru_RU.aff: 38ce7d4af78e211e9bafe4bf7e3d6a2c420591136cb738ec6648f8fdf6524cd7
+      ru_RU.dic: f6047416a0204adbecf3a451b874ec8a97ee37e2cbc714466ef04d8dbcc0d6fc
+      README_ru_RU.txt: 262af2f6ad70a61e5ee1332ff44fa8ee50edca819cf33207d8ad6ba6a0c9be52  # the licence, kept with the words
+    min_length: 4                # letters: a shorter word, «дет.», is an abbreviation more often than a misread word
+    max_changes: 2               # letters of lettering_pairs changed in one word at most
 
 vlm:                             # a vision-language model reads title block cells (ADR-0014); off by default
   enabled: false                 # ARM_VLM=1 or kdcheck run --vlm turn it on

@@ -19,13 +19,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
-from typing import Literal, TypeVar
+from typing import TYPE_CHECKING, Literal, TypeVar
 
 from PIL import Image
 
 from kdcheck.checks import rules
 from kdcheck.checks.completeness import check
-from kdcheck.config import Settings, settings_sha256
+from kdcheck.config import OcrEngine, Settings, settings_sha256
 from kdcheck.extract import file_split, review, specification, tech_requirements, title_block
 from kdcheck.ingest.document import LoadedDocument, Page, kit_files, page_raster
 from kdcheck.ingest.kit import load_kit
@@ -41,7 +41,8 @@ from kdcheck.normalize.designations import (
     split_variant,
     variant_designation,
 )
-from kdcheck.ocr import cells, tesseract
+from kdcheck.ocr import cells, page_reader, ppocr_readers, tesseract
+from kdcheck.ocr.lexicon import lexicon
 from kdcheck.params import critical, parameters
 from kdcheck.report.labels import PARAMETER_CATEGORY
 from kdcheck.schemas import (
@@ -73,6 +74,9 @@ from kdcheck.vlm.client import VlmClient, VlmError, load_prompt
 
 log = logging.getLogger(__name__)
 T = TypeVar("T")
+
+if TYPE_CHECKING:
+    from kdcheck.ocr.ppocr import Recognizer
 
 # (stage, share done 0..1, note)
 ProgressCallback = Callable[[str, float, str | None], None]
@@ -307,32 +311,44 @@ class BaselinePipeline:
                 f"Распознавание выключено: страниц сканов и картинок без текста {images}, их значения не прочитаны"
             )
             return [LogEntry(level="info", message=message)]
-        if not tesseract.available(ocr.languages):
-            message = f"Нет Tesseract с языками {ocr.languages}: страниц сканов и картинок не распознано {images}, "
+        reader = page_reader(self.settings)
+        if reader is None:
+            message = f"Нет ни файлов PP-OCRv5 (scripts/fetch_ppocr.sh), ни Tesseract с языками {ocr.languages}: "
+            if ocr.engine == "tesseract":
+                message = f"Нет Tesseract с языками {ocr.languages}: "
+            message += f"страниц сканов и картинок не распознано {images}, "
             message += "обозначения таких документов взяты из имён файлов"
             return [LogEntry(level="warning", message=message)]
-        if "ppocr" not in (ocr.cells.engine, ocr.lines.engine):
-            return []
-        try:
-            from kdcheck.ocr import ppocr
-        except ImportError:  # numpy is missing: kdcheck without the ppocr extra
-            reader = None
-        else:
-            reader = ppocr.recognizer(ocr.ppocr)
-        if reader is not None:
-            return []
-        message = f"Нет распознавателя PP-OCRv5 ({ocr.ppocr.model}): ячейки и строки страниц сканов ({images}) "
-        message += "прочитал Tesseract, точность ниже замеренной; файлы модели ставит scripts/fetch_ppocr.sh"
-        return [LogEntry(level="warning", message=message)]
+        found = []
+        if lexicon(self.settings) is None:
+            message = (
+                f"Нет словаря {ocr.lexicon.model}: буквы шрифта ГОСТ в значениях сканов ({images}) не исправлены, "
+            )
+            message += "точность ниже замеренной; словарь ставит scripts/fetch_lexicon.py"
+            found.append(LogEntry(level="warning", message=message))
+        if reader == "ppocr" or "ppocr" not in (ocr.engine, ocr.cells.engine, ocr.lines.engine):
+            return found
+        if ocr.engine == "tesseract" and _recognizer(ocr) is not None:  # Tesseract finds lines, PP-OCRv5 reads them
+            return found
+        message = f"Нет детектора или распознавателя PP-OCRv5 ({ocr.detector.model}, {ocr.ppocr.model}): страницы "
+        message += f"сканов ({images}) прочитал Tesseract, точность ниже замеренной; файлы моделей ставит "
+        message += "scripts/fetch_ppocr.sh"
+        return [LogEntry(level="warning", message=message), *found]
 
     def engines(self) -> list[EngineInfo]:
         """The engines and libraries whose versions the results depend on."""
         found = [EngineInfo(name=name, version=v) for name, v in self.pdf.versions().items()]
         ocr = self.settings.models.ocr
-        if ocr.enabled and tesseract.available(ocr.languages):
-            found.append(EngineInfo(name=ocr.engine, version=tesseract.version()))
-            if (reader := cells.ppocr_reader(self.settings)) is not None:  # the cells of scans (ADR-0024)
-                found.append(EngineInfo(name=reader.name, version=reader.version))
+        reader = page_reader(self.settings)
+        readers = ppocr_readers(self.settings) if reader == "ppocr" else None
+        if readers is not None:  # the lines of scans (ADR-0036), and their cells (ADR-0024)
+            found += [EngineInfo(name=r.name, version=r.version) for r in readers]
+        if reader == "tesseract" or (readers is not None and ocr.cells.engine == "tesseract"):
+            found.append(EngineInfo(name="tesseract", version=tesseract.version()))
+        if reader == "tesseract" and (cell_reader := cells.ppocr_reader(self.settings)) is not None:
+            found.append(EngineInfo(name=cell_reader.name, version=cell_reader.version))
+        if reader is not None and (vocabulary := lexicon(self.settings)) is not None:  # ADR-0037
+            found.append(EngineInfo(name=vocabulary.name, version=vocabulary.version))
         if self.vlm is not None and self.vlm_used:
             found.append(EngineInfo(name=self.vlm.engine.model, version=self._model_version(self.vlm)))
         if self.vlm_rows is not None and self.vlm_rows.calls:
@@ -879,7 +895,8 @@ class BaselinePipeline:
 _SHORT_VARIANT = re.compile(r"(?<![\w.])[-–—]\s?(\d{2,3})(?![\d,.])")  # «-10» of a variant, not of «±0,10»
 _LONE_VARIANT = re.compile(r"^\s*[-–—]\s?(\d{2,3})\s*$")  # «-10» alone, as a table of variants writes it
 _DIGITS_VARIANT = re.compile(r"(\S*\d)\s?[-–—]\s?(\d{2,3})(?![\d,.])")  # a designation read by OCR, then «-10»
-_ZERO_READ_AS_O = re.compile(r"(?<=[.\d])[оОoO](?=\d)")  # OCR reads «.01.» of a designation as «.о1.»
+# OCR reads «.01.» of a designation before «-10» as «.о1.», or loses the point too: «Гo1.»
+_ZERO_READ_AS_O = re.compile(r"[оОoO](?=\d)")
 
 
 def _stage(name: str, report_log: list[LogEntry], run: Callable[[], T], failed: T) -> T:
@@ -943,3 +960,11 @@ def _count_nodes(nodes: Iterable[TreeNode], pred: Callable[[TreeNode], bool] = l
             total += 1
         total += _count_nodes(n.children, pred)
     return total
+
+
+def _recognizer(ocr: OcrEngine) -> Recognizer | None:
+    try:
+        from kdcheck.ocr import ppocr
+    except ImportError:  # numpy is missing: kdcheck without the ppocr extra
+        return None
+    return ppocr.recognizer(ocr.ppocr)

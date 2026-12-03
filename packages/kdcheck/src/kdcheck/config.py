@@ -467,9 +467,13 @@ class Dictionaries(Section):
     variant_words: str  # pattern: a shortened «-10» next to it on a drawing names a variant the drawing shows
     note_words: str  # pattern: a line of a page image with it is a note, read again from the ink left of it
     latin_lookalikes: dict[str, str]
+    lettering: dict[str, str]  # Latin letters OCR reads for Cyrillic letters of the GOST type inside a word
+    lettering_pairs: tuple[str, ...]  # Cyrillic letters of the GOST type OCR reads one for the other, two by two
+    lexicon_stems: tuple[str, ...]  # stems of words of drawings the dictionary of the lexicon lacks
     digit_lookalikes: dict[str, str]
     letter_lookalikes: dict[str, str]
     range_dots: str
+    half_grade: str  # pattern: a half grade «±IT14/2» read with «+» or a lookalike of «I»
     heat_treatments: tuple[Term, ...]
     layer_depth_marks: tuple[str, ...]
     general_tolerances: GeneralTolerances
@@ -481,7 +485,14 @@ class Dictionaries(Section):
     row_designations: RowDesignations
     file_designations: FileDesignations
 
-    @field_validator("latin_lookalikes", "digit_lookalikes", "letter_lookalikes")
+    @field_validator("lettering_pairs")
+    @classmethod
+    def _two_letters(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        if any(len(pair) != 2 for pair in value):
+            raise ValueError("ожидаются пары букв")
+        return value
+
+    @field_validator("latin_lookalikes", "lettering", "digit_lookalikes", "letter_lookalikes")
     @classmethod
     def _single_characters(cls, value: dict[str, str]) -> dict[str, str]:
         if any(len(k) != 1 or len(v) != 1 for k, v in value.items()):
@@ -494,7 +505,7 @@ class Dictionaries(Section):
         re.compile("|".join(value))
         return value
 
-    @field_validator("range_dots")
+    @field_validator("range_dots", "half_grade")
     @classmethod
     def _pattern_compiles(cls, value: str) -> str:
         re.compile(value)
@@ -640,14 +651,56 @@ class OcrPpocr(Section):
     valley: float = Field(ge=0, le=1)  # of the median row with ink: rows with less part two lines
     speck_gap: float = Field(ge=0)  # line heights: ink this far from the rest of a line and lighter than min_ink
     margin: float = Field(ge=0)  # of the line height: paper kept around a line cut close to its ink
+    page_characters: str  # what a line of a page image may hold (ADR-0036)
+    page_lookalikes: dict[str, str]  # characters of the alphabet a drawing does not use, and whose they are
+
+    @field_validator("page_lookalikes")
+    @classmethod
+    def _single_characters(cls, value: dict[str, str]) -> dict[str, str]:
+        if any(len(k) != 1 or len(v) != 1 for k, v in value.items()):
+            raise ValueError("ожидаются пары одиночных символов")
+        return value
+
+
+class OcrLexicon(Section):
+    """Russian word forms unfolded from a Hunspell dictionary that correct letters of the GOST type OCR confuses
+    (ADR-0037), from the files that ``scripts/fetch_lexicon.py`` puts in ``models/lexicon``."""
+
+    model: str  # the dictionary: models/lexicon/<model>.sqlite and <model>.json
+    repository: str  # on GitHub
+    revision: str
+    sha256: dict[str, str]  # of the files of that revision the word forms are unfolded from
+    min_length: int = Field(ge=1)  # letters of the shortest word corrected
+    max_changes: int = Field(ge=1)  # letters changed in one word at most
+
+
+class OcrDetector(Section):
+    """The PP-OCRv5 text detector that finds the lines of a page image on the CPU (ADR-0036), from the files that
+    ``scripts/fetch_ppocr.sh`` puts in ``models/ppocr``."""
+
+    model: str  # the model of PaddleOCR: models/ppocr/<model>.onnx and <model>.json
+    repository: str  # on Hugging Face
+    revision: str
+    sha256: dict[str, str]  # of the files of that revision the ONNX file is made from
+    pixels_per_mm: float = Field(gt=0)  # of the page brought to the detector
+    tile: int = Field(gt=0)  # px: the side of a square of the page detected at once
+    overlap: int = Field(ge=0)  # px: of neighbouring squares
+    threshold: Share  # probability of text: a pixel above it lies in the core of a line
+    box_threshold: Share  # the mean probability of a core below which it is no line
+    min_side: int = Field(ge=1)  # px of the map: a narrower core is a speck
+    margin: float = Field(ge=0)  # of the height of a core: paper kept above and below it
+    ends: float = Field(ge=0)  # of the height of a core: paper kept before and after it
+    upright: float = Field(gt=1)  # a box this many times taller than wide may hold text turned a quarter
 
 
 class OcrEngine(Section):
-    engine: Literal["tesseract"]
+    engine: Literal["ppocr", "tesseract"]  # ppocr falls back to Tesseract without its model files (ADR-0036)
     enabled: bool
     languages: str
     page_segmentation: int
     min_word_confidence: float = Field(ge=0, le=100)
+    detector: OcrDetector
+    lexicon: OcrLexicon
     cells: OcrCells
     lines: OcrLines
     ppocr: OcrPpocr

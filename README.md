@@ -28,11 +28,13 @@
 
 ## Быстрый старт
 
-Нужны Python ≥ 3.11 и Node.js ≥ 20. Для распознавания сканов — Tesseract с русским
-языком (`apt install tesseract-ocr tesseract-ocr-rus`); без него сканы обрабатываются
-по имени файла и помечаются в отчёте. Ячейки основной надписи и строк спецификаций сканов читает
-распознаватель PP-OCRv5 на CPU ([ADR-0024](docs/adr/0024-ppocr-cells.md)): `sh scripts/fetch_ppocr.sh` один раз
-кладёт его в `models/ppocr` (нужен [uv](https://docs.astral.sh/uv/)); без него ячейки читает Tesseract.
+Нужны Python ≥ 3.11 и Node.js ≥ 20. Растры и сканы читают детектор строк и распознаватель PP-OCRv5 на CPU
+([ADR-0024](docs/adr/0024-ppocr-cells.md), [ADR-0036](docs/adr/0036-ppocr-page-lines.md)): `sh scripts/fetch_ppocr.sh`
+один раз кладёт их в `models/ppocr` (нужен [uv](https://docs.astral.sh/uv/)). Без этих файлов сканы читает Tesseract
+с русским языком (`apt install tesseract-ocr tesseract-ocr-rus`), точность тогда ниже замеренной; без обоих сканы
+обрабатываются по имени файла и помечаются в отчёте. Буквы шрифта ГОСТ, которые распознавание путает, исправляет
+словарь словоформ ([ADR-0037](docs/adr/0037-gost-lettering-lexicon.md)): `uv run python scripts/fetch_lexicon.py`
+один раз кладёт его в `models/lexicon`.
 
 ```bash
 # 1. сервер
@@ -50,7 +52,7 @@ cd backend && python -m arm_web serve
 Откройте «Демо-отчёт» или загрузите папку [`samples/demo_kit`](samples/demo_kit) через
 «Новая проверка». Демо-отчёт открывается и без сервера (`npm run dev` во `frontend`).
 
-Docker (образ включает Tesseract и PP-OCRv5):
+Docker (образ включает PP-OCRv5 и Tesseract):
 
 ```bash
 docker build -t arm-kd . && docker run -p 127.0.0.1:8000:8000 -v arm-data:/data arm-kd
@@ -193,7 +195,7 @@ sh ../scripts/export_schema.sh                                   # JSON Schema �
 Опорная реализация, чтобы интерфейс работал на реальных файлах сразу; обоснование выбора:
 векторные PDF из САПР уже содержат текст с координатами, поэтому правила по геометрии
 форм ГОСТ 2.104/2.106 дают точные значения и полную прослеживаемость без моделей, а
-сканы распознаются Tesseract, их ячейки — PP-OCRv5.
+сканы распознаёт PP-OCRv5: строки листа находит его детектор, ячейки и строки читает распознаватель.
 
 1. **Приём файлов.** Формат по сигнатуре, а не по расширению; повреждённые, пустые,
    неподдерживаемые файлы и нечитаемые сканы (контраст туши и бумаги, резкость) получают
@@ -275,7 +277,7 @@ sh ../scripts/export_schema.sh                                   # JSON Schema �
 packages/kdcheck/src/kdcheck/
   schemas/                   формат отчёта (контракт)
   ingest/                    чтение файлов: формат, текстовый слой, адаптер PdfBackend
-  ocr/                       распознавание сканов: лист — Tesseract, ячейки — PP-OCRv5
+  ocr/                       распознавание сканов PP-OCRv5: строки листа и ячейки; Tesseract — без его файлов
   extract/                   основная надпись, строки спецификации, блок техтребований
   normalize/                 обозначения, наименования, литеры
   tree/                      Блок 1: дерево изделия

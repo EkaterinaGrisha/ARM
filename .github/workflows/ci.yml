@@ -34,7 +34,8 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - run: uv sync --locked --all-packages --all-extras
-      # The PP-OCRv5 recognizer (ADR-0024): its tests run on the real model; the other tests read cells with Tesseract
+      # The PP-OCRv5 recognizer and detector (ADR-0024, ADR-0036): their tests run on the real models; the other tests
+      # read scans with Tesseract
       - uses: actions/cache@v4
         with:
           path: models/ppocr
