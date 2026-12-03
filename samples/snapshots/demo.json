@@ -20,19 +20,23 @@
     "version": "5.14.0"
    },
    {
-    "name": "tesseract",
-    "version": "5.5.2"
+    "name": "PP-OCRv5_mobile_det",
+    "version": "onnx sha256:6bdf743af375, onnxruntime 1.31.0"
    },
    {
     "name": "eslav_PP-OCRv5_mobile_rec",
     "version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
    },
    {
+    "name": "hunspell ru_RU",
+    "version": "sqlite sha256:c07203665a7f"
+   },
+   {
     "name": "pillow",
     "version": "13.0.0"
    }
   ],
-  "config_sha256": "06ae1c6c5035cd74de0f5897680727f8336f5f96c27d83267b1edbb285526fae"
+  "config_sha256": "912df75e248223a40e435e4055d2e01303014c45195d348dbcdccde4550d80ff"
  },
  "summary": {
   "documents_total": 23,
@@ -54,7 +58,7 @@
   "drawings": 15,
   "tree_items": 26,
   "parts": 15,
-  "parameters": 79,
+  "parameters": 81,
   "discrepancies_total": 9,
   "discrepancies_by_type": {
    "missing_drawing": 2,
@@ -64,7 +68,7 @@
    "revision_mismatch": 3,
    "name_mismatch": 1
   },
-  "critical_parameters": 23,
+  "critical_parameters": 24,
   "completeness_ratio": 0.8571
  },
  "documents": [
@@ -331,7 +335,7 @@
    "status": "ok",
    "problem": null,
    "designation": "АРМ.303411.003",
-   "name": "Крышка торцебая",
+   "name": "Крышка торцевая",
    "sheet": 1,
    "sheet_of": null,
    "title_block": null,
@@ -6146,7 +6150,7 @@
   {
    "document_id": "d84e62831ff",
    "designation": "АРМ.303411.003",
-   "name": "Крышка торцебая",
+   "name": "Крышка торцевая",
    "kind": "part_drawing",
    "title_block": {
     "designation": {
@@ -6171,8 +6175,8 @@
      }
     },
     "name": {
-     "value": "Крышка торцебая",
-     "raw": "Крышка торцебая",
+     "value": "Крышка торцевая",
+     "raw": "Крышка торцевая",
      "confidence": 0.94,
      "status": "low_confidence",
      "source": {
@@ -6184,7 +6188,7 @@
        0.6275,
        0.8964
       ],
-      "text": "Крышка торцебая",
+      "text": "Крышка торцевая",
       "method": "ocr",
       "confidence": 0.94,
       "engine": "eslav_PP-OCRv5_mobile_rec",
@@ -6362,10 +6366,119 @@
     },
     "format": null
    },
-   "requirements": [],
+   "requirements": [
+    {
+     "value": "ПокрытиеХим.Окс.прм.",
+     "raw": "1. ПокрытиеХим.Окс.прм.",
+     "confidence": 0.97,
+     "status": "low_confidence",
+     "source": {
+      "document_id": "d84e62831ff",
+      "page": 1,
+      "bbox": [
+       0.0967,
+       0.7251,
+       0.2973,
+       0.737
+      ],
+      "text": "1. ПокрытиеХим.Окс.прм.",
+      "method": "ocr",
+      "confidence": 0.97,
+      "engine": "eslav_PP-OCRv5_mobile_rec",
+      "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+     }
+    },
+    {
+     "value": "Неуказанные предельные отклонения размеров: Н14, h14, ±IT14/2.",
+     "raw": "2. Неуказанные предельные отклонения размеров: Н14, h14, ±IT14/2.",
+     "confidence": 0.98,
+     "status": "low_confidence",
+     "source": {
+      "document_id": "d84e62831ff",
+      "page": 1,
+      "bbox": [
+       0.0967,
+       0.7467,
+       0.6616,
+       0.7581
+      ],
+      "text": "2. Неуказанные предельные отклонения размеров: Н14, h14, ±IT14/2.",
+      "method": "ocr",
+      "confidence": 0.98,
+      "engine": "eslav_PP-OCRv5_mobile_rec",
+      "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+     }
+    }
+   ],
    "parameters": [
     {
      "id": "d84e62831ff-p1",
+     "category": "coating",
+     "name": "Хим.Окс.прм",
+     "text": "ПокрытиеХим.Окс.прм.",
+     "value": null,
+     "value_min": null,
+     "value_max": null,
+     "unit": null,
+     "qualifier": "Хим.Окс.прм",
+     "it_grade": null,
+     "lower_deviation": null,
+     "upper_deviation": null,
+     "general": false,
+     "critical": true,
+     "source": {
+      "document_id": "d84e62831ff",
+      "page": 1,
+      "bbox": [
+       0.0967,
+       0.7251,
+       0.2973,
+       0.737
+      ],
+      "text": "1. ПокрытиеХим.Окс.прм.",
+      "method": "ocr",
+      "confidence": 0.97,
+      "engine": "eslav_PP-OCRv5_mobile_rec",
+      "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+     },
+     "confidence": 0.97,
+     "status": "low_confidence"
+    },
+    {
+     "id": "d84e62831ff-p2",
+     "category": "general_tolerance",
+     "name": "IT14",
+     "text": "Неуказанные предельные отклонения размеров: Н14, h14, ±IT14/2.",
+     "value": null,
+     "value_min": null,
+     "value_max": null,
+     "unit": null,
+     "qualifier": "h14, ±IT14/2",
+     "it_grade": 14,
+     "lower_deviation": null,
+     "upper_deviation": null,
+     "general": true,
+     "critical": false,
+     "source": {
+      "document_id": "d84e62831ff",
+      "page": 1,
+      "bbox": [
+       0.0967,
+       0.7467,
+       0.6616,
+       0.7581
+      ],
+      "text": "2. Неуказанные предельные отклонения размеров: Н14, h14, ±IT14/2.",
+      "method": "ocr",
+      "confidence": 0.98,
+      "engine": "eslav_PP-OCRv5_mobile_rec",
+      "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+     },
+     "confidence": 0.98,
+     "status": "low_confidence"
+    },
+    {
+     "id": "d84e62831ff-p3",
      "category": "roughness",
      "name": "Ra 12,5",
      "text": "VRa 12,5 (V)",
@@ -6384,21 +6497,21 @@
       "page": 1,
       "bbox": [
        0.7905,
-       0.0345,
+       0.0374,
        0.9307,
-       0.0579
+       0.055
       ],
       "text": "VRa 12,5 (V)",
       "method": "ocr",
-      "confidence": 0.82,
+      "confidence": 0.85,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.82,
+     "confidence": 0.85,
      "status": "low_confidence"
     },
     {
-     "id": "d84e62831ff-p2",
+     "id": "d84e62831ff-p4",
      "category": "dimension_tolerance",
      "name": "0105h8",
      "text": "0105h8",
@@ -6417,7 +6530,7 @@
       "page": 1,
       "bbox": [
        0.1821,
-       0.0715,
+       0.0727,
        0.2393,
        0.0841
       ],
@@ -6431,10 +6544,10 @@
      "status": "low_confidence"
     },
     {
-     "id": "d84e62831ff-p3",
+     "id": "d84e62831ff-p5",
      "category": "roughness",
      "name": "Ra 3,2",
-     "text": "Ra 3.2",
+     "text": "Ra 3,2",
      "value": 3.2,
      "value_min": null,
      "value_max": null,
@@ -6450,17 +6563,17 @@
       "page": 1,
       "bbox": [
        0.1797,
-       0.5188,
+       0.5194,
        0.2288,
-       0.5325
+       0.5319
       ],
-      "text": "Ra 3.2",
+      "text": "Ra 3,2",
       "method": "ocr",
-      "confidence": 0.93,
+      "confidence": 0.97,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.93,
+     "confidence": 0.97,
      "status": "low_confidence"
     }
    ],
@@ -9827,8 +9940,8 @@
      }
     },
     "material": {
-     "value": "Сталь45 0ст 1050-013",
-     "raw": "Сталь45 0ст 1050-013",
+     "value": "Сталь45 ост 1050-013",
+     "raw": "Сталь45 ост 1050-013",
      "confidence": 0.73,
      "status": "low_confidence",
      "source": {
@@ -9840,7 +9953,7 @@
        0.6705,
        0.9661
       ],
-      "text": "Сталь45 0ст 1050-013",
+      "text": "Сталь45 ост 1050-013",
       "method": "ocr",
       "confidence": 0.73,
       "engine": "eslav_PP-OCRv5_mobile_rec",
@@ -10019,17 +10132,17 @@
       "page": 1,
       "bbox": [
        0.7937,
-       0.0353,
+       0.0382,
        0.9339,
-       0.0587
+       0.0559
       ],
       "text": "VRa 12,5 (V)",
       "method": "ocr",
-      "confidence": 0.84,
+      "confidence": 0.86,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.84,
+     "confidence": 0.86,
      "status": "low_confidence"
     },
     {
@@ -10052,24 +10165,24 @@
       "page": 1,
       "bbox": [
        0.1853,
-       0.0701,
+       0.0718,
        0.2369,
        0.0827
       ],
       "text": "050H9",
       "method": "ocr",
-      "confidence": 0.97,
+      "confidence": 0.91,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.97,
+     "confidence": 0.91,
      "status": "low_confidence"
     },
     {
      "id": "d88f2f263a2-p3",
      "category": "roughness",
      "name": "Ra 3,2",
-     "text": "Ra 3.2",
+     "text": "Ra 3,2",
      "value": 3.2,
      "value_min": null,
      "value_max": null,
@@ -10085,11 +10198,11 @@
       "page": 1,
       "bbox": [
        0.1797,
-       0.5177,
+       0.5182,
        0.2288,
        0.5314
       ],
-      "text": "Ra 3.2",
+      "text": "Ra 3,2",
       "method": "ocr",
       "confidence": 0.91,
       "engine": "eslav_PP-OCRv5_mobile_rec",
@@ -12048,6 +12161,33 @@
   },
   {
    "id": "c23",
+   "document_id": "d84e62831ff",
+   "designation": "АРМ.303411.003",
+   "part_name": "Крышка торцевая",
+   "parameter_id": "d84e62831ff-p1",
+   "category": "coating",
+   "text": "ПокрытиеХим.Окс.прм.",
+   "rule": "rare_in_kit",
+   "reason": "Покрытие «Хим.Окс.прм» встречается только у этой детали комплекта — отдельный передел или кооперация, проверить наличие на площадке",
+   "score": 0.55,
+   "source": {
+    "document_id": "d84e62831ff",
+    "page": 1,
+    "bbox": [
+     0.0967,
+     0.7251,
+     0.2973,
+     0.737
+    ],
+    "text": "1. ПокрытиеХим.Окс.прм.",
+    "method": "ocr",
+    "confidence": 0.97,
+    "engine": "eslav_PP-OCRv5_mobile_rec",
+    "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+   }
+  },
+  {
+   "id": "c24",
    "document_id": "dc5e4b1e710",
    "designation": "АРМ.303411.005",
    "part_name": "Гайка специальная",

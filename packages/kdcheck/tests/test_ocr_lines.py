@@ -1,4 +1,5 @@
-"""Lines of a drawing read again by PP-OCRv5 and weighed with Tesseract (ADR-0030)."""
+"""Lines of a drawing finished by PP-OCRv5: read again and weighed when Tesseract read them (ADR-0030), kept when
+PP-OCRv5 found and read them (ADR-0036)."""
 
 import json
 import re
@@ -6,15 +7,23 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from kdcheck.config import load_settings
+from kdcheck.config import Settings, load_settings
 from kdcheck.ingest.document import load_document, page_raster
 from kdcheck.ingest.pdf import get_backend
-from kdcheck.ingest.text import Line
+from kdcheck.ingest.text import Line, Word
 from kdcheck.layout.raster import Placement
 from kdcheck.ocr import lines, ppocr, tesseract
 from PIL import Image, ImageDraw
 
 SETTINGS = load_settings(use_ocr=True)
+
+
+def by(engine: str) -> Settings:
+    """The settings with the page images read by ``engine``."""
+    ocr = SETTINGS.models.ocr.model_copy(update={"engine": engine})
+    return SETTINGS.model_copy(update={"models": SETTINGS.models.model_copy(update={"ocr": ocr})})
+
+
 KIT = Path(__file__).resolve().parents[3] / "samples" / "demo_kit"
 TRUTH = json.loads((KIT.parent / "demo_kit_truth.json").read_text(encoding="utf-8"))["documents"]
 SCANS = sorted(p for p, t in TRUTH.items() if t.get("origin") == "scan" and t.get("requirements"))
@@ -72,6 +81,9 @@ class Digits:
         return [probs[None]]
 
 
+FAKE = ("fake", "1")  # the lines were read by the recognizer: not read again
+
+
 def _sheet(*numbers: int) -> tuple[Image.Image, list[Line], Placement]:
     """A page image of 1 px a unit: the frame at x 10, a text line of items at x 100 in rows 40 px apart, and a blot
     of ink at x 70 left of the rows ``numbers``; the title block below row 400."""
@@ -81,7 +93,7 @@ def _sheet(*numbers: int) -> tuple[Image.Image, list[Line], Placement]:
     found = []
     for row in range(4):
         top = 100 + 40 * row
-        found.append(Line(text=f"Текст пункта {row}", bbox=(100, top, 300, top + 20), size=20))
+        found.append(Line(text=f"Текст пункта {row}", bbox=(100, top, 300, top + 20), size=20, engine=FAKE))
         if row in numbers:
             draw.rectangle((70, top + 2, 80, top + 18), fill=0)
     return image, found, Placement(50, 400, 1.0)
@@ -90,7 +102,7 @@ def _sheet(*numbers: int) -> tuple[Image.Image, list[Line], Placement]:
 def _numbers(image, found, block, monkeypatch) -> list[str]:
     reader = ppocr.Recognizer(Digits(), ("", "7", "."), "fake", "1")
     monkeypatch.setattr(ppocr, "recognizer", lambda rules: reader)
-    return [ln.text for ln in lines.reread(found, image, 1.0, (0.0, 0.0), block, SETTINGS)[len(found) :]]
+    return [ln.text for ln in lines.reread(found, image, 1.0, (0.0, 0.0), block, SETTINGS) if ln.bbox[0] < 100]
 
 
 def test_numbers_in_a_column_of_their_own_are_read_left_of_their_lines(monkeypatch):
@@ -107,6 +119,19 @@ def test_a_line_that_starts_with_its_number_is_not_read_left_of(monkeypatch):
     image, found, block = _sheet(0, 1)
     found = [Line(text=f"{i + 1}. {ln.text}", bbox=ln.bbox, size=ln.size) for i, ln in enumerate(found)]
     assert _numbers(image, found, block, monkeypatch) == []
+
+
+def test_a_number_read_as_a_mark_is_read_again_as_digits(monkeypatch):
+    """The detector finds a number apart from its text or with it, and the recognizer reads it «_» or «В.»."""
+    image, found, block = _sheet(0, 1)
+    mark = Line(text="_", bbox=(70, 102, 80, 118), size=16, words=[Word("_", (70, 102, 80, 118))], engine=FAKE)
+    words = [Word("В.", (70, 142, 80, 158)), Word("Текст", (100, 140, 150, 160))]
+    found[1] = Line(text="В. Текст", bbox=(70, 140, 300, 160), size=20, words=words, engine=FAKE)
+    reader = ppocr.Recognizer(Digits(), ("", "7", "."), "fake", "1")
+    monkeypatch.setattr(ppocr, "recognizer", lambda rules: reader)
+    texts = [ln.text for ln in lines.reread([*found, mark], image, 1.0, (0.0, 0.0), block, SETTINGS)]
+    assert "7. Текст" in texts and "7." in texts
+    assert "В. Текст" not in texts and "_" not in texts
 
 
 def test_a_note_is_read_from_the_ink_left_of_its_line(monkeypatch):
@@ -134,15 +159,32 @@ needs_ocr = pytest.mark.skipif(not tesseract.available(SETTINGS.models.ocr.langu
 @needs_ocr
 @pytest.mark.parametrize("path", SCANS)
 def test_lines_above_the_title_block_are_read_again_and_those_in_it_stay(ppocr_models, path):
-    doc = load_document(KIT / path, KIT, SETTINGS)
+    settings = by("tesseract")
+    doc = load_document(KIT / path, KIT, settings)
     page = doc.pages[0]
     assert page.regions is not None
     block = page.regions.block.placement
-    reader = ppocr.recognizer(SETTINGS.models.ocr.ppocr)
+    reader = ppocr.recognizer(settings.models.ocr.ppocr)
     assert reader is not None
     inside = [ln for ln in page.lines if ln.cx >= block.x0 and ln.cy >= block.y0]
     above = [ln for ln in page.lines if not ln.vertical and ln.cy < block.y0]
     assert above and all(ln.engine == (reader.name, reader.version) for ln in above)
     assert all(ln.engine is None for ln in inside)
+    image, origin, scale = page_raster(doc, page, settings, get_backend("pdfium"))
+    assert lines.reread(inside, image, scale, origin, block, settings) == inside
+
+
+@pytest.mark.parametrize("path", SCANS)
+def test_lines_found_and_read_by_ppocr_are_not_read_again(ppocr_models, path):
+    """Without Tesseract too: the detector finds the lines and the recognizer reads them, those in the title block
+    and above it; a line outside it gets the rules of the dictionaries only."""
+    doc = load_document(KIT / path, KIT, by("ppocr"))
+    page = doc.pages[0]
+    assert page.regions is not None
+    reader = ppocr.recognizer(SETTINGS.models.ocr.ppocr)
+    assert reader is not None and page.lines
+    assert all(ln.engine == (reader.name, reader.version) for ln in page.lines)
+    assert page.engine == reader.name
     image, origin, scale = page_raster(doc, page, SETTINGS, get_backend("pdfium"))
-    assert lines.reread(inside, image, scale, origin, block, SETTINGS) == inside
+    again = lines.reread(page.lines, image, scale, origin, page.regions.block.placement, SETTINGS)
+    assert [ln.text for ln in again[: len(page.lines)]] == [ln.text for ln in page.lines]

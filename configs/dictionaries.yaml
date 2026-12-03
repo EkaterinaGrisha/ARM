@@ -123,6 +123,24 @@ latin_lookalikes:                # Latin letters typed or recognized instead of 
   "t": "т"
   "x": "х"
   "y": "у"
+lettering:                       # Latin letters PP-OCRv5 reads for Cyrillic letters of the GOST type inside a Russian
+  "n": "п"                       # word, with latin_lookalikes, in the lines of a page image outside the title block
+  "u": "и"                       # (ADR-0036): «nоверхности», «doпуски»
+  "d": "д"
+lettering_pairs:                 # Cyrillic letters of the GOST type OCR reads one for the other: a word missing from the
+  - "бд"                         # lexicon (models.yaml, ocr.lexicon) becomes the one word of it it turns into by these
+  - "бв"                         # pairs, «необрадотанных» → «необработанных» (ADR-0037)
+  - "ао"
+  - "уц"
+  - "тп"
+  - "тм"
+lexicon_stems:                   # stems of words of drawings the Hunspell dictionary lacks: a word starting with one is
+  - "платик"                     # a word of the lexicon
+  - "бобышк"
+  - "проушин"
+  - "полумуфт"
+  - "шлицев"
+  - "нитроцемент"
 digit_lookalikes:                # Cyrillic letters recognized instead of digits in the number part of a designation
   "О": "0"
   "о": "0"
@@ -135,6 +153,8 @@ letter_lookalikes:               # digits recognized instead of a Cyrillic lette
 
 range_dots: '(?<=\d)\s?(?:\.\.|…)\s?(?=\d)'  # a range «45...50» read with two dots or as «…», in the lines read
                                  # again: three dots. One dot stays, «ГОСТ 30893.1» writes it
+half_grade: '[+±]?\s?[IlІ|][TТ](?=\d{1,2}\s?/\s?2)'  # «±IT14/2» of the general tolerances of GOST 30893.1 read
+                                 # by OCR as «+lТ14/2» or «±|Т14/2»: «±IT», always with its sign
 
 heat_treatments:                 # the first match names the treatment, so a compound one comes before its part
   - {pattern: "нитроцемент", name: Нитроцементация}

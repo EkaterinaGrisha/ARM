@@ -21,7 +21,7 @@
 
 ## Запуск
 
-Быстрый старт, Docker и переменные окружения — в [README.md](../README.md). Для разработки: `uv sync --all-packages --all-extras`, затем команды проверки из [CONTRIBUTING.md](../CONTRIBUTING.md#commands). Распознаватель ячеек PP-OCRv5 кладёт в `models/ppocr` скрипт `scripts/fetch_ppocr.sh`; без него ячейки читает Tesseract, и цифры замеров будут другими.
+Быстрый старт, Docker и переменные окружения — в [README.md](../README.md). Для разработки: `uv sync --all-packages --all-extras`, затем команды проверки из [CONTRIBUTING.md](../CONTRIBUTING.md#commands). Детектор и распознаватель PP-OCRv5 кладёт в `models/ppocr` скрипт `scripts/fetch_ppocr.sh`, словарь словоформ в `models/lexicon` — `scripts/fetch_lexicon.py`; без них сканы читает Tesseract или буквы шрифта ГОСТ не исправляются, и цифры замеров будут другими.
 
 ## Как повторить оценку
 
@@ -61,4 +61,4 @@ uv run python eval/reading_errors.py run --vlm --cache --stress
 
 ## Лицензия
 
-Код — Apache-2.0, текст в [LICENSE](../LICENSE). Модели PP-OCRv5, Tesseract и Qwen3.6-35B-A3B, которые ядро скачивает или вызывает, тоже распространяются по Apache-2.0 и в репозиторий не входят. AGPL в поставке нет: зависимости `backend/requirements.txt` проверяет `scripts/check_licenses.sh` в CI.
+Код — Apache-2.0, текст в [LICENSE](../LICENSE). Модели PP-OCRv5, Tesseract и Qwen3.6-35B-A3B, которые ядро скачивает или вызывает, тоже распространяются по Apache-2.0 и в репозиторий не входят. Словарь Hunspell `ru_RU` распространяется по BSD-подобной лицензии, тоже в репозиторий не входит; ядро хранит его развёрнутым, такая изменённая версия помечена в `models/lexicon/ru_RU.json`, текст лицензии лежит рядом. AGPL в поставке нет: зависимости `backend/requirements.txt` проверяет `scripts/check_licenses.sh` в CI.

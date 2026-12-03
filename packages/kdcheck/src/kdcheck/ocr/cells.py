@@ -25,6 +25,7 @@ from kdcheck.config import RegionRules, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout import raster
 from kdcheck.ocr import tesseract
+from kdcheck.ocr.lexicon import correct, lexicon
 from kdcheck.ocr.lines import letters_for_digits
 
 if TYPE_CHECKING:
@@ -227,15 +228,16 @@ def read_cell(
         )
     if field not in cells.letters:
         return found
-    twins = settings.dictionaries.letter_lookalikes
-    return [
-        replace(
-            ln,
-            text=letters_for_digits(ln.text, twins),
-            words=[replace(w, text=letters_for_digits(w.text, twins)) for w in ln.words],
-        )
-        for ln in found
-    ]
+    words, vocabulary = settings.dictionaries, lexicon(settings)
+
+    def fix(text: str) -> str:
+        text = letters_for_digits(text, words.letter_lookalikes)
+        if vocabulary is None:
+            return text
+        limits = settings.models.ocr.lexicon
+        return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes)
+
+    return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]
 
 
 def ppocr_reader(settings: Settings) -> Recognizer | None:

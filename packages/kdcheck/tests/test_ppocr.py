@@ -178,7 +178,16 @@ def test_the_model_reads_the_title_block_of_a_scan(ppocr_models, path):
     assert all(ln.engine == (reader.name, reader.version) for ln in lines)
 
 
-@needs_ocr
-def test_the_report_names_the_recognizer_of_the_cells(ppocr_models):
+def test_the_report_names_the_detector_and_the_recognizer(ppocr_models):
     engines = {e.name for e in BaselinePipeline(OCR).engines()}
+    assert {OCR.models.ocr.detector.model, OCR.models.ocr.ppocr.model} <= engines
+    assert "tesseract" not in engines
+
+
+@needs_ocr
+def test_the_report_names_tesseract_and_the_recognizer_of_the_cells(ppocr_models):
+    ocr = OCR.models.ocr.model_copy(update={"engine": "tesseract"})
+    settings = OCR.model_copy(update={"models": OCR.models.model_copy(update={"ocr": ocr})})
+    engines = {e.name for e in BaselinePipeline(settings).engines()}
     assert {"tesseract", OCR.models.ocr.ppocr.model} <= engines
+    assert OCR.models.ocr.detector.model not in engines

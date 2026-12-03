@@ -20,12 +20,16 @@
     "version": "5.14.0"
    },
    {
-    "name": "tesseract",
-    "version": "5.5.2"
+    "name": "PP-OCRv5_mobile_det",
+    "version": "onnx sha256:6bdf743af375, onnxruntime 1.31.0"
    },
    {
     "name": "eslav_PP-OCRv5_mobile_rec",
     "version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
+   },
+   {
+    "name": "hunspell ru_RU",
+    "version": "sqlite sha256:c07203665a7f"
    },
    {
     "name": "qwen3.6-35b-a3b-mlx",
@@ -44,7 +48,7 @@
     "version": "13.0.0"
    }
   ],
-  "config_sha256": "0091f47fc1b6837115ddecfb8a18d743fd2978de79d274c46b2b91bb52de0aa3"
+  "config_sha256": "c9550ee30f1040bdcf2498d86cb5cd36a3db05b622966d39a43b1f97e19774bb"
  },
  "summary": {
   "documents_total": 23,
@@ -348,7 +352,6 @@
    "sheet_of": null,
    "title_block": null,
    "notes": [
-    "Основная надпись, «Наименование изделия»: прочитано «Крышка торцебая», модель прочла «Крышка торцевая»; в отчёте — прочтение модели",
     "Основная надпись, «Материал»: прочитано «СтЗсп ГОСТ 380-2005», модель прочла «Ст3сп ГОСТ 380-2005»; в отчёте — прочтение модели",
     "Текст получен распознаванием скана (OCR) — значения требуют проверки",
     "Поле чертежа, допуск размера: OCR — «0105h8», модель — «Ø105h8»"
@@ -593,7 +596,7 @@
    "sheet_of": null,
    "title_block": null,
    "notes": [
-    "Основная надпись, «Материал»: прочитано «Сталь45 0ст 1050-013», модель прочла «Сталь 45 ГОСТ 1050-2013»; в отчёте — прочтение модели",
+    "Основная надпись, «Материал»: прочитано «Сталь45 ост 1050-013», модель прочла «Сталь 45 ГОСТ 1050-2013»; в отчёте — прочтение модели",
     "Текст получен распознаванием скана (OCR) — значения требуют проверки",
     "Поле чертежа, допуск размера: OCR — «050H9», модель — «Ø50H9»"
    ]
@@ -6190,22 +6193,22 @@
     "name": {
      "value": "Крышка торцевая",
      "raw": "Крышка торцевая",
-     "confidence": 0.7,
-     "status": "conflict",
+     "confidence": 0.95,
+     "status": "ok",
      "source": {
       "document_id": "d84e62831ff",
       "page": 1,
       "bbox": [
-       0.3965,
-       0.8444,
-       0.7382,
-       0.9355
+       0.403,
+       0.871,
+       0.6275,
+       0.8964
       ],
       "text": "Крышка торцевая",
-      "method": "vlm",
-      "confidence": 0.7,
-      "engine": "qwen3.6-35b-a3b-mlx",
-      "engine_version": "title_block_cell.v1 sha256:6052401c9576"
+      "method": "ocr",
+      "confidence": 0.94,
+      "engine": "eslav_PP-OCRv5_mobile_rec",
+      "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      }
     },
     "material": {
@@ -6389,10 +6392,10 @@
       "document_id": "d84e62831ff",
       "page": 1,
       "bbox": [
-       0.1112,
-       0.7239,
-       0.2941,
-       0.7393
+       0.0967,
+       0.7251,
+       0.2973,
+       0.737
       ],
       "text": "1. Покрытие Хим.Окс.прм.",
       "method": "vlm",
@@ -6402,20 +6405,20 @@
      }
     },
     {
-     "value": "Неуказанные предельные отклонения размеров: H14, h14,",
-     "raw": "2. Неуказанные предельные отклонения размеров: H14, h14,",
+     "value": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
+     "raw": "2. Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
      "confidence": 0.7,
      "status": "low_confidence",
      "source": {
       "document_id": "d84e62831ff",
       "page": 1,
       "bbox": [
-       0.0951,
-       0.745,
-       0.5866,
-       0.7609
+       0.0967,
+       0.7467,
+       0.6616,
+       0.7581
       ],
-      "text": "2. Неуказанные предельные отклонения размеров: H14, h14,",
+      "text": "2. Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
       "method": "vlm",
       "confidence": 0.7,
       "engine": "qwen3.6-35b-a3b-mlx",
@@ -6443,10 +6446,10 @@
       "document_id": "d84e62831ff",
       "page": 1,
       "bbox": [
-       0.1112,
-       0.7239,
-       0.2941,
-       0.7393
+       0.0967,
+       0.7251,
+       0.2973,
+       0.737
       ],
       "text": "1. Покрытие Хим.Окс.прм.",
       "method": "vlm",
@@ -6461,12 +6464,12 @@
      "id": "d84e62831ff-p2",
      "category": "general_tolerance",
      "name": "IT14",
-     "text": "Неуказанные предельные отклонения размеров: H14, h14,",
+     "text": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
      "value": null,
      "value_min": null,
      "value_max": null,
      "unit": null,
-     "qualifier": "H14, h14",
+     "qualifier": "H14, h14, ±IT14/2",
      "it_grade": 14,
      "lower_deviation": null,
      "upper_deviation": null,
@@ -6476,12 +6479,12 @@
       "document_id": "d84e62831ff",
       "page": 1,
       "bbox": [
-       0.0951,
-       0.745,
-       0.5866,
-       0.7609
+       0.0967,
+       0.7467,
+       0.6616,
+       0.7581
       ],
-      "text": "2. Неуказанные предельные отклонения размеров: H14, h14,",
+      "text": "2. Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
       "method": "vlm",
       "confidence": 0.7,
       "engine": "qwen3.6-35b-a3b-mlx",
@@ -6510,24 +6513,24 @@
       "page": 1,
       "bbox": [
        0.7905,
-       0.0345,
+       0.0374,
        0.9307,
-       0.0579
+       0.055
       ],
       "text": "VRa 12,5 (V)",
       "method": "ocr",
-      "confidence": 0.82,
+      "confidence": 0.85,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.82,
+     "confidence": 0.85,
      "status": "low_confidence"
     },
     {
      "id": "d84e62831ff-p5",
      "category": "roughness",
      "name": "Ra 3,2",
-     "text": "Ra 3.2",
+     "text": "Ra 3,2",
      "value": 3.2,
      "value_min": null,
      "value_max": null,
@@ -6543,17 +6546,17 @@
       "page": 1,
       "bbox": [
        0.1797,
-       0.5188,
+       0.5194,
        0.2288,
-       0.5325
+       0.5319
       ],
-      "text": "Ra 3.2",
+      "text": "Ra 3,2",
       "method": "ocr",
-      "confidence": 0.93,
+      "confidence": 0.97,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.93,
+     "confidence": 0.97,
      "status": "low_confidence"
     },
     {
@@ -6576,7 +6579,7 @@
       "page": 1,
       "bbox": [
        0.1821,
-       0.0715,
+       0.0727,
        0.2393,
        0.0841
       ],
@@ -10125,8 +10128,8 @@
    },
    "requirements": [
     {
-     "value": "Неуказанные предельные отклонения размеров: H14, h14,",
-     "raw": "Неуказанные предельные отклонения размеров: H14, h14,",
+     "value": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
+     "raw": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
      "confidence": 0.7,
      "status": "low_confidence",
      "source": {
@@ -10134,11 +10137,11 @@
       "page": 1,
       "bbox": [
        0.1096,
-       0.7434,
-       0.581,
-       0.7611
+       0.7452,
+       0.6527,
+       0.7583
       ],
-      "text": "Неуказанные предельные отклонения размеров: H14, h14,",
+      "text": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
       "method": "vlm",
       "confidence": 0.7,
       "engine": "qwen3.6-35b-a3b-mlx",
@@ -10151,12 +10154,12 @@
      "id": "d88f2f263a2-p1",
      "category": "general_tolerance",
      "name": "IT14",
-     "text": "Неуказанные предельные отклонения размеров: H14, h14,",
+     "text": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
      "value": null,
      "value_min": null,
      "value_max": null,
      "unit": null,
-     "qualifier": "H14, h14",
+     "qualifier": "H14, h14, ±IT14/2",
      "it_grade": 14,
      "lower_deviation": null,
      "upper_deviation": null,
@@ -10167,11 +10170,11 @@
       "page": 1,
       "bbox": [
        0.1096,
-       0.7434,
-       0.581,
-       0.7611
+       0.7452,
+       0.6527,
+       0.7583
       ],
-      "text": "Неуказанные предельные отклонения размеров: H14, h14,",
+      "text": "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.",
       "method": "vlm",
       "confidence": 0.7,
       "engine": "qwen3.6-35b-a3b-mlx",
@@ -10200,24 +10203,24 @@
       "page": 1,
       "bbox": [
        0.7937,
-       0.0353,
+       0.0382,
        0.9339,
-       0.0587
+       0.0559
       ],
       "text": "VRa 12,5 (V)",
       "method": "ocr",
-      "confidence": 0.84,
+      "confidence": 0.86,
       "engine": "eslav_PP-OCRv5_mobile_rec",
       "engine_version": "onnx sha256:984c0413f06b, onnxruntime 1.31.0"
      },
-     "confidence": 0.84,
+     "confidence": 0.86,
      "status": "low_confidence"
     },
     {
      "id": "d88f2f263a2-p4",
      "category": "roughness",
      "name": "Ra 3,2",
-     "text": "Ra 3.2",
+     "text": "Ra 3,2",
      "value": 3.2,
      "value_min": null,
      "value_max": null,
@@ -10233,11 +10236,11 @@
       "page": 1,
       "bbox": [
        0.1797,
-       0.5177,
+       0.5182,
        0.2288,
        0.5314
       ],
-      "text": "Ra 3.2",
+      "text": "Ra 3,2",
       "method": "ocr",
       "confidence": 0.91,
       "engine": "eslav_PP-OCRv5_mobile_rec",
@@ -10266,7 +10269,7 @@
       "page": 1,
       "bbox": [
        0.1853,
-       0.0701,
+       0.0718,
        0.2369,
        0.0827
       ],
@@ -12242,10 +12245,10 @@
     "document_id": "d84e62831ff",
     "page": 1,
     "bbox": [
-     0.1112,
-     0.7239,
-     0.2941,
-     0.7393
+     0.0967,
+     0.7251,
+     0.2973,
+     0.737
     ],
     "text": "1. Покрытие Хим.Окс.прм.",
     "method": "vlm",
