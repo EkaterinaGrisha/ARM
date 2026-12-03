@@ -61,7 +61,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "data" / "synth" / "kits"
 HELDOUT = ROOT / "data" / "synth" / "heldout"
 # the folder of each version of the held-out corpus and the name of its results
-HELDOUTS = {"v1": (HELDOUT, "heldout-kits"), "v2": (ROOT / "data" / "synth" / "heldout-v2", "heldout-v2-kits")}
+HELDOUTS = {
+    "v1": (HELDOUT, "heldout-kits"),
+    "v2": (ROOT / "data" / "synth" / "heldout-v2", "heldout-v2-kits"),
+    "v3": (ROOT / "data" / "synth" / "heldout-v3", "heldout-v3-kits"),
+}
 CACHE = ROOT / "data" / "cache"
 OUT = Path(__file__).resolve().parent / "results"
 
@@ -759,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(CORPUS, ignore_errors=True)
         CORPUS.mkdir(parents=True)
         built = kits.corpus(
-            CORPUS, args.kits, args.seed, sheet_files_share=args.sheet_files, structures=kits.TEST_REVIEW
+            CORPUS, args.kits, args.seed, sheet_files_share=args.sheet_files, structures=kits.REAL_REVIEW
         )
         truths = {f"kit_{i:03d}": t for i, t in enumerate(built, start=1)}
     split = [d for t in truths.values() for d in t.documents.values() if len(d.sheet_files) > 1]

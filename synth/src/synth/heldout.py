@@ -10,10 +10,13 @@ files depend on, and what was planted. The manifest goes into git, the files sta
 Version 1 of 25.11 holds the kits of the freeze and was measured once on its tag. Version 2 adds the structures of
 documents of the review of test (``synth.kits.TEST_REVIEW``) and the mutations that break them, each standing and
 planted at least ``min_structures`` times; its manifest is frozen before the core fixed by that review runs on it
-(the plan, item 2 of 26.11).
+(the plan, item 2 of 26.11). Version 3 adds the structures of the real kits of 02.12 (``synth.kits.REAL_REVIEW``):
+flat parts named «Лист …», variants of other lengths in a table «№ | Обозначение | L, мм» and the mutation that drops
+a row of it; «IT14/2» in two storeys is drawn as the sheets of ARM draw it. Each version keeps the files it was built
+with: the generator they came from is the one of the commit in its manifest.
 
-    uv run python -m synth.heldout build data/synth/heldout-v2 --version v2
-    uv run python -m synth.heldout verify data/synth/heldout-v2 --version v2
+    uv run python -m synth.heldout build data/synth/heldout-v3 --version v3
+    uv run python -m synth.heldout verify data/synth/heldout-v3 --version v3
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from synth.stress import SOURCE, digests, source_digest
 
 MANIFEST = Path("eval") / "heldout_corpus.json"  # from the root of the repository, where the commands run
 MANIFEST_V2 = Path("eval") / "heldout_v2_corpus.json"
+MANIFEST_V3 = Path("eval") / "heldout_v3_corpus.json"
 MANDATORY = ("missing_drawing", "orphan_drawing", "name_mismatch", "duplicate_designation", "revision_mismatch")
 LIBRARIES = ("pillow", "numpy", "pypdfium2", "reportlab", "pydantic")  # what the files of the kits depend on
 # the structures each kit counts (KitTruth.structures) that a corpus of version 2 must hold; «model» counts kits
@@ -51,7 +55,13 @@ STRUCTURES = (
     "apart",
     "stacked",
     "sortament",
+    "sheet_names",
+    "lengths",
 )
+# the share of synth.kits.Structures that draws a structure or a mutation named otherwise; a corpus whose share of it
+# is 0 does not hold it
+SHARE_OF = {"mirror_note": "mirrored", "mirror_table": "mirrored", "drop_mirror_note": "mirrored"}
+SHARE_OF |= {"drop_length_row": "lengths"}
 
 
 class Parameters(BaseModel):
@@ -77,6 +87,10 @@ VERSIONS = {
     "v2": (
         Parameters(kits=150, seed=26, structures=dataclasses.asdict(kits.TEST_REVIEW), min_structures=30),
         MANIFEST_V2,
+    ),
+    "v3": (
+        Parameters(kits=150, seed=41, structures=dataclasses.asdict(kits.REAL_REVIEW), min_structures=30),
+        MANIFEST_V3,
     ),
 }
 
@@ -147,8 +161,11 @@ def build(out: Path, parameters: Parameters) -> Manifest:
         structures.update(truth.structures)
     planted_by = Counter(m for t in truths for m in t.mutations if m in mutations.STRUCTURES)
     if parameters.min_structures:
-        short |= {name: structures[name] for name in STRUCTURES if structures[name] < parameters.min_structures}
-        short |= {m: planted_by[m] for m in mutations.STRUCTURES if planted_by[m] < parameters.min_structures}
+        drawn = {name for name in (*STRUCTURES, *mutations.STRUCTURES) if _drawn(name, parameters.structures)}
+        short |= {n: structures[n] for n in STRUCTURES if n in drawn and structures[n] < parameters.min_structures}
+        short |= {
+            m: planted_by[m] for m in mutations.STRUCTURES if m in drawn and planted_by[m] < parameters.min_structures
+        }
     if short:
         raise SystemExit(f"Заложено меньше нужного {short}: нужно больше комплектов")
     return Manifest(
@@ -165,6 +182,12 @@ def build(out: Path, parameters: Parameters) -> Manifest:
         mutations=dict(sorted(planted_by.items())),
         files=digests(out),
     )
+
+
+def _drawn(name: str, shares: dict[str, float]) -> bool:
+    """Whether a corpus of ``shares`` draws the structure or the mutation ``name``; one with no share of its own is."""
+    share = SHARE_OF.get(name, name)
+    return share not in shares or shares[share] > 0
 
 
 def verify(out: Path, manifest: Manifest) -> list[str]:

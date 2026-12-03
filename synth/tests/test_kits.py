@@ -160,8 +160,8 @@ def test_trees_reach_their_depth_and_designations_are_unique(seed):
 
 
 def _structures(mutation_id: str) -> kits.Structures:
-    """The structures a mutation needs: those of the review of test for the mutations that break them."""
-    return kits.TEST_REVIEW if mutation_id in mutations.STRUCTURES else kits.NONE
+    """The structures a mutation needs: those of the reviews for the mutations that break them."""
+    return kits.REAL_REVIEW if mutation_id in mutations.STRUCTURES else kits.NONE
 
 
 def _first_kit_with(mutation_id) -> Kit:
@@ -252,6 +252,12 @@ def test_each_mutation_writes_what_it_plants(mutation_id):
             assert not added and not removed and expected == {("missing_drawing", "B1.MISSING.001")}
             base = kit.drawing(truth.discrepancies[0].designation.rsplit("-", 1)[0])
             assert base is not None and not base.note and not base.variants
+        case "drop_length_row":
+            assert not added and not removed and expected == {("missing_drawing", "B1.MISSING.001")}
+            [gone] = truth.discrepancies
+            base = kit.drawing(gone.designation.rsplit("-", 1)[0])
+            assert base is not None and base.numbered and gone.designation not in {v.designation for v in base.variants}
+            assert len(base.variants) >= 1 and base.variants[0].designation == base.designation
         case "position_of_self":
             assert not added and not removed
             assert expected == {("position_anomaly", None), ("orphan_drawing", "B1.ORPHAN.001")}

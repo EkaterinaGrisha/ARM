@@ -231,6 +231,10 @@ SORTAMENTS = {
 }
 
 
+# names of flat parts that start with the word «Лист», which is also a label of the title block
+SHEET_NAMES = ("Лист", "Лист опорный", "Лист боковой", "Лист монтажный", "Лист усиления", "Лист днища")
+
+
 def sortament(sketch: str, material: Material, rng: random.Random) -> str | None:
     """The material of a part of the kind ``sketch`` as rolled stock of ``material``: the word, the profile and the
     grade with their standards, one per line; none for a casting or a grade of no steel."""

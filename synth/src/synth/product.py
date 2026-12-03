@@ -33,6 +33,7 @@ class Part:
     # no drawing of their own, and their ``shown_on`` is this designation
     shown: list[Part] = field(default_factory=list)
     shown_on: str = ""
+    lengths: bool = False  # the variants it shows differ by length, in a table «№ | Обозначение | L, мм»
 
 
 @dataclass

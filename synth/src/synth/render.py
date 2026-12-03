@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import io
 import re
-from itertools import pairwise
+from itertools import accumulate, pairwise
 from pathlib import Path
 
 from reportlab import rl_config
@@ -467,7 +467,45 @@ def _variant_table(sh: Sheet, variants: list[Variant]) -> None:
         sh.text_center(x, x + columns[-1][1], yb, variant.mass, 3.5, key=key + "mass")
 
 
+def _numbered_table(sh: Sheet, variants: list[Variant]) -> None:
+    """The variants of other lengths of a part in a table «№ | Обозначение | L, мм» in the top right of the field: the
+    base designation in full at the left of its column, «-10» and the rest in its middle, past the end of the full
+    one. Keyed as :func:`_variant_table` keys its rows."""
+    letter = next(iter(variants[0].data))
+    # wide enough for «-10» in the middle to stand past the end of the full designation, as on the sheets of ARM
+    suffix = max(sh.width(v.written) for v in variants[1:])
+    columns = [
+        ("№", 10.0),
+        ("Обозначение", max(52.0, 2 * (sh.width(variants[0].designation) + 3) + suffix)),
+        (f"{letter}, мм", 20.0),
+    ]
+    width = sum(w for _, w in columns)
+    x0, y0 = sh.w - 13 - width, 26.0
+    height = 8.0 * (1 + len(variants))
+    sh.rect(x0, y0, x0 + width, y0 + height, width=0.5)
+    for r in range(1, 1 + len(variants)):
+        sh.line(x0, y0 + 8 * r, x0 + width, y0 + 8 * r, width=0.5 if r == 1 else 0.25)
+    x = x0
+    for i, (label, w) in enumerate(columns):
+        if i:
+            sh.line(x, y0, x, y0 + height, width=0.5)
+        sh.text_center(x, x + w, y0 + 5.5, label, 3.5)
+        x += w
+    left, right = x0 + columns[0][1], x0 + columns[0][1] + columns[1][1]
+    for row, variant in enumerate(variants):
+        yb, key = y0 + 8 * (row + 2) - 2.2, f"variant:{row}:"
+        sh.text_center(x0, left, yb, str(row + 1), 3.5)
+        if variant.written:
+            sh.text_center(left, right, yb, variant.written, 3.5, key=key + "designation")
+        else:
+            sh.text(left + 1.5, yb, variant.designation, 3.5, max_width=columns[1][1] - 3, key=key + "designation")
+        sh.text_center(right, right + columns[2][1], yb, variant.data[letter], 3.5, key=key + letter)
+
+
 APART = 14  # mm from the number of an item of the requirements to its text, when the number stands in a column
+# mm a line with «IT14/2» in two storeys stands lower than the others: the sheets of ARM write its denominator on the
+# line and its numerator a line above, so the item is 2 to 2.8 lines high, its numerator right of a short line above
+LIFT = 3.0
 STACKED = re.compile(r"IT(\d+)/2")  # «±IT14/2», whose fraction a CAD system may write in two storeys
 
 
@@ -486,7 +524,8 @@ def _shrunk_sketch(sh: Sheet, d: Drawing, k: float, centre: tuple[float, float])
 
 
 def _requirement(sh: Sheet, x: float, y: float, text: str, key: str, max_width: float, stacked: bool) -> None:
-    """A line of the requirements; with ``stacked``, «IT14/2» in it as a fraction in two storeys."""
+    """A line of the requirements; with ``stacked``, «IT14/2» in it as a fraction in two storeys, the denominator on
+    the line and the numerator above it, of the height of the text."""
     match = STACKED.search(text) if stacked else None
     if match is None:
         sh.text(x, y, text, 3.5, max_width=max_width, key=key)
@@ -494,10 +533,10 @@ def _requirement(sh: Sheet, x: float, y: float, text: str, key: str, max_width: 
     head, numerator, tail = text[: match.start()], f"IT{match.group(1)}", text[match.end() :]
     sh.text(x, y, head, 3.5, key=key)
     left = x + sh.width(head) + 0.5
-    width = max(sh.width(numerator, 2.5), sh.width("2", 2.5))
-    sh.text(left + (width - sh.width(numerator, 2.5)) / 2, y - 2.2, numerator, 2.5, key=key)
-    sh.line(left, y - 1.4, left + width, y - 1.4, width=0.18)
-    sh.text(left + (width - sh.width("2", 2.5)) / 2, y + 1.8, "2", 2.5, key=key)
+    width = max(sh.width(numerator), sh.width("2"))
+    sh.text(left + (width - sh.width(numerator)) / 2, y - 4.9, numerator, 3.5, key=key)
+    sh.line(left, y - 4.1, left + width, y - 4.1, width=0.18)
+    sh.text(left + (width - sh.width("2")) / 2, y, "2", 3.5, key=key)
     sh.text(left + width + 0.5, y, tail, 3.5, key=key)
 
 
@@ -526,24 +565,25 @@ def draw_drawing(
     else:
         _sketch(sh, d.sketch, d.annotations, vertical=tuple(d.vertical))
     if d.variants:
-        _variant_table(sh, d.variants)
+        (_numbered_table if d.numbered else _variant_table)(sh, d.variants)
     if d.general_roughness:
         sh.text(sh.w - 45, 16, f"√{d.general_roughness} (√)", 5, key="general_roughness")
     # technical requirements above the title block; an item of several lines goes on from the left edge, or from its
     # text when the numbers stand in a column of their own
     X = sh.w - 5 - 185
     lines = [(i, n, part) for i, req in enumerate(d.requirements) for n, part in enumerate(req.split("\n"))]
-    y = bottom - 6 - 6 * len(lines)
+    lifts = list(accumulate(LIFT * bool(d.stacked and STACKED.search(part)) for _, _, part in lines))
+    y = bottom - 6 - 6 * len(lines) - (lifts[-1] if lifts else 0)
     for n, line in enumerate(d.note):  # above the requirements, where the view leaves room
         sh.text(X, y - 4 - 6 * (len(d.note) - n), line, 3.5, key="note")
     for row, (i, n, part) in enumerate(lines):
-        key = f"requirement:{i}"
+        key, at = f"requirement:{i}", y + row * 6 + lifts[row]
         if d.tt_apart:
             if n == 0:
-                sh.text(X, y + row * 6, f"{i + 1}.", 3.5, key=key)
-            _requirement(sh, X + APART, y + row * 6, part, key, 185 - APART, d.stacked)
+                sh.text(X, at, f"{i + 1}.", 3.5, key=key)
+            _requirement(sh, X + APART, at, part, key, 185 - APART, d.stacked)
         else:
-            _requirement(sh, X, y + row * 6, f"{i + 1}. {part}" if n == 0 else part, key, 185, d.stacked)
+            _requirement(sh, X, at, f"{i + 1}. {part}" if n == 0 else part, key, 185, d.stacked)
     for number, sheet_notes in enumerate(d.more_sheets[: len(d.more_sheets) - d.missing_sheets], start=2):
         c.showPage()
         sh = Sheet(c, d.fmt, page=number, boxes=boxes, font=d.font_type)

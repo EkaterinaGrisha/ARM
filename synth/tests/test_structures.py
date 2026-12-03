@@ -1,5 +1,5 @@
-"""Structures of documents of the review of test: a kit draws them only when asked, its truth says where they are,
-and a clean kit with them is as consistent as one without."""
+"""Structures of documents of the review of test and of the real kits: a kit draws them only when asked, its truth
+says where they are, and a clean kit with them is as consistent as one without."""
 
 import pypdfium2 as pdfium
 import pytest
@@ -14,7 +14,7 @@ SEEDS = range(1, 13)
 @pytest.fixture(scope="module")
 def built() -> list[Kit]:
     return [
-        kits.build(seed, [], name="kit", scan_share=0, raster_share=0, structures=kits.TEST_REVIEW) for seed in SEEDS
+        kits.build(seed, [], name="kit", scan_share=0, raster_share=0, structures=kits.REAL_REVIEW) for seed in SEEDS
     ]
 
 
@@ -27,6 +27,7 @@ def test_without_structures_a_kit_has_none():
 def test_each_structure_stands_in_some_kit(built):
     found = set().union(*(kit.structure_counts() for kit in built))
     assert {"model", "letters", "combined", "field", "pages", "mirror_note", "shortened", "apart", "sortament"} <= found
+    assert {"sheet_names", "lengths"} <= found
     assert "stacked" in found or any(kit.stacked for kit in built)
 
 
@@ -95,6 +96,37 @@ def test_a_mirror_variant_is_shown_on_its_base_drawing(built):
                     rows[d].written in ("", d.removeprefix(part.designation)) for d in shown
                 )
     assert seen
+
+
+def test_variants_of_other_lengths_are_a_numbered_table_with_the_suffix_in_the_middle(built):
+    seen = 0
+    for kit in built:
+        for part in (p for unit in kit.root.walk() for p in unit.parts if p.lengths):
+            drawing = kit.drawing(part.designation)
+            assert drawing.numbered and [v.designation for v in drawing.variants] == [
+                part.designation,
+                *(v.designation for v in part.shown),
+            ]
+            values = [int(next(iter(v.data.values()))) for v in drawing.variants]
+            assert values == sorted(set(values))
+            if drawing.file not in kit.files:
+                continue
+            assert "мм" in _text(kit.files[drawing.file], 1)
+            rows = kit.truth().documents[drawing.file].variants
+            full = rows[0].boxes["designation"].bbox
+            middles = set()
+            for row in rows[1:]:
+                x0, _, x1, _ = row.boxes["designation"].bbox
+                assert row.written == row.designation.removeprefix(part.designation) and x0 > full[2]
+                middles.add(round((x0 + x1) / 2, 2))
+            assert len(middles) == 1
+            seen += 1
+    assert seen
+
+
+def test_a_flat_part_may_be_named_from_the_word_list(built):
+    named = [d for kit in built for d in kit.drawings if d.name.startswith("Лист")]
+    assert named and all(d.name in kits.vocab.SHEET_NAMES for d in named)
 
 
 def test_a_pair_told_apart_by_a_letter_is_two_parts(built):

@@ -95,6 +95,8 @@ class Structures:
     apart: float = 0.0  # kits that write the number of each item of the requirements apart from its text
     stacked: float = 0.0  # kits that write «IT14/2» in two storeys
     sortament: float = 0.0  # drawings of steel parts whose material is rolled stock, written as a fraction
+    sheet_names: float = 0.0  # flat parts named from the word «Лист», «Лист опорный»
+    lengths: float = 0.0  # single parts whose variants «-10», «-20» of other lengths their drawing shows in a table
     mutations: float = 0.0
 
 
@@ -114,6 +116,9 @@ TEST_REVIEW = Structures(
     sortament=0.4,
     mutations=0.8,
 )
+# with the structures of the real kits of 02.12 (the plan) as well, so that a corpus of 150 kits holds each of them and
+# the mutation of the tables at least 30 times
+REAL_REVIEW = dataclasses.replace(TEST_REVIEW, sheet_names=0.3, lengths=0.06)
 MAX_TABLE = {"A4": 12, "A3": 20}  # lines of a specification that a table on the field of such a sheet holds
 KIT_LITERAS = ("О", "О1", "А")  # each has a stage below it, for the mutations that lower a litera
 LAYOUTS = ("split", "flat", "tree")  # folders: specifications apart from drawings, none, one per assembly
@@ -228,9 +233,12 @@ class Kit:
         return (folder / f"{stem}{suffix}").as_posix()
 
     def shape(self) -> None:
-        """The structures of the tree, before its documents: pairs of parts told apart by a letter in a kit designated
-        by model, then mirror variants «-10» of single parts, which their base drawing shows."""
+        """The structures of the tree, before its documents: flat parts named from «Лист», pairs of parts told apart by a
+        letter in a kit designated by model, then mirror variants «-10» of single parts and variants of other lengths,
+        which their base drawing shows."""
         s, shapes = self.structures, self.shapes
+        # the structures of 02.12 by streams of their own: a kit without them is drawn as before they came
+        names, lengths = random.Random(f"sheet_names {self.seed}"), random.Random(f"lengths {self.seed}")
         self.tt_apart = shapes.random() < s.apart
         self.stacked = shapes.random() < s.stacked
         if self.numbering.scheme == "model":
@@ -238,6 +246,9 @@ class Kit:
         for unit in self.root.walk():
             if unit.variants:
                 continue
+            for part in unit.parts:
+                if part.kind.sketch == "bracket" and not part.group and names.random() < s.sheet_names:
+                    part.name = names.choice(vocab.SHEET_NAMES)
             single = [p for p in unit.parts if not p.no_drawing and not p.group]
             if self.numbering.scheme == "model" and single and shapes.random() < s.letters:
                 part = shapes.choice(single)
@@ -256,13 +267,26 @@ class Kit:
                     variant.shown_on = part.designation
                 at = unit.parts.index(part) + 1
                 unit.parts[at:at] = part.shown
+            plain = [p for p in unit.parts if not p.no_drawing and not p.group and not p.shown]
+            for part in [p for p in plain if not p.designation[-1].isalpha()]:
+                if lengths.random() >= s.lengths:
+                    continue
+                part.lengths = True
+                part.shown = [
+                    Part(f"{part.designation}-{n}", part.name, part.kind, part.qty, group=part.designation)
+                    for n in range(10, 10 * (1 + lengths.randint(1, 4)), 10)
+                ]
+                for variant in part.shown:
+                    variant.shown_on = part.designation
+                at = unit.parts.index(part) + 1
+                unit.parts[at:at] = part.shown
 
     def make_documents(self) -> None:
         for unit in self.root.walk():
-            # a group document takes A3 for its table of variants
+            # a group document and a drawing with a table of lengths take A3 for the table
             sb_format = "A4" if len(unit.parts) + len(unit.units) <= 3 and not unit.variants else "A3"
             formats = {
-                p.designation: "A3" if p.group else self.rng.choice(p.kind.formats)
+                p.designation: "A3" if p.group or p.lengths else self.rng.choice(p.kind.formats)
                 for p in unit.parts
                 if not p.no_drawing
             }
@@ -285,7 +309,22 @@ class Kit:
 
     def _show(self, drawing: Drawing, part: Part) -> None:
         """The mirror variants of ``part`` on its drawing: an inscription at the top of the field, «X – изображено;
-        X-10 зеркальное изображение.», or a table of variants with the same mass, which stays in the title block."""
+        X-10 зеркальное изображение.», or a table of variants with the same mass, which stays in the title block.
+        Variants of other lengths go in a table «№ | Обозначение | L, мм», the mass of the base part in the title block.
+        """
+        if part.lengths:
+            letter, low, high = part.kind.variable
+            values = sorted(
+                random.Random(f"lengths {self.seed} {part.designation}").sample(
+                    range(low, high + 1, 5), 1 + len(part.shown)
+                )
+            )
+            drawing.variants = [
+                Variant(v.designation, _suffix(v.designation, part.designation), drawing.mass, {letter: str(value)})
+                for v, value in zip([part, *part.shown], values, strict=True)
+            ]
+            drawing.numbered = True
+            return
         if self.shapes.random() < 0.7:
             drawing.note = [
                 f"{part.designation} – изображено;",
@@ -658,8 +697,8 @@ class Kit:
     def structure_counts(self) -> dict[str, int]:
         """How many times each structure of :class:`Structures` stands in the kit as drawn: the kit designated by
         model, the pairs told apart by a letter, the specifications by how they go with their drawing, the mirror
-        variants by inscription and by table and the rows that write them «-10», and the drawings whose requirements
-        or material take the structures of writing."""
+        variants by inscription and by table and the rows that write them «-10», the variants of other lengths in their
+        table, and the drawings whose name, requirements or material take the structures of writing."""
         counts: Counter[str] = Counter()
         counts["model"] = self.numbering.scheme == "model"
         counts.update(self.packed.values())
@@ -668,7 +707,8 @@ class Kit:
         for drawing in self.drawings:
             counts["mirror_note"] += sum(" зеркальное изображение" in line for line in drawing.note)
             if drawing.variants and drawing.mass != SEE_TABLE:  # a group drawing writes «См. табл.»
-                counts["mirror_table"] += len(drawing.variants) - 1
+                counts["lengths" if drawing.numbered else "mirror_table"] += len(drawing.variants) - 1
+            counts["sheet_names"] += drawing.name.startswith("Лист")
             counts["apart"] += drawing.tt_apart and bool(drawing.requirements)
             counts["stacked"] += drawing.stacked and any(STACKED.search(r) for r in drawing.requirements)
             counts["sortament"] += "\n" in drawing.material
@@ -895,7 +935,9 @@ def main(argv: list[str] | None = None) -> int:
         "--sheet-files", type=float, default=0.0, help="доля комплектов, где растры лежат по листу в файле с «(N)»"
     )
     parser.add_argument(
-        "--test-structures", action="store_true", help="структуры документов из разбора test (TEST_REVIEW)"
+        "--test-structures",
+        action="store_true",
+        help="структуры документов из разборов test и реальных комплектов (REAL_REVIEW)",
     )
     args = parser.parse_args(argv)
     out = Path(args.out)
@@ -908,7 +950,7 @@ def main(argv: list[str] | None = None) -> int:
         scan_share=args.scan_share,
         raster_share=args.raster_share,
         sheet_files_share=args.sheet_files,
-        structures=TEST_REVIEW if args.test_structures else NONE,
+        structures=REAL_REVIEW if args.test_structures else NONE,
     )
     planted = sum(len(t.discrepancies) for t in truths)
     print(f"Комплектов: {len(truths)}, заложено расхождений: {planted}. Корпус: {out}", file=sys.stdout)

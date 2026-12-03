@@ -83,6 +83,7 @@ class Drawing:
     dropped_sheet: int = 0  # a sheet whose file is left out of the kit, for a document kept one sheet per file
     font_type: FontType = "A"
     variants: list[Variant] = field(default_factory=list)  # the table of variants of a group drawing
+    numbered: bool = False  # the table is «№ | Обозначение | L, мм», «-10» in the middle of its column
     title: str = ""  # the designation the title block writes when it is not ``designation``: «X» of a combined one
     spec: Spec | None = None  # the specification drawn with this assembly drawing, as ``packing`` says
     packing: Packing = ""
