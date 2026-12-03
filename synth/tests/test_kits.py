@@ -257,7 +257,7 @@ def test_each_mutation_writes_what_it_plants(mutation_id):
             [gone] = truth.discrepancies
             base = kit.drawing(gone.designation.rsplit("-", 1)[0])
             assert base is not None and base.numbered and gone.designation not in {v.designation for v in base.variants}
-            assert len(base.variants) >= 1 and base.variants[0].designation == base.designation
+            assert len(base.variants) >= 2 and base.variants[0].designation == base.designation
         case "position_of_self":
             assert not added and not removed
             assert expected == {("position_anomaly", None), ("orphan_drawing", "B1.ORPHAN.001")}

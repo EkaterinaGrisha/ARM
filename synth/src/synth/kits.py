@@ -233,9 +233,9 @@ class Kit:
         return (folder / f"{stem}{suffix}").as_posix()
 
     def shape(self) -> None:
-        """The structures of the tree, before its documents: flat parts named from «Лист», pairs of parts told apart by a
-        letter in a kit designated by model, then mirror variants «-10» of single parts and variants of other lengths,
-        which their base drawing shows."""
+        """The structures of the tree, before its documents: flat parts named from «Лист», pairs of parts told apart by
+        a letter in a kit designated by model, then mirror variants «-10» of single parts and variants of other
+        lengths, which their base drawing shows."""
         s, shapes = self.structures, self.shapes
         # the structures of 02.12 by streams of their own: a kit without them is drawn as before they came
         names, lengths = random.Random(f"sheet_names {self.seed}"), random.Random(f"lengths {self.seed}")

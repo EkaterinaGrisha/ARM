@@ -473,7 +473,7 @@ def _numbered_table(sh: Sheet, variants: list[Variant]) -> None:
     one. Keyed as :func:`_variant_table` keys its rows."""
     letter = next(iter(variants[0].data))
     # wide enough for «-10» in the middle to stand past the end of the full designation, as on the sheets of ARM
-    suffix = max(sh.width(v.written) for v in variants[1:])
+    suffix = max((sh.width(v.written) for v in variants[1:]), default=0.0)
     columns = [
         ("№", 10.0),
         ("Обозначение", max(52.0, 2 * (sh.width(variants[0].designation) + 3) + suffix)),

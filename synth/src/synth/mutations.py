@@ -569,13 +569,15 @@ def drop_mirror_note(kit: Kit) -> bool:
 
 @_mutation("documents", "Убрать строку исполнения из таблицы «№ | Обозначение | L, мм» базового чертежа")
 def drop_length_row(kit: Kit) -> bool:
-    """The specification still lists «X-20», and the table of its base drawing has no row of it any more."""
+    """The specification still lists «X-20», and the table of its base drawing has no row of it any more; a table of
+    one variant keeps it, or no variant would be left to read."""
     found = [
         (part, drawing)
         for unit in kit.units()
         for part in unit.parts
         if part.lengths
         and (drawing := kit.drawing(part.designation)) is not None
+        and len(drawing.variants) > 2
         and not {part.designation, *(v.designation for v in part.shown)} & kit.touched
     ]
     if not found:
