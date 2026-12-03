@@ -301,14 +301,14 @@ def _title_block(
     sh.rect(X, Y, X + 185, Y + height, width=0.7)
     # left part: changes and signatures
     cols = [0, 7, 17, 40, 55, 65]
+    # GOST 2.104: the change record table has four rows over its header in form 1 and two in form 2
+    change_rows = 2 if spec_form else 4
+    header_y = Y + change_rows * 5
     for c in cols[1:-1]:
-        sh.line(X + c, Y, X + c, Y + 25)
+        sh.line(X + c, Y, X + c, header_y + 5)
     sh.line(X + 65, Y, X + 65, Y + height, width=0.7)
     for r in range(1, height // 5):
         sh.line(X, Y + r * 5, X + 65, Y + r * 5)
-    change_rows = 4 if not spec_form else 4
-    # the header of the changes table is the 5th row
-    header_y = Y + change_rows * 5
     for (c0, c1), label in zip(pairwise(cols), ["Изм.", "Лист", "№ докум.", "Подп.", "Дата"], strict=True):
         sh.text_center(X + c0, X + c1, header_y + 4, label, 2.5)
     for i, ch in enumerate(sorted(d.changes, key=lambda c: -c.number)[:change_rows]):
@@ -317,8 +317,16 @@ def _title_block(
         sh.text_center(X + cols[1], X + cols[2], yb, "—", 2.5)
         sh.text(X + cols[2] + 0.8, yb, ch.notice, 2.5, max_width=21.4)
         sh.text_center(X + cols[4], X + cols[5], yb, ch.date, 2.5)
-    roles = ["Разраб.", "Пров.", "Т.контр.", "", "Н.контр.", "Утв."]
-    names = ["Иванов", "Петров", "", "", "Сидорова", "Кузнецов"]
+    roles = (
+        ["Разраб.", "Пров.", "", "Н.контр.", "Утв."]
+        if spec_form
+        else ["Разраб.", "Пров.", "Т.контр.", "", "Н.контр.", "Утв."]
+    )
+    names = (
+        ["Иванов", "Петров", "", "Сидорова", "Кузнецов"]
+        if spec_form
+        else ["Иванов", "Петров", "", "", "Сидорова", "Кузнецов"]
+    )
     for i, (role, name) in enumerate(zip(roles, names, strict=True)):
         yb = header_y + 5 * (i + 1) + 4
         if yb > Y + height:
