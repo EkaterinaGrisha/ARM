@@ -95,8 +95,10 @@ VERSIONS = {
         Parameters(kits=150, seed=26, structures=dataclasses.asdict(kits.TEST_REVIEW), min_structures=30),
         MANIFEST_V2,
     ),
+    # with 150 kits the codes of makers lengthen the specifications, fewer fit A4 with their drawing, and
+    # drop_combined_part would be planted 22 times
     "v3": (
-        Parameters(kits=150, seed=41, structures=dataclasses.asdict(kits.REAL_REVIEW), min_structures=30),
+        Parameters(kits=210, seed=41, structures=dataclasses.asdict(kits.REAL_REVIEW), min_structures=30),
         MANIFEST_V3,
     ),
 }
