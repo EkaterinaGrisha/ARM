@@ -231,6 +231,50 @@ SORTAMENTS = {
 }
 
 
+# names of flat parts that start with the word «Лист», which is also a label of the title block
+SHEET_NAMES = ("Лист", "Лист опорный", "Лист боковой", "Лист монтажный", "Лист усиления", "Лист днища")
+# names of parts by the kind of their sketch that one pair of letters OCR confuses turns into another Russian word:
+# «Труба» into «Труда», «Балка» into «Болка», «Фара» into «Фора»
+TERM_NAMES = {
+    "shaft": ("Труба", "Труба соединительная", "Труба распорная"),
+    "bracket": ("Балка", "Балка поперечная", "Балка опорная"),
+    "disc": ("Фара", "Фланец фары"),
+}
+# items of «Прочие изделия» under the code of their maker in the column of the designation, as ARM writes them: Latin
+# letters, a fraction, brackets and a decimal comma, none of which a designation of GOST 2.201 has; invented codes
+CODED_ITEMS = (
+    ("HLX 06/12 (24В)", "Реле поворотов"),
+    ("KRT K0215.010X16", "Фиксатор пружинный"),
+    ("HYD 12.2 20х1,5 (90)", "Рукав высокого давления"),
+    ("32/18", "Хомут червячный"),
+    ("ФН-2 (24В)", "Фонарь освещения"),
+    ("FPT 2410-03", "Фильтр топливный"),
+    ("WS 25х2,5", "Шайба стопорная"),
+    ("ISO 4762 M8x20", "Винт с внутренним шестигранником"),
+)
+
+
+def calibrated(sketch: str, material: Material, rng: random.Random) -> str | None:
+    """Rolled stock whose profile or grade writes a Roman numeral or a field of tolerance in Latin letters: sheet of
+    GOST 4041 or GOST 9045 by its category, calibrated hexagon of GOST 8560 or round of GOST 7417 «h11»; none for a
+    kind of part not made of such stock, a casting or a grade of no steel."""
+    if material.grade in ("iron", "aluminium", "bronze"):
+        return None
+    grade = material.text.replace("Сталь 3 ", "Ст3сп ").removeprefix("Сталь ").split(" ГОСТ")[0]
+    roman = rng.choice(("I", "II", "III", "IV"))
+    match sketch:
+        case "bracket" | "disc":
+            t = rng.choice(("2,0", "3,0", "4,0", "6,0", "8,0"))
+            if rng.random() < 0.5:
+                return f"Лист\nБ-ПН-О-{t} ГОСТ 19903-2015\n{grade}-2-{roman}-Т ГОСТ 4041-71"
+            return f"Лист\nБ-ПН-О-{t} ГОСТ 19904-90\n3-{roman}-ВГ-08кп ГОСТ 9045-93"
+        case "nut":
+            return f"Шестигранник\n{rng.choice(('27', '32', '41'))}-h11 ГОСТ 8560-78\n{grade}-В ГОСТ 1051-73"
+        case "shaft" | "gear":
+            return f"Круг\nh11-{rng.choice(('30', '40', '50'))} ГОСТ 7417-75\n{grade}-В ГОСТ 1051-73"
+    return None
+
+
 def sortament(sketch: str, material: Material, rng: random.Random) -> str | None:
     """The material of a part of the kind ``sketch`` as rolled stock of ``material``: the word, the profile and the
     grade with their standards, one per line; none for a casting or a grade of no steel."""

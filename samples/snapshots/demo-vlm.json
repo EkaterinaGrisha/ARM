@@ -139,9 +139,9 @@
    "file_name": "АРМ.303411.000 Редуктор колёсный.pdf",
    "path": "Спецификации/АРМ.303411.000 Редуктор колёсный.pdf",
    "first_page": null,
-   "size_bytes": 20157,
+   "size_bytes": 20263,
    "media_type": "application/pdf",
-   "sha256": "e1841063aec93ae85d3c23ac294cd7ff82f1a625854c915a8a0b441a525fa5f8",
+   "sha256": "94f8b62a231ee14de69f4c1988c1b988072c16098f6e0e5ecb12265d68605e52",
    "pages": [
     {
      "number": 1,
@@ -178,9 +178,9 @@
    "file_name": "АРМ.303411.100 Корпус в сборе.pdf",
    "path": "Спецификации/АРМ.303411.100 Корпус в сборе.pdf",
    "first_page": null,
-   "size_bytes": 18175,
+   "size_bytes": 18287,
    "media_type": "application/pdf",
-   "sha256": "ead8637d1511d53e4ac2405dea04d4f1cfd45640c656a5b14b1b59831006ef2f",
+   "sha256": "07fdda709a153428429524fa872cd8d7269350f37c63161fb3214fb755fc41d2",
    "pages": [
     {
      "number": 1,
@@ -208,9 +208,9 @@
    "file_name": "АРМ.303411.200 Вал ведомый в сборе.pdf",
    "path": "Спецификации/АРМ.303411.200 Вал ведомый в сборе.pdf",
    "first_page": null,
-   "size_bytes": 18153,
+   "size_bytes": 18265,
    "media_type": "application/pdf",
-   "sha256": "744a140129c6f30b71f620ce849171607e4fa4d5b56e2b64d599f6334e88cd56",
+   "sha256": "91b7d2af10abc830923efbd180095544a90e34177bf6ba34aaba028456e44ce7",
    "pages": [
     {
      "number": 1,
@@ -848,9 +848,9 @@
      "page": 1,
      "bbox": [
       0.1085,
-      0.9016,
+      0.868,
       0.3971,
-      0.9149
+      0.8812
      ],
      "text": "3 — АРМ.И.0587-25 06.25",
      "method": "text_layer",
@@ -2444,9 +2444,9 @@
      "page": 1,
      "bbox": [
       0.1096,
-      0.9016,
+      0.868,
       0.3966,
-      0.9149
+      0.8812
      ],
      "text": "1 — АРМ.И.0412-25 03.25",
      "method": "text_layer",

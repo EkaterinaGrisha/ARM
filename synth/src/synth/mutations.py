@@ -54,6 +54,7 @@ STRUCTURES = (
     "position_of_self",
     "duplicate_other_part",
     "foreign_picture",
+    "drop_length_row",
 )
 
 
@@ -552,6 +553,7 @@ def drop_mirror_note(kit: Kit) -> bool:
         for unit in kit.units()
         for part in unit.parts
         if part.shown
+        and not part.lengths
         and (drawing := kit.drawing(part.designation)) is not None
         and not {part.designation, *(v.designation for v in part.shown)} & kit.touched
     ]
@@ -562,6 +564,29 @@ def drop_mirror_note(kit: Kit) -> bool:
     kit.touched |= {part.designation, *(v.designation for v in part.shown)}
     for variant in part.shown:
         kit.expect("missing_drawing", variant.designation, "B1.MISSING.001", "drop_mirror_note")
+    return True
+
+
+@_mutation("documents", "Убрать строку исполнения из таблицы «№ | Обозначение | L, мм» базового чертежа")
+def drop_length_row(kit: Kit) -> bool:
+    """The specification still lists «X-20», and the table of its base drawing has no row of it any more; a table of
+    one variant keeps it, or no variant would be left to read."""
+    found = [
+        (part, drawing)
+        for unit in kit.units()
+        for part in unit.parts
+        if part.lengths
+        and (drawing := kit.drawing(part.designation)) is not None
+        and len(drawing.variants) > 2
+        and not {part.designation, *(v.designation for v in part.shown)} & kit.touched
+    ]
+    if not found:
+        return False
+    rng = _own(kit, "drop_length_row")
+    part, drawing = rng.choice(found)
+    gone = drawing.variants.pop(rng.randrange(1, len(drawing.variants)))
+    kit.touched |= {part.designation, *(v.designation for v in part.shown)}
+    kit.expect("missing_drawing", gone.designation, "B1.MISSING.001", "drop_length_row")
     return True
 
 

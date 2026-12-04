@@ -33,6 +33,7 @@ class Part:
     # no drawing of their own, and their ``shown_on`` is this designation
     shown: list[Part] = field(default_factory=list)
     shown_on: str = ""
+    lengths: bool = False  # the variants it shows differ by length, in a table «№ | Обозначение | L, мм»
 
 
 @dataclass
@@ -47,6 +48,7 @@ class Unit:
     parts: list[Part] = field(default_factory=list)
     standard: list[tuple[str, int]] = field(default_factory=list)
     other: list[tuple[str, int]] = field(default_factory=list)
+    coded: list[tuple[str, str, int]] = field(default_factory=list)  # code of the maker, name, quantity
     materials: list[tuple[str, str, str]] = field(default_factory=list)  # name, quantity, unit of measure
     variants: list[str] = field(default_factory=list)  # a group assembly: the designations of its variants, base first
     used: list[str] = field(default_factory=list)  # the variants of a group assembly its parent holds
