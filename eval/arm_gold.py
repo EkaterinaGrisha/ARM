@@ -23,6 +23,7 @@ data/arm/gold/second/<kit>.json, into eval/results/arm-gold-<kit>-second[-vlm].
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import io
 import json
@@ -54,6 +55,10 @@ PRIVATE = ARM / "eval"
 CACHE = ROOT / "data" / "cache"
 OUT = Path(__file__).resolve().parent / "results"
 BINS = (0.0, 0.3, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95)  # lower bounds of the confidence bins
+# difflib ratio of the normalized texts at which a row of the gold left without an exact pair takes the row of the
+# report most like it: a name read with a few wrong letters scores 0.85–0.97 on arm-1 and arm-2, two names differing
+# by a word, «Втулка» and «Втулка распорная», below 0.8
+SIMILAR = 0.8
 
 
 def report_of(kit: str, vlm: bool, cache: bool, rescore: bool) -> tuple[Report, Designations, dict[str, Any]]:
@@ -181,8 +186,9 @@ def block1(
 
 
 def pair_rows(want: list[RowTruth], got: list[SpecRow]) -> list[SpecRow | None]:
-    """For each row of the gold, the row of the report with the same designation, else with the same name, one to
-    one; a row of the gold «-01» under a full designation pairs by the designation as written too."""
+    """For each row of the gold, the row of the report with the same designation, else with the same name, else the
+    one most like it, one to one; a row of the gold «-01» under a full designation pairs by the designation as written
+    too. A row read with a wrong letter in its name is then a row with a wrong name, not a lost row."""
     free = list(got)
     pairs: list[SpecRow | None] = [None] * len(want)
     for field in ("designation", "name"):
@@ -195,7 +201,28 @@ def pair_rows(want: list[RowTruth], got: list[SpecRow]) -> list[SpecRow | None]:
             if pairs[i] is None and match is not None:
                 pairs[i] = match
                 free.remove(match)
+    order = {id(r): j / len(got) for j, r in enumerate(got)}
+    likeness = sorted(
+        (-_likeness(row, r), abs(i / len(want) - order[id(r)]), i, order[id(r)], r)
+        for i, row in enumerate(want)
+        if pairs[i] is None
+        for r in free
+    )
+    for score, _, i, _, r in likeness:
+        if -score >= SIMILAR and pairs[i] is None and r in free:
+            pairs[i] = r
+            free.remove(r)
     return pairs
+
+
+def _likeness(want: RowTruth, got: SpecRow) -> float:
+    """How alike the designations or the names of two rows are, the more alike of the two."""
+    scores = [
+        difflib.SequenceMatcher(None, scoring.norm(a), scoring.norm(b.value)).ratio()
+        for a, b in ((want.designation, got.designation), (want.name, got.name))
+        if a and b is not None and b.value
+    ]
+    return max(scores, default=0.0)
 
 
 class KitScorer(Scorer):

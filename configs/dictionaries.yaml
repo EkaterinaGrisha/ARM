@@ -11,6 +11,9 @@ spec_sections:                   # specification sections, GOST 2.106, and the p
   Материалы: material
   Комплекты: other_item
 needs_drawing: [part, document]  # node kinds that need their own document in the kit
+# sections whose column of the designation holds the code of a maker, «KRT K0215.010X16», «32/18», not a designation
+# of GOST 2.201: on a page image it is read with all the characters of the recognizer, not those of a designation
+code_sections: [Стандартные изделия, Прочие изделия, Материалы]
 no_drawing_mark: БЧ              # «без чертежа»: the whole format column (GOST 2.106) or a word of the note
 no_drawing_misreads: {Б: "56", Ч: "4"}  # the digits OCR reads the letters of the mark as in the narrow format
                                  # column: «Б4», «64», «54»; no format of GOST 2.301 is written so, all start with «А»
@@ -125,8 +128,9 @@ latin_lookalikes:                # Latin letters typed or recognized instead of 
   "y": "у"
 lettering:                       # Latin letters PP-OCRv5 reads for Cyrillic letters of the GOST type inside a Russian
   "n": "п"                       # word, with latin_lookalikes, in the lines of a page image outside the title block
-  "u": "и"                       # (ADR-0036): «nоверхности», «doпуски»
-  "d": "д"
+  "u": "и"                       # (ADR-0036) and in the cells of models.yaml ocr.cells.letters: «nоверхности»,
+  "d": "д"                       # «doпуски», «FОСТ»
+  "F": "Г"
 lettering_pairs:                 # Cyrillic letters of the GOST type OCR reads one for the other: a word missing from the
   - "бд"                         # lexicon (models.yaml, ocr.lexicon) becomes the one word of it it turns into by these
   - "бв"                         # pairs, «необрадотанных» → «необработанных» (ADR-0037)
@@ -134,6 +138,7 @@ lettering_pairs:                 # Cyrillic letters of the GOST type OCR reads o
   - "уц"
   - "тп"
   - "тм"
+  - "иу"
 lexicon_stems:                   # stems of words of drawings the Hunspell dictionary lacks: a word starting with one is
   - "платик"                     # a word of the lexicon
   - "бобышк"
@@ -141,6 +146,14 @@ lexicon_stems:                   # stems of words of drawings the Hunspell dicti
   - "полумуфт"
   - "шлицев"
   - "нитроцемент"
+drawing_terms:                   # stems of names of parts, rolled stock and materials (ADR-0037). In a cell of a name, a
+                                 # material or a note (models.yaml, ocr.cells.letters) a word of the lexicon that the
+                                 # pairs turn into one term only becomes that term: «Труда» → «Труба», «Столь» →
+                                 # «Сталь». The pairs of a word of a drawing make a Russian word of another meaning
+  [балк, бобышк, боков, болт, бронз, вал, винт, втулк, гайк, датчик, кожух, кольц, колес, корпус, крышк, кронштейн,
+   круг, латун, лобов, лист, панел, пластин, планк, полос, пружин, рам, реле, ротор, рукав, рычаг, салон, сборе,
+   стакан, стал, стекл, стойк, ступиц, труб, уголок, упор, фар, фланец, фланц, фонар, хомут, цапф, чугун, шайб,
+   швеллер, шестерн, шестигран, шпильк, штуцер]
 digit_lookalikes:                # Cyrillic letters recognized instead of digits in the number part of a designation
   "О": "0"
   "о": "0"
@@ -155,6 +168,21 @@ range_dots: '(?<=\d)\s?(?:\.\.|…)\s?(?=\d)'  # a range «45...50» read with t
                                  # again: three dots. One dot stays, «ГОСТ 30893.1» writes it
 half_grade: '[+±]?\s?[IlІ|][TТ](?=\d{1,2}\s?/\s?2)'  # «±IT14/2» of the general tolerances of GOST 30893.1 read
                                  # by OCR as «+lТ14/2» or «±|Т14/2»: «±IT», always with its sign
+numerator: '[IlІ|/][TТ](\d{1,2})'  # a word that is the numerator «IT14» of «±IT14/2» written in two storeys
+fraction_rest: '(?:±|\+-|\+|\*)\s?-?\s?2?\s?["”]?\s?(?P<tail>[.,:;]?)\s*$'  # what OCR leaves of that fraction at
+                                 # the end of its line, the numerator gone: «± 2.», «+2:», «+-»; «±» read «*» too
+# numbers OCR reads as letters (digit_lookalikes) where a code of a standard puts digits, in the lines read again:
+# the thickness of a plating of GOST 9.306 after the symbol of its metal, «Цбхр» → «Ц6хр», and the number of a paint
+# of GOST 9825 after its base, «ФЛ-ОЗК» → «ФЛ-03К»
+code_digits:
+  - '(?<![А-Яа-яЁё])(?:Ц|Кд|Н|Х|М|О|Ср)(?P<digits>[\dОЗб]{1,2})(?=\.?(?:хр|фос|окс|прм|кх)(?![А-Яа-яЁё]))'
+  - '(?<![А-Яа-яЁё])(?:АК|БТ|ВЛ|ГФ|КО|МЛ|МС|НЦ|ПФ|УР|ФЛ|ХВ|ХС|ЭП|ЭФ)-(?P<digits>[\dОЗб]{2,4})(?![\dА-Яа-яЁё]{2})'
+code_lookalikes:                 # characters OCR reads for letters of a document code of GOST 2.102 after a designation:
+  "5": "Б"                       # «С5», «СВ» → «СБ», when the code read is no code and one code comes of it so
+  "6": "Б"
+  "В": "Б"
+name_mark: '^(?:[A-Za-zа-яё]|["''«»„“”])\s+(?=[А-ЯЁ])'  # a speck left of a name read as a letter or a quote, «D Втулка»:
+                                 # a name starts with its capital
 
 heat_treatments:                 # the first match names the treatment, so a compound one comes before its part
   - {pattern: "нитроцемент", name: Нитроцементация}

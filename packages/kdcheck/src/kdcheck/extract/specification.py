@@ -358,7 +358,10 @@ def _parse_rows(
     «q0», «q1»… of a group specification by variant B."""
     # OCR misreads a header; a text layer does not, and its «деталь» is the second line of a name
     close = similarity if page.method == "ocr" else 1.0
-    for cells in clusters:
+    for read in clusters:
+        # a page image gives the designation read with every character too: the code of a maker in its sections
+        code = read.get("code")
+        cells = {k: v for k, v in read.items() if k != "code"}
         if not cells:
             continue
         # no row writes a format alone: on a text layer it is a letter at the edge of the table, on a page image the
@@ -387,10 +390,26 @@ def _parse_rows(
         if not has_identity and rows and rows[-1].source and rows[-1].source.page == page.number:
             _append_continuation(doc, page, rows[-1], cells)
             continue
-        row = _make_row(doc, page, len(rows) + 1, state.section, cells, eskd, variants)
+        coded = state.section in eskd.words.code_sections or (
+            state.section is None and code is not None and _foreign(code, text.get("designation", ""), eskd)
+        )
+        if coded and code:
+            cells = {**cells, "designation": code}
+        row = _make_row(doc, page, len(rows) + 1, state.section, cells, eskd, variants, coded=coded)
         row.variant = state.variant
         _expand_shortened(row, rows, eskd)
         rows.append(row)
+
+
+def _foreign(code: list[Word], strict: str, eskd: Designations) -> bool:
+    """Whether a row of no known section, on a later sheet kept in a file of its own, holds the code of a maker: its
+    designation read with its own characters is no designation of GOST 2.201, and read with every character it has
+    one a designation never has, a Latin letter of no Cyrillic lookalike, «/» or «,». Not a bracket: the «С» of the
+    GOST type is read so."""
+    text = " ".join(w.text for w in code)
+    latin = eskd.words.latin_lookalikes
+    odd = re.search(r"[/,]", text) or any(ch.isascii() and ch.isalpha() and ch not in latin for ch in text)
+    return bool(odd) and eskd.normalize_designation(strict) is None
 
 
 def _same_letters(text: str, wanted: str, similarity: float) -> bool:
@@ -474,7 +493,10 @@ def _make_row(
     cells: dict[str, list[Word]],
     eskd: Designations,
     variants: list[str],
+    *,
+    coded: bool = False,
 ) -> SpecRow:
+    """A row of ``cells``; in a section of codes of makers its designation stays as read."""
     row = SpecRow(id=f"{doc.id}-r{index}", section=section)
     all_words = [w for ws in cells.values() for w in ws]
     for field, words in cells.items():
@@ -486,7 +508,7 @@ def _make_row(
             if column < len(variants) and (quantity := _quantity(raw, eskd)) is not None:
                 row.quantities[variants[column]] = Extracted(value=quantity, raw=raw, source=source)
             continue
-        if field == "designation":
+        if field == "designation" and not coded:
             value = eskd.normalize_designation(raw) or raw
         elif field == "quantity":
             value = _quantity(raw, eskd)

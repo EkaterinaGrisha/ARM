@@ -25,8 +25,8 @@ from kdcheck.config import RegionRules, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout import raster
 from kdcheck.ocr import tesseract
-from kdcheck.ocr.lexicon import correct, lexicon
-from kdcheck.ocr.lines import letters_for_digits
+from kdcheck.ocr.lexicon import correct, latin_words, lexicon
+from kdcheck.ocr.lines import cyrillic_words, digits_for_letters, document_code, letters_for_digits
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -107,6 +107,9 @@ def find(
     return found
 
 
+CODE = "code"  # the column of the designation read with every character, for a code of a maker
+
+
 def _boxes(table: raster.Table, spans: list[tuple[float, float]], top: float, bottom: float) -> list[raster.Box]:
     return [(table.left + left * table.s, top, table.left + right * table.s, bottom) for left, right in spans]
 
@@ -120,7 +123,9 @@ def _read_row(
     place: Place,
 ) -> Row:
     """The words of a specification row, column by column; none for an empty row. The quantity of each variant of a
-    group specification is the column «q0», «q1»… in the order of the variants."""
+    group specification is the column «q0», «q1»… in the order of the variants. The designation is read once more
+    with every character of the recognizer, as the column «code»: in a section of purchased items it is the code of
+    a maker, which the parse of the specification takes there (dictionaries.yaml, code_sections)."""
     top, bottom = row
     names = [*table.columns, *(f"q{k}" for k in range(len(table.variants)))]
     spans = [*table.columns.values(), *table.variants]
@@ -129,6 +134,8 @@ def _read_row(
         field = "quantity" if name.startswith("q") and name[1:].isdigit() else name
         if found := [w for line in read_cell(gray, corner, box, settings, place, field) for w in line.words]:
             words[name] = found
+            if name == "designation":
+                words[CODE] = [w for line in read_cell(gray, corner, box, settings, place, CODE) for w in line.words]
     return words
 
 
@@ -226,18 +233,34 @@ def read_cell(
             to_page,
             cells.characters.get(field),
         )
+    words = settings.dictionaries
+    if field in ("designation", "first_use"):
+        return [_coded(ln, words.document_codes, words.code_lookalikes) for ln in found]
+    if field == "archive_number":
+        digits = (words.digit_lookalikes, words.latin_lookalikes)
+        return [replace(ln, text=digits_for_letters(ln.text, *digits)) for ln in found]
     if field not in cells.letters:
         return found
-    words, vocabulary = settings.dictionaries, lexicon(settings)
+    vocabulary = lexicon(settings)
 
     def fix(text: str) -> str:
         text = letters_for_digits(text, words.letter_lookalikes)
+        text = cyrillic_words(text, words.latin_lookalikes, words.lettering)
         if vocabulary is None:
             return text
-        limits = settings.models.ocr.lexicon
-        return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes)
+        limits, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
+        text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, limits.min_length, limits.max_changes)
+        return correct(
+            text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes, words.drawing_terms
+        )
 
     return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]
+
+
+def _coded(line: Line, codes: tuple[str, ...], lookalikes: dict[str, str]) -> Line:
+    """``line`` with its document code read with a lookalike made the code; a row of a table takes its words."""
+    text = document_code(line.text, codes, lookalikes)
+    return line if text == line.text else replace(line, text=text, words=[Word(text, line.bbox, line.engine)])
 
 
 def ppocr_reader(settings: Settings) -> Recognizer | None:

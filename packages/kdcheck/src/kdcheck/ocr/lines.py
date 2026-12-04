@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
@@ -22,7 +22,7 @@ from PIL import Image
 from kdcheck.config import OcrLines, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout.raster import WHITE, Placement
-from kdcheck.ocr.lexicon import Lexicon, correct, lexicon
+from kdcheck.ocr.lexicon import Lexicon, correct, latin_words, lexicon
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -100,6 +100,35 @@ def digits_for_letters(text: str, digits: Mapping[str, str], latin: Mapping[str,
     return "".join(chars)
 
 
+def code_digits(text: str, patterns: Iterable[str], digits: Mapping[str, str]) -> str:
+    """``text`` with the letters of ``digits`` read as their digits in the group «digits» of each code of
+    ``patterns``: «Цбхр» → «Ц6хр», «ФЛ-ОЗК» → «ФЛ-03К»."""
+    table = str.maketrans(dict(digits))
+
+    def fix(m: re.Match[str]) -> str:
+        a, b = m.start("digits") - m.start(), m.end("digits") - m.start()
+        return m.group(0)[:a] + m.group("digits").translate(table) + m.group(0)[b:]
+
+    for pattern in patterns:
+        text = re.sub(pattern, fix, text)
+    return text
+
+
+def document_code(text: str, codes: Sequence[str], lookalikes: Mapping[str, str]) -> str:
+    """A designation ending with a document code read with a lookalike, «АБВГ.110.00 С5», with the code: the one of
+    ``codes`` that ``lookalikes`` make of it, after a space. A code, or a number of a designation, stays."""
+    m = re.search(r"(?<=[\d.])\s?([А-ЯЁ][А-ЯЁ0-9]{1,2})$", text)
+    if m is None or m.group(1) in codes:
+        return text
+    token = m.group(1)
+    found = {
+        c
+        for c in codes
+        if len(c) == len(token) and all(a == b or lookalikes.get(a) == b for a, b in zip(token, c, strict=True))
+    }
+    return f"{text[: m.start()]} {found.pop()}" if len(found) == 1 else text
+
+
 def finish(text: str, settings: Settings, vocabulary: Lexicon | None) -> str:
     """``text`` of a line outside the title block with the rules of the dictionaries: lookalikes of letters and digits
     in their places, a range with three dots, a half grade with its sign, and letters of the GOST type corrected by
@@ -107,10 +136,12 @@ def finish(text: str, settings: Settings, vocabulary: Lexicon | None) -> str:
     words = settings.dictionaries
     text = cyrillic_words(letters_for_digits(text, words.letter_lookalikes), words.latin_lookalikes, words.lettering)
     text = digits_for_letters(text, words.digit_lookalikes, words.latin_lookalikes)
+    text = code_digits(text, words.code_digits, words.digit_lookalikes)
     text = re.sub(words.half_grade, "±IT", re.sub(words.range_dots, "...", text))
     if vocabulary is None:
         return text
-    rules = settings.models.ocr.lexicon
+    rules, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
+    text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, rules.min_length, rules.max_changes)
     return correct(text, vocabulary, words.lettering_pairs, rules.min_length, rules.max_changes)
 
 
@@ -170,7 +201,40 @@ def reread(
         text = finish(text, settings, vocabulary)
         out.append(dataclasses.replace(ln, bbox=(x0, y0, x1, y1), text=text, confidence=confidence, engine=engine))
     out = [ln for ln in out if not any(_inside(ln.bbox, box) for box in widened)]
+    out = fractions(out, words.numerator, words.fraction_rest, rules.lines.fraction_reach)
     return item_numbers(out, grey, scale, origin, block, settings, reader)
+
+
+def fractions(lines: list[Line], numerator: str, rest: str, reach: float) -> list[Line]:
+    """``lines`` with «±IT14/2» written in two storeys put back together. The detector takes the numerator «IT14», a
+    line above its denominator, for a line of its own or for the end of the short line above, «*Размеры для справок.
+    IT14», and leaves «± 2.» on its line. A numerator word standing within ``reach`` line heights above the last word
+    of a line ending so goes back into it; a line left empty goes."""
+    top, end = re.compile(numerator), re.compile(rest)
+    out = list(lines)
+    for i, low in enumerate(out):
+        found = end.search(low.text) if not low.vertical and low.words else None
+        if found is None:
+            continue
+        h, last = low.bbox[3] - low.bbox[1], max(low.words, key=lambda w: w.bbox[2])
+        above = [
+            (j, w, m)
+            for j, up in enumerate(out)
+            if j != i and not up.vertical
+            for w in up.words
+            if (m := top.fullmatch(w.text.strip()))
+            and abs(w.cx - last.cx) <= reach * h
+            and low.bbox[1] - reach * h <= w.cy <= low.bbox[1] + h / 2
+        ]
+        if not above:
+            continue
+        j, word, m = min(above, key=lambda a: abs(a[1].cx - last.cx))
+        up = out[j]
+        at = up.text.rfind(word.text.strip())
+        text = (up.text[:at] + up.text[at + len(word.text.strip()) :]).strip() if at >= 0 else up.text
+        out[j] = dataclasses.replace(up, text=text, words=[w for w in up.words if w is not word])
+        out[i] = dataclasses.replace(low, text=f"{low.text[: found.start()].rstrip()} ±IT{m.group(1)}/2{found['tail']}")
+    return [ln for ln in out if ln.text]
 
 
 def _inside(bbox: tuple[float, float, float, float], box: tuple[float, float, float, float]) -> bool:

@@ -51,9 +51,13 @@ ocr:
                                  # PP-OCRv5 reads only these too, a Latin lookalike counting for its Cyrillic letter
       designation: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # GOST 2.201
       changes: "0123456789"
-      archive_number: "0123456789-./"  # an inventory number
+      archive_number: "0123456789-./АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ"  # an inventory number, with the code of the
+                                 # organization in front at some makers, «АБВГ-5311»: its digits are taken back from
+                                 # their letters (dictionaries.yaml, digit_lookalikes)
       first_use: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # a designation
-      material: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,-/
+      material: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,-/IVh
+                                 # with the Roman numerals of a category of rolled stock, «20-2-IV-Т», and the field
+                                 # of tolerance of a calibrated profile, «32-h11»; not «X», read for «Х» of «40Х»
     letters: [name, material, note]  # cells whose digit between Cyrillic letters is a letter (dictionaries.yaml,
                                  # letter_lookalikes): not a designation, a quantity or a mass
   lines:                         # lines of a drawing that Tesseract finds on the page outside its title block (ADR-0030)
@@ -68,6 +72,8 @@ ocr:
                                  # left of its line while no gap in it is wider: Tesseract loses a designation in the
                                  # slanted type of GOST in front of «зеркальное изображение»
     note_reach: 25               # of the line height: how far left of the line that ink is looked for
+    fraction_reach: 2            # of the line height: the numerator «IT14» of «±IT14/2» in two storeys stands this near
+                                 # the rest of its fraction, across and above: on the sheets of ARM a line above
   ppocr:                         # the PP-OCRv5 text line recognizer for East Slavic languages (ADR-0024), Apache-2.0:
                                  # 8 MB, about 4 ms a cell on the CPU through onnxruntime. scripts/fetch_ppocr.sh takes
                                  # the files of the revision from Hugging Face, checks them and makes models/ppocr

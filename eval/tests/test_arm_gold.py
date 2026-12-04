@@ -28,6 +28,22 @@ def test_rows_pair_by_designation_then_by_name_and_a_variant_by_the_designation_
     assert [r.id if r else None for r in arm_gold.pair_rows(want, got)] == ["r3", "r1", "r2", None]
 
 
+def test_a_row_read_with_a_wrong_letter_pairs_with_the_row_most_like_it_and_an_unread_one_stays_unpaired():
+    want = [
+        RowTruth(section="Стандартные изделия", name="Шайба 8 65Г ГОСТ 6402-70"),
+        RowTruth(section="Стандартные изделия", name="Шайба 12 65Г ГОСТ 6402-70"),
+        RowTruth(section="Стандартные изделия", name="Втулка распорная"),
+        RowTruth(section="Прочие изделия", designation="HLX 06/12 (24В)", name="Реле поворотов"),
+    ]
+    got = [
+        row(1, None, "Шайба 8 65Г FОСТ 6402-70"),
+        row(2, None, "Шайба 12 65Г FОСТ 6402-70"),
+        row(3, None, "Втулка"),
+        row(4, "НLХ 0612 24В", "Реле поборотов"),
+    ]
+    assert [r.id if r else None for r in arm_gold.pair_rows(want, got)] == ["r1", "r2", None, "r4"]
+
+
 def test_block1_counts_found_missed_and_extra_by_type_and_a_second_finding_of_one_designation_is_extra():
     truth = KitTruth(
         root="",
