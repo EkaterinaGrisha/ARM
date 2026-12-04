@@ -427,6 +427,20 @@ def test_a_column_of_the_binding_field_is_read_turned_upright(settings, monkeypa
     assert (x0 / PX, y0 / PX, x1 / PX, y1 / PX) == pytest.approx((13.5, 297 - 29.5, 19.5, 297 - 5.5), abs=1.5)
 
 
+def test_the_change_column_of_form_2_ends_over_its_header(settings, monkeypatch):
+    """GOST 2.104, form 2: two rows of changes, then the header «Изм. Лист…» and «Разраб.»; the labels are not read
+    as changes."""
+    image = _sheet(settings, 2, (210, 297))
+    x, y = 210 - 5 - 185, 297 - 5 - 40
+    _ink(image, x + 2, y + 11)  # the label «Изм.» of the header row
+    _ink(image, x + 2, y + 16)  # the label «Разраб.»
+    monkeypatch.setattr(tesseract, "words", _reader({}))
+    regions = cells.find(image, 1.0, (0.0, 0.0), PX, settings)
+    assert regions.block.form == 2 and regions.cells["changes"] == [] and "changes" in regions.blank
+    _ink(image, x + 2, y + 6)  # an entry of the change record table, the row over the header
+    assert [ln.text for ln in cells.find(image, 1.0, (0.0, 0.0), PX, settings).cells["changes"]] == ["1"]
+
+
 def test_rows_of_a_table_come_by_column(settings, monkeypatch):
     spec = settings.forms.specification
     edges = sorted({edge for pair in spec.columns.model_dump().values() for edge in pair} - {0.0, 185.0})

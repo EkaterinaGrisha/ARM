@@ -81,7 +81,7 @@ title_block:                     # GOST 2.104
         litera: [135, 20, 150, 25]
         sheet: [150, 20, 165, 25]
         sheets: [165, 20, 185, 25]
-        changes: [0, 0, 7, 20]
+        changes: [0, 0, 7, 10]   # two rows of changes over the header: below it «Изм.» and «Разраб.» are labels
       lines:
         - [0, 0, 185, 0]
         - [0, 40, 185, 40]
