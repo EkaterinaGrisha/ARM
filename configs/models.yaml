@@ -51,9 +51,13 @@ ocr:
                                  # PP-OCRv5 reads only these too, a Latin lookalike counting for its Cyrillic letter
       designation: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # GOST 2.201
       changes: "0123456789"
-      archive_number: "0123456789-./"  # an inventory number
+      archive_number: "0123456789-./АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ"  # an inventory number, with the code of the
+                                 # organization in front at some makers, «АБВГ-5311»: its digits are taken back from
+                                 # their letters (dictionaries.yaml, digit_lookalikes)
       first_use: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789.-  # a designation
-      material: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,-/
+      material: АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,-/IVh
+                                 # with the Roman numerals of a category of rolled stock, «20-2-IV-Т», and the field
+                                 # of tolerance of a calibrated profile, «32-h11»; not «X», read for «Х» of «40Х»
     letters: [name, material, note]  # cells whose digit between Cyrillic letters is a letter (dictionaries.yaml,
                                  # letter_lookalikes): not a designation, a quantity or a mass
   lines:                         # lines of a drawing that Tesseract finds on the page outside its title block (ADR-0030)

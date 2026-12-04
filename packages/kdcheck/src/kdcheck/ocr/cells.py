@@ -26,7 +26,7 @@ from kdcheck.ingest.text import Line, Word
 from kdcheck.layout import raster
 from kdcheck.ocr import tesseract
 from kdcheck.ocr.lexicon import correct, latin_words, lexicon
-from kdcheck.ocr.lines import cyrillic_words, document_code, letters_for_digits
+from kdcheck.ocr.lines import cyrillic_words, digits_for_letters, document_code, letters_for_digits
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -229,6 +229,9 @@ def read_cell(
     words = settings.dictionaries
     if field in ("designation", "first_use"):
         return [_coded(ln, words.document_codes, words.code_lookalikes) for ln in found]
+    if field == "archive_number":
+        digits = (words.digit_lookalikes, words.latin_lookalikes)
+        return [replace(ln, text=digits_for_letters(ln.text, *digits)) for ln in found]
     if field not in cells.letters:
         return found
     vocabulary = lexicon(settings)
