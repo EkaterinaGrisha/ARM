@@ -4,6 +4,7 @@ says where they are, and a clean kit with them is as consistent as one without."
 import pypdfium2 as pdfium
 import pytest
 from synth.kits import Kit
+from synth.render import STACKED
 from synth.truth import DrawingTruth, SpecTruth, file_of
 
 from synth import kits
@@ -197,6 +198,16 @@ def test_requirements_and_materials_are_written_as_the_kits_of_arm_write_them(bu
             if drawing.stacked and stacked and drawing.file in kit.files:
                 text = _text(kit.files[drawing.file], 1).replace("\r\n", " ")
                 assert "IT" in text and "IT1" in text and not any(f"IT{g}/2" in text for g in range(8, 18))
+
+
+def test_the_counts_of_the_structures_of_writing_are_those_of_the_drawings(built):
+    for kit in built:
+        counts = kit.structure_counts()
+        drawings = kit.drawings
+        assert counts.get("apart", 0) == sum(d.tt_apart and bool(d.requirements) for d in drawings)
+        stacked = sum(d.stacked and any(STACKED.search(r) for r in d.requirements) for d in drawings)
+        assert counts.get("stacked", 0) == stacked
+        assert counts.get("sortament", 0) == sum("\n" in d.material for d in drawings)
 
 
 def test_a_clean_kit_with_structures_has_a_document_for_every_position(built):

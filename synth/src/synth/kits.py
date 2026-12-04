@@ -751,12 +751,12 @@ class Kit:
             counts["calibrated"] += bool(re.search(r"-(I|II|III|IV)-|h11", drawing.material))
             counts["plating6"] += any("Ц6" in r for r in drawing.requirements)
             counts["archive_letters"] += self.archive_letters
-        for spec in self.specs.values():
-            counts["coded"] += sum(r.section == "Прочие изделия" and bool(r.designation) for r in spec.rows)
-            counts["archive_letters"] += self.archive_letters
             counts["apart"] += drawing.tt_apart and bool(drawing.requirements)
             counts["stacked"] += drawing.stacked and any(STACKED.search(r) for r in drawing.requirements)
             counts["sortament"] += "\n" in drawing.material
+        for spec in self.specs.values():
+            counts["coded"] += sum(r.section == "Прочие изделия" and bool(r.designation) for r in spec.rows)
+            counts["archive_letters"] += self.archive_letters
         counts["shortened"] = sum(
             bool(r.written) for s in self.specs.values() if not s.group for r in s.rows if r.designation
         )
