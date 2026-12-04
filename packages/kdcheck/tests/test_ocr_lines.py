@@ -64,6 +64,38 @@ def test_a_digit_of_a_grade_or_beside_a_digit_stays():
         assert lines.letters_for_digits(text, twins) == text
 
 
+def _line(text: str, words: list[tuple[str, float, float]], top: float) -> Line:
+    """A line of ``words`` (text, left, right) whose box spans ``top`` to ``top`` + 4."""
+    return Line(
+        text=text,
+        bbox=(words[0][1], top, words[-1][2], top + 4),
+        size=3.5,
+        words=[Word(text=t, bbox=(a, top, b, top + 4)) for t, a, b in words],
+    )
+
+
+def _fractions(found: list[Line]) -> list[str]:
+    words = SETTINGS.dictionaries
+    return [ln.text for ln in lines.fractions(found, words.numerator, words.fraction_rest, 2)]
+
+
+def test_the_numerator_of_a_half_grade_in_two_storeys_goes_back_to_its_fraction():
+    above = _line("2. *Размеры для справок. IT14", [("2.", 10, 14), ("*Размеры", 16, 40), ("IT14", 101, 109)], 100)
+    below = _line("3. Общие допуски: H14, h14, ± 2.", [("3.", 10, 14), ("Общие", 16, 30), ("2.", 102, 108)], 104.5)
+    assert _fractions([above, below]) == ["2. *Размеры для справок.", "3. Общие допуски: H14, h14, ±IT14/2."]
+    alone = _line("/T12", [("/T12", 60, 68)], 96)
+    rest = _line("валов h12, остальных +-", [("валов", 10, 20), ("+-", 62, 66)], 100)
+    assert _fractions([alone, rest]) == ["валов h12, остальных ±IT12/2"]
+
+
+def test_a_numerator_far_from_the_rest_of_a_fraction_stays():
+    above = _line("2. *Размеры для справок. IT14", [("2.", 10, 14), ("IT14", 30, 38)], 100)
+    below = _line("3. Общие допуски: H14, h14, ± 2.", [("3.", 10, 14), ("2.", 102, 108)], 104.5)
+    lonely = _line("3. Общие допуски: H14, h14, ± 2.", [("3.", 10, 14), ("2.", 102, 108)], 104.5)
+    assert _fractions([above, below]) == [above.text, below.text]
+    assert _fractions([lonely]) == [lonely.text]
+
+
 def test_a_range_read_with_two_dots_gets_three_and_a_number_of_a_standard_keeps_its_dot():
     dots = SETTINGS.dictionaries.range_dots
     assert re.sub(dots, "...", "Закалить 45..50 HRC, h 2…3 мм") == "Закалить 45...50 HRC, h 2...3 мм"

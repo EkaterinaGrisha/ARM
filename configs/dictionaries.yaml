@@ -156,6 +156,9 @@ range_dots: '(?<=\d)\s?(?:\.\.|…)\s?(?=\d)'  # a range «45...50» read with t
                                  # again: three dots. One dot stays, «ГОСТ 30893.1» writes it
 half_grade: '[+±]?\s?[IlІ|][TТ](?=\d{1,2}\s?/\s?2)'  # «±IT14/2» of the general tolerances of GOST 30893.1 read
                                  # by OCR as «+lТ14/2» or «±|Т14/2»: «±IT», always with its sign
+numerator: '[IlІ|/][TТ](\d{1,2})'  # a word that is the numerator «IT14» of «±IT14/2» written in two storeys
+fraction_rest: '(?:±|\+-|\+|\*)\s?-?\s?2?\s?["”]?\s?(?P<tail>[.,:;]?)\s*$'  # what OCR leaves of that fraction at
+                                 # the end of its line, the numerator gone: «± 2.», «+2:», «+-»; «±» read «*» too
 
 heat_treatments:                 # the first match names the treatment, so a compound one comes before its part
   - {pattern: "нитроцемент", name: Нитроцементация}

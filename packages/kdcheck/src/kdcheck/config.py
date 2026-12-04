@@ -474,6 +474,8 @@ class Dictionaries(Section):
     letter_lookalikes: dict[str, str]
     range_dots: str
     half_grade: str  # pattern: a half grade «±IT14/2» read with «+» or a lookalike of «I»
+    numerator: str  # pattern: a word that is the numerator «IT14» of a half grade in two storeys, its grade a group
+    fraction_rest: str  # pattern: what is left of that fraction at the end of its line, its punctuation «tail»
     heat_treatments: tuple[Term, ...]
     layer_depth_marks: tuple[str, ...]
     general_tolerances: GeneralTolerances
@@ -505,7 +507,7 @@ class Dictionaries(Section):
         re.compile("|".join(value))
         return value
 
-    @field_validator("range_dots", "half_grade")
+    @field_validator("range_dots", "half_grade", "numerator", "fraction_rest")
     @classmethod
     def _pattern_compiles(cls, value: str) -> str:
         re.compile(value)
@@ -637,6 +639,7 @@ class OcrLines(Section):
     rule_height: Share  # of the height cut: a column of ink this tall is a ruled line
     note_gap: float = Field(gt=0)  # of the line height: the widest gap in the ink of a note left of its line
     note_reach: float = Field(gt=0)  # of the line height: how far left of a note its designation is looked for
+    fraction_reach: float = Field(gt=0)  # of the line height: how far from the rest of a fraction its numerator stands
 
 
 class OcrPpocr(Section):
