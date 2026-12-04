@@ -476,6 +476,9 @@ class Dictionaries(Section):
     half_grade: str  # pattern: a half grade «±IT14/2» read with «+» or a lookalike of «I»
     numerator: str  # pattern: a word that is the numerator «IT14» of a half grade in two storeys, its grade a group
     fraction_rest: str  # pattern: what is left of that fraction at the end of its line, its punctuation «tail»
+    code_digits: tuple[str, ...]  # patterns: codes of standards whose group «digits» holds digits
+    code_lookalikes: dict[str, str]  # characters read for letters of a document code
+    name_mark: str  # pattern: a speck left of a name read as a character
     heat_treatments: tuple[Term, ...]
     layer_depth_marks: tuple[str, ...]
     general_tolerances: GeneralTolerances
@@ -507,7 +510,15 @@ class Dictionaries(Section):
         re.compile("|".join(value))
         return value
 
-    @field_validator("range_dots", "half_grade", "numerator", "fraction_rest")
+    @field_validator("code_digits")
+    @classmethod
+    def _patterns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for pattern in value:
+            if "digits" not in re.compile(pattern).groupindex:
+                raise ValueError(f"в шаблоне нет группы digits: {pattern}")
+        return value
+
+    @field_validator("range_dots", "half_grade", "numerator", "fraction_rest", "name_mark")
     @classmethod
     def _pattern_compiles(cls, value: str) -> str:
         re.compile(value)

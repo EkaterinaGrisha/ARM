@@ -159,6 +159,18 @@ half_grade: '[+±]?\s?[IlІ|][TТ](?=\d{1,2}\s?/\s?2)'  # «±IT14/2» of the ge
 numerator: '[IlІ|/][TТ](\d{1,2})'  # a word that is the numerator «IT14» of «±IT14/2» written in two storeys
 fraction_rest: '(?:±|\+-|\+|\*)\s?-?\s?2?\s?["”]?\s?(?P<tail>[.,:;]?)\s*$'  # what OCR leaves of that fraction at
                                  # the end of its line, the numerator gone: «± 2.», «+2:», «+-»; «±» read «*» too
+# numbers OCR reads as letters (digit_lookalikes) where a code of a standard puts digits, in the lines read again:
+# the thickness of a plating of GOST 9.306 after the symbol of its metal, «Цбхр» → «Ц6хр», and the number of a paint
+# of GOST 9825 after its base, «ФЛ-ОЗК» → «ФЛ-03К»
+code_digits:
+  - '(?<![А-Яа-яЁё])(?:Ц|Кд|Н|Х|М|О|Ср)(?P<digits>[\dОЗб]{1,2})(?=\.?(?:хр|фос|окс|прм|кх)(?![А-Яа-яЁё]))'
+  - '(?<![А-Яа-яЁё])(?:АК|БТ|ВЛ|ГФ|КО|МЛ|МС|НЦ|ПФ|УР|ФЛ|ХВ|ХС|ЭП|ЭФ)-(?P<digits>[\dОЗб]{2,4})(?![\dА-Яа-яЁё]{2})'
+code_lookalikes:                 # characters OCR reads for letters of a document code of GOST 2.102 after a designation:
+  "5": "Б"                       # «С5», «СВ» → «СБ», when the code read is no code and one code comes of it so
+  "6": "Б"
+  "В": "Б"
+name_mark: '^(?:[A-Za-zа-яё]|["''«»„“”])\s+(?=[А-ЯЁ])'  # a speck left of a name read as a letter or a quote, «D Втулка»:
+                                 # a name starts with its capital
 
 heat_treatments:                 # the first match names the treatment, so a compound one comes before its part
   - {pattern: "нитроцемент", name: Нитроцементация}

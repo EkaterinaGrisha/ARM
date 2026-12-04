@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING
 
@@ -100,6 +100,35 @@ def digits_for_letters(text: str, digits: Mapping[str, str], latin: Mapping[str,
     return "".join(chars)
 
 
+def code_digits(text: str, patterns: Iterable[str], digits: Mapping[str, str]) -> str:
+    """``text`` with the letters of ``digits`` read as their digits in the group «digits» of each code of
+    ``patterns``: «Цбхр» → «Ц6хр», «ФЛ-ОЗК» → «ФЛ-03К»."""
+    table = str.maketrans(dict(digits))
+
+    def fix(m: re.Match[str]) -> str:
+        a, b = m.start("digits") - m.start(), m.end("digits") - m.start()
+        return m.group(0)[:a] + m.group("digits").translate(table) + m.group(0)[b:]
+
+    for pattern in patterns:
+        text = re.sub(pattern, fix, text)
+    return text
+
+
+def document_code(text: str, codes: Sequence[str], lookalikes: Mapping[str, str]) -> str:
+    """A designation ending with a document code read with a lookalike, «АБВГ.110.00 С5», with the code: the one of
+    ``codes`` that ``lookalikes`` make of it, after a space. A code, or a number of a designation, stays."""
+    m = re.search(r"(?<=[\d.])\s?([А-ЯЁ][А-ЯЁ0-9]{1,2})$", text)
+    if m is None or m.group(1) in codes:
+        return text
+    token = m.group(1)
+    found = {
+        c
+        for c in codes
+        if len(c) == len(token) and all(a == b or lookalikes.get(a) == b for a, b in zip(token, c, strict=True))
+    }
+    return f"{text[: m.start()]} {found.pop()}" if len(found) == 1 else text
+
+
 def finish(text: str, settings: Settings, vocabulary: Lexicon | None) -> str:
     """``text`` of a line outside the title block with the rules of the dictionaries: lookalikes of letters and digits
     in their places, a range with three dots, a half grade with its sign, and letters of the GOST type corrected by
@@ -107,6 +136,7 @@ def finish(text: str, settings: Settings, vocabulary: Lexicon | None) -> str:
     words = settings.dictionaries
     text = cyrillic_words(letters_for_digits(text, words.letter_lookalikes), words.latin_lookalikes, words.lettering)
     text = digits_for_letters(text, words.digit_lookalikes, words.latin_lookalikes)
+    text = code_digits(text, words.code_digits, words.digit_lookalikes)
     text = re.sub(words.half_grade, "±IT", re.sub(words.range_dots, "...", text))
     if vocabulary is None:
         return text

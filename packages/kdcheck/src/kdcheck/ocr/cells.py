@@ -26,7 +26,7 @@ from kdcheck.ingest.text import Line, Word
 from kdcheck.layout import raster
 from kdcheck.ocr import tesseract
 from kdcheck.ocr.lexicon import correct, latin_words, lexicon
-from kdcheck.ocr.lines import cyrillic_words, letters_for_digits
+from kdcheck.ocr.lines import cyrillic_words, document_code, letters_for_digits
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -226,9 +226,12 @@ def read_cell(
             to_page,
             cells.characters.get(field),
         )
+    words = settings.dictionaries
+    if field in ("designation", "first_use"):
+        return [_coded(ln, words.document_codes, words.code_lookalikes) for ln in found]
     if field not in cells.letters:
         return found
-    words, vocabulary = settings.dictionaries, lexicon(settings)
+    vocabulary = lexicon(settings)
 
     def fix(text: str) -> str:
         text = letters_for_digits(text, words.letter_lookalikes)
@@ -240,6 +243,12 @@ def read_cell(
         return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes)
 
     return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]
+
+
+def _coded(line: Line, codes: tuple[str, ...], lookalikes: dict[str, str]) -> Line:
+    """``line`` with its document code read with a lookalike made the code; a row of a table takes its words."""
+    text = document_code(line.text, codes, lookalikes)
+    return line if text == line.text else replace(line, text=text, words=[Word(text, line.bbox, line.engine)])
 
 
 def ppocr_reader(settings: Settings) -> Recognizer | None:

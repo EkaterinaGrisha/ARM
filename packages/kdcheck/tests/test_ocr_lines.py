@@ -8,10 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 from kdcheck.config import Settings, load_settings
+from kdcheck.extract import title_block
 from kdcheck.ingest.document import load_document, page_raster
 from kdcheck.ingest.pdf import get_backend
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout.raster import Placement
+from kdcheck.normalize.designations import Designations
 from kdcheck.ocr import lines, ppocr, tesseract
 from PIL import Image, ImageDraw
 
@@ -94,6 +96,33 @@ def test_a_numerator_far_from_the_rest_of_a_fraction_stays():
     lonely = _line("3. Общие допуски: H14, h14, ± 2.", [("3.", 10, 14), ("2.", 102, 108)], 104.5)
     assert _fractions([above, below]) == [above.text, below.text]
     assert _fractions([lonely]) == [lonely.text]
+
+
+def test_digits_of_a_plating_and_a_paint_read_as_letters_are_digits():
+    words = SETTINGS.dictionaries
+    fix = lambda text: lines.code_digits(text, words.code_digits, words.digit_lookalikes)  # noqa: E731
+    assert fix("Покрытие: Цбхр.") == "Покрытие: Ц6хр."
+    assert fix("Покрытие Цб.хр, Кд9.хр") == "Покрытие Ц6.хр, Кд9.хр"
+    assert fix("Грунтовка ФЛ-ОЗК ГОСТ 9109-81") == "Грунтовка ФЛ-03К ГОСТ 9109-81"
+    for text in ("Покрытие Хим.Окс.прм", "Обработать по ОСТ 23.2", "Цапфа хромировать", "ГФ-ОБРАЗНЫЙ"):
+        assert fix(text) == text
+
+
+def test_a_document_code_read_with_a_lookalike_is_the_code():
+    words = SETTINGS.dictionaries
+    fix = lambda text: lines.document_code(text, words.document_codes, words.code_lookalikes)  # noqa: E731
+    assert fix("АБВГ.110.00 С5") == "АБВГ.110.00 СБ"
+    assert fix("АБВГ.120.00СВ") == "АБВГ.120.00 СБ"
+    for text in ("АБВГ.120.00 ВО", "АБВГ.715211.005", "АБВГ.02.131-10", "ФН-2 (24В)"):
+        assert fix(text) == text
+
+
+def test_a_mark_left_of_a_name_goes():
+    eskd = Designations(SETTINGS.dictionaries)
+    for text in ("D Втулка", "п Втулка", '" Втулка'):
+        assert title_block.cell_value("name", text, eskd) == "Втулка"
+    for text in ("Втулка распорная", "В сборе", "Кожух с уплотнителем"):
+        assert title_block.cell_value("name", text, eskd) == text
 
 
 def test_a_range_read_with_two_dots_gets_three_and_a_number_of_a_standard_keeps_its_dot():

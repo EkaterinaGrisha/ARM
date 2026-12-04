@@ -235,7 +235,9 @@ def cell_value(field: str, text: str, eskd: Designations, labels: Collection[str
     name and the material keep every word: no label stands in their cells, and «Лист» begins the name of a sheet part
     and the sortament of rolled stock."""
     words = text.split()
-    if field in ("name", "material"):
+    if field == "name":  # a speck left of the name read as a letter or a quote, a line of the cell of its own
+        return re.sub(eskd.words.name_mark, "", " ".join(words).strip(_EDGE_NOISE), count=1) or None
+    if field == "material":
         return " ".join(words).strip(_EDGE_NOISE) or None
     text = " ".join(w for w in words if _key(w) not in labels)
     if field == "designation":
