@@ -19,7 +19,7 @@ def words(tmp_path: Path) -> lexicon.Lexicon:
     table = tmp_path / "ru.sqlite"
     db = sqlite3.connect(table)
     db.execute("CREATE TABLE words (w TEXT PRIMARY KEY) WITHOUT ROWID")
-    forms = ("улучшение", "необработанных", "поверхности", "шероховатость", "кронштейн", "батка", "вапка")
+    forms = ("улучшение", "необработанных", "поверхности", "шероховатость", "кронштейн", "батка", "вапка", "ротор")
     db.executemany("INSERT INTO words VALUES (?)", ((w,) for w in forms))
     db.commit()
     db.close()
@@ -51,6 +51,15 @@ def test_a_word_that_turns_into_two_words_stays(words):
 def test_codes_abbreviations_and_short_words_stay(words):
     for text in ("Хим.Фос.прм", "Бронза БрО5Ц5С5", "по дет.", "ГОСТа", "Ц6хр", "оси"):
         assert fix(text, words) == text
+
+
+def test_a_word_of_latin_lookalikes_that_reads_as_a_russian_word_is_written_in_cyrillic(words):
+    words_of = SETTINGS.dictionaries
+    lookalikes = {**words_of.lettering, **words_of.latin_lookalikes}
+    fix = lambda text: lexicon.latin_words(text, words, lookalikes, PAIRS, min_length=4, max_changes=2)  # noqa: E731
+    assert fix("Pomop") == "Ротор"  # the slanted «т» read «m», turned back by the pair т–м
+    for text in ("LOCTITE 243", "HRC 40", "TOPO", "Ra 1,6", "M8x20"):
+        assert fix(text) == text
 
 
 def test_without_its_file_there_is_no_lexicon(tmp_path, monkeypatch, caplog):

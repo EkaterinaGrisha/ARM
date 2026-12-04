@@ -125,8 +125,9 @@ latin_lookalikes:                # Latin letters typed or recognized instead of 
   "y": "у"
 lettering:                       # Latin letters PP-OCRv5 reads for Cyrillic letters of the GOST type inside a Russian
   "n": "п"                       # word, with latin_lookalikes, in the lines of a page image outside the title block
-  "u": "и"                       # (ADR-0036): «nоверхности», «doпуски»
-  "d": "д"
+  "u": "и"                       # (ADR-0036) and in the cells of models.yaml ocr.cells.letters: «nоверхности»,
+  "d": "д"                       # «doпуски», «FОСТ»
+  "F": "Г"
 lettering_pairs:                 # Cyrillic letters of the GOST type OCR reads one for the other: a word missing from the
   - "бд"                         # lexicon (models.yaml, ocr.lexicon) becomes the one word of it it turns into by these
   - "бв"                         # pairs, «необрадотанных» → «необработанных» (ADR-0037)

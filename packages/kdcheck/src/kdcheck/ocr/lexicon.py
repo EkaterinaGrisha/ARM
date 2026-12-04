@@ -22,7 +22,7 @@ import logging
 import re
 import sqlite3
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -31,6 +31,7 @@ from kdcheck.config import Settings, models_dir
 log = logging.getLogger(__name__)
 
 WORD = re.compile(r"[А-Яа-яЁё]+")
+LATIN = re.compile(r"[A-Za-z]+")
 HASH_DIGITS = 12  # of the SHA-256 of the table in the report
 
 
@@ -75,6 +76,31 @@ def correct(text: str, lexicon: Lexicon, pairs: Iterable[str], min_length: int, 
         return _word(word, lexicon, tuple(sorted(partners.items())), min_length, max_changes)
 
     return WORD.sub(one, text)
+
+
+def latin_words(
+    text: str,
+    lexicon: Lexicon,
+    lookalikes: Mapping[str, str],
+    pairs: Iterable[str],
+    min_length: int,
+    max_changes: int,
+) -> str:
+    """``text`` with each word of Latin letters only that reads as a word of the lexicon through ``lookalikes`` and the
+    pairs written in Cyrillic: the slanted «т» of the GOST type is read «m», «Pomop» → «Ротор». A word with a letter
+    of no lookalike, «LOCTITE», a short one, «HRC», or one next to a digit stays."""
+    pairs = tuple(pairs)
+
+    def one(m: re.Match[str]) -> str:
+        word, a, b = m.group(0), m.start(), m.end()
+        if len(word) < min_length or (a and text[a - 1].isdigit()) or text[b : b + 1].isdigit():
+            return word
+        if any(ch not in lookalikes for ch in word):
+            return word
+        cyrillic = correct("".join(lookalikes[ch] for ch in word), lexicon, pairs, min_length, max_changes)
+        return cyrillic if lexicon.knows(cyrillic) else word
+
+    return LATIN.sub(one, text)
 
 
 @functools.cache  # each job is a process of its own (ADR-0006): the cache ends with it

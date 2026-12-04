@@ -50,6 +50,14 @@ def test_a_digit_between_cyrillic_letters_is_its_letter():
     assert lines.letters_for_digits("Б0лт", twins) == "Болт"
 
 
+def test_a_latin_letter_of_the_gost_type_inside_a_russian_word_is_its_cyrillic_letter():
+    words = SETTINGS.dictionaries
+    fix = lambda text: lines.cyrillic_words(text, words.latin_lookalikes, words.lettering)  # noqa: E731
+    assert fix("Шайба 8 65Г FОСТ 6402-70") == "Шайба 8 65Г ГОСТ 6402-70"
+    assert fix("Рyкав в сдоpe") == "Рукав в сдоре"
+    assert fix("F 402, HRC 40") == "F 402, HRC 40"
+
+
 def test_a_digit_of_a_grade_or_beside_a_digit_stays():
     twins = SETTINGS.dictionaries.letter_lookalikes
     for text in ("Ст3сп ГОСТ 380-2005", "12Х18Н10Т", "Болт М12х40", "АД0"):

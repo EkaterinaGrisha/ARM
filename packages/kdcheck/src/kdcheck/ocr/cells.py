@@ -25,8 +25,8 @@ from kdcheck.config import RegionRules, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout import raster
 from kdcheck.ocr import tesseract
-from kdcheck.ocr.lexicon import correct, lexicon
-from kdcheck.ocr.lines import letters_for_digits
+from kdcheck.ocr.lexicon import correct, latin_words, lexicon
+from kdcheck.ocr.lines import cyrillic_words, letters_for_digits
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -232,9 +232,11 @@ def read_cell(
 
     def fix(text: str) -> str:
         text = letters_for_digits(text, words.letter_lookalikes)
+        text = cyrillic_words(text, words.latin_lookalikes, words.lettering)
         if vocabulary is None:
             return text
-        limits = settings.models.ocr.lexicon
+        limits, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
+        text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, limits.min_length, limits.max_changes)
         return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes)
 
     return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]

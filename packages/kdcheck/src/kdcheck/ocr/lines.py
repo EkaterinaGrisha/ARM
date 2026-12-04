@@ -22,7 +22,7 @@ from PIL import Image
 from kdcheck.config import OcrLines, Settings
 from kdcheck.ingest.text import Line, Word
 from kdcheck.layout.raster import WHITE, Placement
-from kdcheck.ocr.lexicon import Lexicon, correct, lexicon
+from kdcheck.ocr.lexicon import Lexicon, correct, latin_words, lexicon
 
 if TYPE_CHECKING:
     from kdcheck.ocr.ppocr import Recognizer
@@ -110,7 +110,8 @@ def finish(text: str, settings: Settings, vocabulary: Lexicon | None) -> str:
     text = re.sub(words.half_grade, "±IT", re.sub(words.range_dots, "...", text))
     if vocabulary is None:
         return text
-    rules = settings.models.ocr.lexicon
+    rules, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
+    text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, rules.min_length, rules.max_changes)
     return correct(text, vocabulary, words.lettering_pairs, rules.min_length, rules.max_changes)
 
 
