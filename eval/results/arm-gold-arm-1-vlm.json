@@ -1,18 +1,20 @@
 {
   "kit": "arm-1",
+  "gold": "arm-1",
   "vlm": true,
   "run": {
-    "date": "2026-11-29",
-    "seconds": 45.0,
+    "date": "2026-12-04",
+    "seconds": 62.6,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR и модель qwen3.6-35b-a3b-mlx",
     "cache": true,
-    "config_sha256": "ff2703e1d6b80ca869e99858aae102aefa2d1ccd303b45c69bffc49c6bd8ab86",
+    "config_sha256": "1aa9b1a5604d38e6774cec19fd03ee3a33b1b8b17f4f2ee3aea83be808c9fcae",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
-      "tesseract": "5.5.2",
+      "PP-OCRv5_mobile_det": "onnx sha256:6bdf743af375, onnxruntime 1.31.0",
       "eslav_PP-OCRv5_mobile_rec": "onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "hunspell ru_RU": "sqlite sha256:c07203665a7f",
       "qwen3.6-35b-a3b-mlx": "drawing_field.v1 sha256:44453a652297; weights lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit sha256:d7f5b72b4795",
       "pillow": "13.0.0"
     }
@@ -37,8 +39,8 @@
   },
   "block1": {
     "labelled": true,
-    "findings": 12,
-    "preliminary": 3,
+    "findings": 11,
+    "preliminary": 2,
     "hidden": 1,
     "sure_right": 7,
     "sure_extra": 1,
@@ -55,7 +57,7 @@
       "missing_drawing": {
         "expected": 1,
         "found": 1,
-        "extra": 2
+        "extra": 1
       },
       "name_mismatch": {
         "expected": 4,
@@ -67,31 +69,31 @@
   "shares": {
     "title_block": {
       "values": 286,
-      "right": 261,
+      "right": 271,
       "missed": 0,
-      "extra": 3,
+      "extra": 0,
       "interval": [
-        0.8860294117647058,
-        0.9387755102040817
+        0.9270833333333334,
+        0.9658703071672355
       ]
     },
     "requirement": {
       "values": 93,
-      "right": 48,
-      "missed": 22,
+      "right": 81,
+      "missed": 0,
       "extra": 0,
       "interval": [
-        0.38738738738738737,
-        0.6582278481012658
+        0.8217821782178217,
+        0.9195402298850575
       ]
     },
     "row": {
       "values": 249,
-      "right": 238,
-      "missed": 5,
+      "right": 240,
+      "missed": 1,
       "extra": 0,
       "interval": [
-        0.9201183431952663,
+        0.9365671641791045,
         0.9946524064171123
       ]
     }
@@ -99,163 +101,162 @@
   "parameters": {
     "ТТ:coating": {
       "expected": 9,
-      "found": 3,
-      "extra": 6,
+      "found": 5,
+      "extra": 4,
       "interval": [
-        0.0,
-        0.6666666666666666
+        0.2222222222222222,
+        0.8888888888888888
       ]
     },
     "ТТ:general_tolerance": {
       "expected": 26,
-      "found": 25,
-      "valued": 25,
-      "value_right": 25,
+      "found": 26,
+      "valued": 26,
+      "value_right": 26,
       "interval": [
-        0.8846153846153846,
+        1.0,
         1.0
       ]
     },
     "ТТ:hardness": {
       "expected": 4,
-      "found": 3,
-      "valued": 3,
-      "value_right": 3,
+      "found": 4,
+      "valued": 4,
+      "value_right": 4,
       "interval": [
-        0.25,
+        1.0,
         1.0
       ]
     },
     "поле:dimension_tolerance": {
       "expected": 67,
-      "extra": 10,
-      "found": 42,
-      "valued": 31,
-      "value_right": 31,
+      "found": 55,
+      "valued": 40,
+      "value_right": 39,
+      "extra": 15,
       "interval": [
-        0.4576271186440678,
-        0.7962962962962963
+        0.7049180327868853,
+        0.9322033898305084
       ]
     },
     "поле:geometric": {
       "expected": 17,
-      "found": 5,
-      "valued": 5,
-      "value_right": 2,
+      "found": 4,
+      "valued": 4,
+      "value_right": 1,
       "interval": [
         0.0,
-        0.45454545454545453
+        0.4
       ]
     },
     "поле:roughness": {
       "expected": 46,
-      "found": 37,
-      "valued": 37,
-      "value_right": 37,
-      "extra": 2,
+      "found": 46,
+      "valued": 46,
+      "value_right": 46,
+      "extra": 1,
       "interval": [
-        0.6896551724137931,
-        0.9310344827586207
+        1.0,
+        1.0
       ]
     }
   },
   "regions": {
     "параметр": {
-      "values": 115,
-      "right": 83
+      "values": 140,
+      "right": 128
     }
   },
   "calibration": {
     "title_block": {
       "status": {
         "conflict": {
-          "right": 27,
-          "wrong": 14
+          "wrong": 15,
+          "right": 9
         },
         "low_confidence": {
-          "wrong": 11,
-          "right": 3
+          "right": 1
         },
         "ok": {
-          "right": 231,
-          "wrong": 3
+          "right": 261
         }
       },
       "method": {
         "ocr": {
-          "right": 231,
-          "wrong": 14
+          "right": 262
         },
         "vlm": {
-          "right": 30,
-          "wrong": 14
+          "wrong": 15,
+          "right": 9
         }
       },
       "confidence": {
-        "0.00": {
-          "wrong": 11
-        },
         "0.70": {
-          "right": 30,
-          "wrong": 14
+          "wrong": 15,
+          "right": 29
+        },
+        "0.80": {
+          "right": 16
+        },
+        "0.90": {
+          "right": 3
         },
         "0.95": {
-          "right": 231,
-          "wrong": 3
+          "right": 223
         }
       }
     },
     "requirement": {
       "status": {
         "low_confidence": {
-          "right": 48,
-          "wrong": 23
+          "right": 81,
+          "wrong": 12
         }
       },
       "method": {
         "vlm": {
-          "right": 48,
-          "wrong": 23
+          "right": 81,
+          "wrong": 12
         }
       },
       "confidence": {
         "0.70": {
-          "right": 48,
-          "wrong": 23
+          "right": 81,
+          "wrong": 12
         }
       }
     },
     "row": {
       "status": {
         "conflict": {
-          "right": 47,
-          "wrong": 4
+          "wrong": 6,
+          "right": 11
         },
         "low_confidence": {
-          "right": 72
+          "right": 74
         },
         "ok": {
-          "right": 119,
+          "right": 155,
           "wrong": 2
         }
       },
       "method": {
         "ocr": {
-          "right": 191,
+          "right": 229,
           "wrong": 2
         },
         "vlm": {
-          "right": 47,
-          "wrong": 4
+          "wrong": 6,
+          "right": 11
         }
       },
       "confidence": {
         "0.70": {
-          "right": 119,
-          "wrong": 4
+          "right": 85,
+          "wrong": 6
         },
         "0.95": {
-          "right": 119,
+          "right": 155,
           "wrong": 2
         }
       }
@@ -263,35 +264,36 @@
     "parameter": {
       "status": {
         "low_confidence": {
-          "right": 112,
-          "wrong": 21
+          "right": 136,
+          "wrong": 24
         }
       },
       "method": {
         "ocr": {
-          "wrong": 6,
-          "right": 36
+          "right": 79,
+          "wrong": 10
         },
         "vlm": {
-          "right": 76,
-          "wrong": 15
+          "right": 57,
+          "wrong": 14
         }
       },
       "confidence": {
         "0.70": {
-          "right": 81,
-          "wrong": 18
+          "right": 68,
+          "wrong": 15
         },
         "0.80": {
-          "wrong": 2,
-          "right": 14
+          "right": 28,
+          "wrong": 3
         },
         "0.90": {
-          "right": 9,
-          "wrong": 1
+          "wrong": 3,
+          "right": 22
         },
         "0.95": {
-          "right": 8
+          "wrong": 3,
+          "right": 18
         }
       }
     }

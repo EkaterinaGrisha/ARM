@@ -25,19 +25,20 @@
 
 ## Как повторить оценку
 
-Конфигурация заморожена тегом `freeze-2026-11-29` ([EVALUATION.md](EVALUATION.md#заморозка)); числа единственного прогона test на теге `freeze-2026-11-24` лежат в `eval/results/freeze-2026-11-24`. На коде тега:
+Конфигурация заморожена тегом `freeze-2026-12-04` ([EVALUATION.md](EVALUATION.md#заморозка)). Числа единственного прогона test на теге `freeze-2026-11-24` лежат в `eval/results/freeze-2026-11-24`, замеры тега `freeze-2026-11-29`, переписанные новым тегом, — в `eval/results/freeze-2026-11-29`. На коде тега:
 
 ```bash
 uv run python scripts/check_model_weights.py                  # файлы модели те же, что у замеров
-uv run python eval/snapshots.py check                         # отчёты те же, что у снимков
-uv run python eval/synth_kits.py --heldout v2 --vlm qwen3.6-35b-a3b-mlx   # отложенная синтетика v2
+uv run python eval/snapshots.py check demo synth arm          # отчёты те же, что у снимков
+uv run python eval/snapshots.py check demo arm --vlm qwen3.6-35b-a3b-mlx
+uv run python eval/synth_kits.py --heldout v3 --vlm qwen3.6-35b-a3b-mlx   # отложенная синтетика v3
 uv run python eval/arm_gold.py arm-1 --vlm                    # dev
 uv run python eval/arm_gold.py arm-2 --vlm                    # test; --second — вторая выборка
 uv run python eval/arm_mutations.py arm-2 --seed 20261125 --copies 4   # файловые мутации; arm-3 — --copies 3
 uv run python eval/reading_errors.py run --vlm --cache --stress
 ```
 
-Комплекты заказчика лежат в `data/arm` и в репозиторий не входят; эталоны — `data/arm/gold/<комплект>.json` и `data/arm/gold/second/<комплект>.json` для второй выборки. Test меряется один раз на теге. Правки по test сделали `arm-2` и `arm-3` данными настройки, поэтому новый тег независимо меряют корпус v2 и вторая выборка; изменение кода или настроек, которое меняет отчёт, — снова новый тег и повторный замер.
+Комплекты заказчика лежат в `data/arm` и в репозиторий не входят; эталоны — `data/arm/gold/<комплект>.json` и `data/arm/gold/second/<комплект>.json` для второй выборки. Test меряется один раз на теге. Правки по test сделали `arm-2` и `arm-3` данными настройки, поэтому тег `freeze-2026-11-29` независимо мерили корпус v2 и вторая выборка. Правки по реальным комплектам выбраны по листам `arm-1`, `arm-2` и `arm-3`, вторая выборка — часть их документов, поэтому тег `freeze-2026-12-04` независимо меряет только корпус v3; изменение кода или настроек, которое меняет отчёт, — снова новый тег и повторный замер.
 
 ## Рецепты
 
