@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Collection
 from dataclasses import dataclass
+from pathlib import Path
 
 from kdcheck.config import ChangesTable, Forms, MarginColumns, TitleBlockTemplate
 from kdcheck.ingest.document import LoadedDocument, Page
@@ -225,6 +226,12 @@ def _extracted(
     return Extracted(value=value, raw=raw, confidence=confidence, source=source)
 
 
+def _bare(text: str, eskd: Designations) -> str:
+    """The letters and digits of ``text``, Latin lookalikes made Cyrillic: a designation without its dots."""
+    cyrillic: dict[str, str | int | None] = {**eskd.words.latin_lookalikes}
+    return re.sub(r"[^0-9А-ЯЁ]", "", text.translate(str.maketrans(cyrillic)).upper())
+
+
 def _cell_text(lines: list[Line], labels: Collection[str]) -> str:
     words = [w.text for ln in lines for w in ln.words if _key(w.text) not in labels]
     return " ".join(words).strip()
@@ -282,6 +289,14 @@ def parse(doc: LoadedDocument, page: Page, geom: Geometry, forms: Forms, eskd: D
     if candidates:
         ln, d = max(candidates, key=lambda c: c[0].size)
         tb.designation = _extracted(doc, page, [ln], d)
+    elif (named := eskd.normalize_designation(Path(doc.info.file_name).stem, file_name=True)) is not None:
+        # OCR loses the small dots between the groups of a designation, «АБВГ02131», and no grammar takes it: the
+        # designation of the file name with the same characters is the one read
+        forms_of = {_bare(d, eskd): d for d in (named.split()[0], named)}  # with its code «СБ» and without
+        same = [(ln, forms_of[_bare(ln.text, eskd)]) for ln in des_lines if _bare(ln.text, eskd) in forms_of]
+        if same:
+            tb.designation = _extracted(doc, page, [same[0][0]], same[0][1])
+            doc.info.notes.append("Точки обозначения в основной надписи потеряны при чтении и взяты из имени файла")
 
     name_lines = [ln for ln in got["name"] if not eskd.find_designations(ln.text)]
     tb.name = _extracted(doc, page, name_lines, cell_value("name", _cell_text(name_lines, ()), eskd))

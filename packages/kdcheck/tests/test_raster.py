@@ -494,6 +494,25 @@ def test_title_block_of_a_page_image_comes_from_its_cells(settings, eskd):
     assert tb.revision is None  # the change number lies outside the entries of this block
 
 
+def test_a_designation_read_without_its_dots_is_that_of_the_file_with_the_same_characters(settings, eskd):
+    def cell(text: str) -> list[Line]:
+        return [Line(text, (100, 700, 200, 720), 20, words=_words(text), confidence=0.9)]
+
+    block = cells.FoundBlock(1, raster.Placement(50.0, 680.0, 2.8))
+    for read, file_name, wanted in (
+        ("АБВГ02131", "АБВГ.02.131 Втулка.tif", "АБВГ.02.131"),
+        ("АБВГ02130СБ", "АБВГ.02.130 СБ Узел.tif", "АБВГ.02.130 СБ"),
+        ("АБВГ02132", "АБВГ.02.131 Втулка.tif", None),  # another number: not the designation of the file
+    ):
+        doc = _page_of_regions(cells.Regions(block, cells={"designation": cell(read)}))
+        doc.info.file_name = file_name
+        page = doc.pages[0]
+        tb = title_block.parse(doc, page, title_block.locate(page, settings.forms), settings.forms, eskd)
+        assert (tb.designation.value if tb.designation else None) == wanted
+        if wanted:
+            assert tb.designation.source.method == "ocr" and tb.designation.raw == read
+
+
 def test_columns_of_the_binding_field_come_from_their_cells(settings, eskd):
     def cell(text: str) -> list[Line]:
         return [Line(text, (20, 100, 40, 300), 20, words=_words(text), confidence=0.7)]
