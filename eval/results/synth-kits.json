@@ -1,6 +1,6 @@
 {
   "name": "synth-kits",
-  "date": "2026-11-29",
+  "date": "2026-12-04",
   "machine": "Darwin arm64, Python 3.11.15",
   "tesseract": "5.5.2",
   "corpus": {
@@ -9,16 +9,16 @@
     "seed": 1,
     "sheet_files": 0.5,
     "model": "qwen3.6-35b-a3b-mlx",
-    "sheet_documents": 8,
-    "sheet_file_count": 19,
+    "sheet_documents": 11,
+    "sheet_file_count": 25,
     "clean": 4,
-    "planted": 140,
+    "planted": 148,
     "problem_files": 25,
-    "documents": 574,
+    "documents": 580,
     "captured": {
-      "scan": 49,
-      "vector": 495,
-      "raster": 30
+      "scan": 51,
+      "vector": 500,
+      "raster": 29
     },
     "mutations": [
       "byte_copy",
@@ -28,6 +28,7 @@
       "drop_combined_part",
       "drop_field_part",
       "drop_group_drawing",
+      "drop_length_row",
       "drop_letter_drawing",
       "drop_mirror_note",
       "drop_paged_part",
@@ -66,21 +67,21 @@
       "model": null,
       "prompts": [],
       "total": {
-        "expected": 140,
-        "found": 131,
-        "extra": 92,
-        "precision": 0.587,
-        "recall": 0.936,
-        "found_preliminary": 36,
-        "extra_preliminary": 39,
-        "precision_sure": 0.642,
+        "expected": 148,
+        "found": 138,
+        "extra": 119,
+        "precision": 0.537,
+        "recall": 0.932,
+        "found_preliminary": 39,
+        "extra_preliminary": 45,
+        "precision_sure": 0.572,
         "recall_interval": [
-          0.8972602739726028,
-          0.9705882352941176
+          0.8805970149253731,
+          0.9733333333333334
         ],
         "precision_interval": [
-          0.45871559633027525,
-          0.7102803738317757
+          0.40772532188841204,
+          0.6772727272727272
         ]
       },
       "rules": [
@@ -89,8 +90,8 @@
           "expected": 19,
           "found": 19,
           "missed": 0,
-          "extra": 7,
-          "precision": 0.731,
+          "extra": 9,
+          "precision": 0.679,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -190,53 +191,53 @@
         },
         {
           "rule": "B1.MASS.001",
-          "expected": 1,
+          "expected": 2,
           "found": 1,
-          "missed": 0,
+          "missed": 1,
           "extra": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.5,
           "recall_interval": [
-            1.0,
+            0.0,
             1.0
           ]
         },
         {
           "rule": "B1.MISSING.001",
-          "expected": 46,
-          "found": 41,
-          "missed": 5,
-          "extra": 14,
-          "precision": 0.745,
-          "recall": 0.891,
+          "expected": 50,
+          "found": 46,
+          "missed": 4,
+          "extra": 17,
+          "precision": 0.73,
+          "recall": 0.92,
           "recall_interval": [
-            0.803921568627451,
-            0.96
+            0.8461538461538461,
+            0.9803921568627451
           ]
         },
         {
           "rule": "B1.MISSING.002",
           "expected": 3,
-          "found": 3,
-          "missed": 0,
+          "found": 2,
+          "missed": 1,
           "extra": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.667,
           "recall_interval": [
-            1.0,
+            0.0,
             1.0
           ]
         },
         {
           "rule": "B1.NAME.001",
           "expected": 18,
-          "found": 18,
-          "missed": 0,
-          "extra": 4,
-          "precision": 0.818,
-          "recall": 1.0,
+          "found": 17,
+          "missed": 1,
+          "extra": 3,
+          "precision": 0.85,
+          "recall": 0.944,
           "recall_interval": [
-            1.0,
+            0.8125,
             1.0
           ]
         },
@@ -255,11 +256,11 @@
         },
         {
           "rule": "B1.ORPHAN.001",
-          "expected": 16,
-          "found": 16,
+          "expected": 19,
+          "found": 19,
           "missed": 0,
-          "extra": 44,
-          "precision": 0.267,
+          "extra": 58,
+          "precision": 0.247,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -281,11 +282,11 @@
         },
         {
           "rule": "B1.POS.002",
-          "expected": 2,
-          "found": 2,
+          "expected": 1,
+          "found": 1,
           "missed": 0,
-          "extra": 8,
-          "precision": 0.2,
+          "extra": 13,
+          "precision": 0.071,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -310,8 +311,8 @@
           "expected": 3,
           "found": 3,
           "missed": 0,
-          "extra": 0,
-          "precision": 1.0,
+          "extra": 1,
+          "precision": 0.75,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -333,24 +334,27 @@
         },
         {
           "rule": "B1.SPEC.001",
-          "expected": 0,
-          "found": 0,
+          "expected": 1,
+          "found": 1,
           "missed": 0,
-          "extra": 11,
-          "precision": 0.0,
-          "recall": null,
-          "recall_interval": null
+          "extra": 14,
+          "precision": 0.067,
+          "recall": 1.0,
+          "recall_interval": [
+            1.0,
+            1.0
+          ]
         },
         {
           "rule": "B1.VERSION.001",
           "expected": 2,
-          "found": 1,
-          "missed": 1,
+          "found": 2,
+          "missed": 0,
           "extra": 1,
-          "precision": 0.5,
-          "recall": 0.5,
+          "precision": 0.667,
+          "recall": 1.0,
           "recall_interval": [
-            0.0,
+            1.0,
             1.0
           ]
         },
@@ -374,20 +378,28 @@
           "expected": 2
         },
         "drop_assembly_drawing": {
-          "found": 3,
+          "found": 2,
           "expected": 3
         },
-        "drop_combined_part": {
+        "drop_assembly_spec": {
           "found": 4,
-          "expected": 5
+          "expected": 4
+        },
+        "drop_combined_part": {
+          "found": 1,
+          "expected": 1
         },
         "drop_field_part": {
-          "found": 3,
-          "expected": 5
+          "found": 5,
+          "expected": 7
         },
         "drop_group_drawing": {
           "found": 4,
           "expected": 4
+        },
+        "drop_length_row": {
+          "found": 5,
+          "expected": 5
         },
         "drop_letter_drawing": {
           "found": 6,
@@ -398,16 +410,16 @@
           "expected": 11
         },
         "drop_paged_part": {
-          "found": 7,
-          "expected": 7
+          "found": 8,
+          "expected": 8
         },
         "drop_part_drawing": {
           "found": 2,
           "expected": 2
         },
         "drop_quantity": {
-          "found": 2,
-          "expected": 2
+          "found": 1,
+          "expected": 1
         },
         "drop_row_designation": {
           "found": 2,
@@ -422,7 +434,7 @@
           "expected": 2
         },
         "duplicate_other_part": {
-          "found": 30,
+          "found": 29,
           "expected": 30
         },
         "duplicate_position": {
@@ -451,7 +463,7 @@
         },
         "lighter_assembly": {
           "found": 1,
-          "expected": 1
+          "expected": 2
         },
         "litera_assembly_drawing": {
           "found": 1,
@@ -482,7 +494,7 @@
           "expected": 2
         },
         "second_version": {
-          "found": 3,
+          "found": 4,
           "expected": 4
         },
         "section_of_assembly": {
@@ -496,41 +508,6 @@
       },
       "clean_kits": 4,
       "clean_false": [
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.SPEC.001",
-          "designation": "М2К40-5010100",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010101",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-А",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-Б",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010103",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
         {
           "kit": "kit_005",
           "kind": "лишнее",
@@ -705,26 +682,24 @@
         "total": 25
       },
       "other_statuses": {
-        "warning": 89
+        "warning": 92
       },
       "causes": {
+        "лишнее: скан спецификации без OCR: обозначение — из имени файла, остальных полей нет": 24,
+        "лишнее: спецификация на страницах PDF сборочного чертежа": 20,
         "лишнее: код «СП» после обозначения в основной надписи спецификации": 19,
-        "лишнее: спецификация таблицей на поле сборочного чертежа": 19,
-        "лишнее: скан спецификации без OCR: обозначение — из имени файла, остальных полей нет": 14,
-        "лишнее: спецификация на страницах PDF сборочного чертежа": 12,
-        "лишнее: буквенный суффикс «-А», «-Б» системы обозначений по модели": 8,
+        "лишнее: спецификация таблицей на поле сборочного чертежа": 17,
+        "лишнее: буквенный суффикс «-А», «-Б» системы обозначений по модели": 6,
+        "лишнее: скан без OCR: обозначение — из имени файла, остальных полей нет": 6,
+        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 6,
         "лишнее: исполнение на групповом чертеже (ГОСТ 2.113): «См. табл.» в графе «Масса» не прочитано": 5,
-        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 3,
-        "пропуск: скан спецификации без OCR: обозначение — из имени файла, остальных полей нет": 2,
-        "лишнее: спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»": 2,
-        "пропуск: скан без OCR: обозначение — из имени файла, остальных полей нет": 2,
+        "пропуск: скан спецификации без OCR: обозначение — из имени файла, остальных полей нет": 3,
+        "пропуск: спецификация на страницах PDF сборочного чертежа": 3,
         "пропуск: спецификация таблицей на поле сборочного чертежа": 2,
         "лишнее: две разные детали под одним обозначением приняты за версии одной": 1,
-        "пропуск: спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»": 1,
-        "лишнее: растр без OCR: обозначение — из имени файла, остальных полей нет": 1,
-        "пропуск: спецификация на страницах PDF сборочного чертежа": 1,
-        "пропуск: растр без OCR: обозначение — из имени файла, остальных полей нет": 1,
-        "лишнее: скан без OCR: обозначение — из имени файла, остальных полей нет": 1
+        "пропуск: скан без OCR: обозначение — из имени файла, остальных полей нет": 1,
+        "лишнее: —": 1,
+        "пропуск: растр без OCR: обозначение — из имени файла, остальных полей нет": 1
       },
       "errors": [
         {
@@ -866,8 +841,8 @@
           "kit": "kit_003",
           "kind": "пропуск",
           "rule": "B1.MISSING.001",
-          "designation": "П5С21-5010101",
-          "cause": "спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»"
+          "designation": "П5С21-5020002",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_003",
@@ -875,6 +850,13 @@
           "rule": "B1.SPEC.001",
           "designation": "П5С21-5010100",
           "cause": "спецификация таблицей на поле сборочного чертежа"
+        },
+        {
+          "kit": "kit_003",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "П5С21-5020000",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
         },
         {
           "kit": "kit_003",
@@ -888,15 +870,22 @@
           "kit": "kit_003",
           "kind": "лишнее",
           "rule": "B1.ORPHAN.001",
+          "designation": "П5С21-5010101",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
+        },
+        {
+          "kit": "kit_003",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
           "designation": "П5С21-5010102",
-          "cause": "спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_003",
           "kind": "лишнее",
           "rule": "B1.ORPHAN.001",
           "designation": "П5С21-5010103",
-          "cause": "спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_004",
@@ -910,6 +899,13 @@
           "kind": "пропуск",
           "rule": "B1.MISSING.001",
           "designation": "МАШН.305312.003-10",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_004",
+          "kind": "пропуск",
+          "rule": "B1.NAME.001",
+          "designation": "МАШН.305312.001",
           "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
         },
         {
@@ -967,41 +963,6 @@
           "kind": "статус файла",
           "rule": "foreign",
           "designation": "Акт приёмки КД.jpg: warning"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.SPEC.001",
-          "designation": "М2К40-5010100",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010101",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-А",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-Б",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010103",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_005",
@@ -1072,6 +1033,13 @@
         },
         {
           "kit": "kit_008",
+          "kind": "пропуск",
+          "rule": "B1.MISSING.002",
+          "designation": "ЛМКР.301411.002 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
           "designation": "ЛМКР.715211.001-01",
@@ -1085,6 +1053,70 @@
           "designation": "ЛМКР.711141.005-01",
           "cause": "исполнение на групповом чертеже (ГОСТ 2.113): «См. табл.» в графе «Масса» не прочитано",
           "preliminary": true
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ЛМКР.303411.001",
+          "cause": "спецификация на страницах PDF сборочного чертежа",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.303411.001 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.722155.001",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.722155.002",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.731311.001",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.732211.003",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.758422.005",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.758422.008",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.SECTION.001",
+          "designation": "ЛМКР.301411.002",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
         },
         {
           "kit": "kit_008",
@@ -1222,52 +1254,155 @@
         },
         {
           "kit": "kit_011",
-          "kind": "пропуск",
-          "rule": "B1.MISSING.001",
-          "designation": "ТЕХМ.302231.115",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_011",
-          "kind": "лишнее",
-          "rule": "B1.SPEC.001",
-          "designation": "ТЕХМ.302231.110",
-          "cause": "спецификация таблицей на поле сборочного чертежа",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_011",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "ТЕХМ.302231.111",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_011",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "ТЕХМ.302231.113",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_011",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "ТЕХМ.302231.116",
-          "cause": "спецификация таблицей на поле сборочного чертежа"
-        },
-        {
-          "kit": "kit_011",
           "kind": "статус файла",
           "rule": "foreign",
           "designation": "Акт приёмки КД.jpg: warning"
         },
         {
           "kit": "kit_012",
+          "kind": "пропуск",
+          "rule": "B1.MASS.001",
+          "designation": "ТЕХМ.302231.200",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ТЕХМ.302231.110",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ТЕХМ.302231.110-01",
+          "cause": "—",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ТЕХМ.302231.200",
+          "cause": "спецификация на страницах PDF сборочного чертежа",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "ТЕХМ.302231.003-10",
+          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "ТЕХМ.302231.003-20",
+          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "ТЕХМ.302231.003-30",
+          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
+          "preliminary": true
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.111",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.112",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.113",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.114",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.201",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.203",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.204",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.205",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ТЕХМ.302231.206",
+          "cause": "скан спецификации без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
           "kind": "лишнее",
           "rule": "B1.DUP.001",
-          "designation": "ТЕХМ.302231.101",
-          "cause": "растр без OCR: обозначение — из имени файла, остальных полей нет"
+          "designation": "ТЕХМ.302231.111",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.DUP.001",
+          "designation": "ТЕХМ.302231.114",
+          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.DUP.001",
+          "designation": "ТЕХМ.302231.200",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.POS.002",
+          "designation": "ТЕХМ.302231.120 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_012",
@@ -1390,7 +1525,7 @@
           "kit": "kit_014",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
-          "designation": "АБВГ.731311.002-20",
+          "designation": "АБВГ.711141.001-20",
           "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
           "preliminary": true
         },
@@ -1398,7 +1533,7 @@
           "kit": "kit_014",
           "kind": "лишнее",
           "rule": "B1.DUP.001",
-          "designation": "АБВГ.758411.001",
+          "designation": "АБВГ.711141.001",
           "cause": "спецификация на страницах PDF сборочного чертежа"
         },
         {
@@ -1440,13 +1575,6 @@
         },
         {
           "kit": "kit_016",
-          "kind": "пропуск",
-          "rule": "B1.VERSION.001",
-          "designation": "СПРН.713111.004",
-          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
-        },
-        {
-          "kit": "kit_016",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
           "designation": "СПРН.732211.002-01",
@@ -1462,17 +1590,17 @@
           "preliminary": true
         },
         {
-          "kit": "kit_016",
-          "kind": "лишнее",
-          "rule": "B1.NAME.001",
-          "designation": "СПРН.713111.004",
-          "cause": "скан без OCR: обозначение — из имени файла, остальных полей нет"
-        },
-        {
           "kit": "kit_017",
           "kind": "статус файла",
           "rule": "foreign",
           "designation": "Акт приёмки КД.jpg: warning"
+        },
+        {
+          "kit": "kit_018",
+          "kind": "лишнее",
+          "rule": "B1.POS.002",
+          "designation": "П5С21-5010100 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_018",
@@ -1511,7 +1639,7 @@
       ],
       "parameters": {
         "captured:coating": {
-          "expected": 27,
+          "expected": 25,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1521,7 +1649,7 @@
           "value_accuracy": null
         },
         "captured:dimension_tolerance": {
-          "expected": 92,
+          "expected": 85,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1531,7 +1659,7 @@
           "value_accuracy": null
         },
         "captured:general_tolerance": {
-          "expected": 48,
+          "expected": 45,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1541,7 +1669,7 @@
           "value_accuracy": null
         },
         "captured:geometric": {
-          "expected": 43,
+          "expected": 45,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1551,7 +1679,7 @@
           "value_accuracy": null
         },
         "captured:hardness": {
-          "expected": 32,
+          "expected": 31,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1561,7 +1689,7 @@
           "value_accuracy": null
         },
         "captured:heat_treatment": {
-          "expected": 24,
+          "expected": 26,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1571,7 +1699,7 @@
           "value_accuracy": null
         },
         "captured:roughness": {
-          "expected": 125,
+          "expected": 116,
           "found": 0,
           "extra": 0,
           "valued": 0,
@@ -1581,8 +1709,8 @@
           "value_accuracy": null
         },
         "vector:coating": {
-          "expected": 177,
-          "found": 177,
+          "expected": 176,
+          "found": 176,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -1591,8 +1719,8 @@
           "value_accuracy": null
         },
         "vector:dimension_tolerance": {
-          "expected": 443,
-          "found": 443,
+          "expected": 452,
+          "found": 452,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -1601,80 +1729,83 @@
           "value_accuracy": null
         },
         "vector:general_tolerance": {
-          "expected": 296,
-          "found": 296,
+          "expected": 303,
+          "found": 278,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.917,
           "value_accuracy": null
         },
         "vector:geometric": {
-          "expected": 237,
-          "found": 237,
+          "expected": 247,
+          "found": 247,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 51,
+          "value_right": 51,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:hardness": {
-          "expected": 208,
-          "found": 208,
+          "expected": 219,
+          "found": 218,
           "extra": 0,
-          "valued": 208,
-          "value_right": 208,
+          "valued": 218,
+          "value_right": 218,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.995,
           "value_accuracy": 1.0
         },
         "vector:heat_treatment": {
-          "expected": 153,
-          "found": 153,
+          "expected": 165,
+          "found": 165,
           "extra": 0,
-          "valued": 88,
-          "value_right": 88,
+          "valued": 89,
+          "value_right": 89,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:roughness": {
-          "expected": 749,
-          "found": 749,
+          "expected": 764,
+          "found": 764,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 57,
+          "value_right": 57,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         }
       },
-      "lost_requirements": {},
+      "lost_requirements": {
+        "Общие допуски: Неуказанные предельные отклонения размеров: отверстий HN, валов hN, остальных ±ITN/N.": 25,
+        "Твёрдость: Поверхности Б закалить ТВЧ h N...N мм, N...N HRC.": 1
+      },
       "wrong_values": {},
       "regions": {
         "vector:основная надпись": {
-          "values": 3919,
-          "right": 3919,
+          "values": 3944,
+          "right": 3944,
           "share": 1.0
         },
         "vector:параметр": {
-          "values": 2263,
-          "right": 2263,
+          "values": 2300,
+          "right": 2300,
           "share": 1.0
         },
         "vector:строка спецификации": {
-          "values": 1206,
-          "right": 1206,
+          "values": 1330,
+          "right": 1330,
           "share": 1.0
         }
       },
       "wrong_regions": {},
       "sheet_files": {
-        "documents": 8,
-        "files": 11,
-        "apart": 11,
+        "documents": 11,
+        "files": 14,
+        "apart": 14,
         "documents_whole": 0,
         "share": 0.0
       },
@@ -1704,6 +1835,12 @@
           "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
         },
         {
+          "kit": "kit_006",
+          "file": "Спецификации/Д6Н08-5000000СП - Вал ведомый в сборе(2).jpg",
+          "outcome": "apart",
+          "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
+        },
+        {
           "kit": "kit_010",
           "file": "Д6Н08-5000000 Натяжитель/Д6Н08-5000002 - Крышка(2).jpg",
           "outcome": "apart",
@@ -1723,19 +1860,31 @@
         },
         {
           "kit": "kit_012",
-          "file": "ТЕХМ.302231.101 Крышка торцевая(2).jpg",
+          "file": "ТЕХМ.302231.111 Колесо червячное(2).jpg",
+          "outcome": "apart",
+          "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
+        },
+        {
+          "kit": "kit_012",
+          "file": "ТЕХМ.302231.114 Планка(2).jpg",
+          "outcome": "apart",
+          "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
+        },
+        {
+          "kit": "kit_012",
+          "file": "ТЕХМ.302231.114 Планка(3).jpg",
+          "outcome": "apart",
+          "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
+        },
+        {
+          "kit": "kit_012",
+          "file": "ТЕХМ.302231.200 Блок шестерён(2).jpg",
           "outcome": "apart",
           "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
         },
         {
           "kit": "kit_014",
-          "file": "АБВГ.302231.001 Колесо в сборе/АБВГ.305312.001 Привод/АБВГ.305312.002 Блок шестерён/АБВГ.758411.001 Гайка регулировочная(2).jpg",
-          "outcome": "apart",
-          "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
-        },
-        {
-          "kit": "kit_014",
-          "file": "АБВГ.302231.001 Колесо в сборе/АБВГ.305312.001 Привод/АБВГ.305312.002 Блок шестерён/АБВГ.758411.001 Гайка регулировочная(3).jpg",
+          "file": "АБВГ.302231.001 Колесо в сборе/АБВГ.305312.001 Привод/АБВГ.305312.002 Блок шестерён/АБВГ.711141.001 Стакан(2).jpg",
           "outcome": "apart",
           "why": "Скан без текстового слоя: распознавание (OCR) недоступно, обозначение взято из имени файла"
         },
@@ -1747,16 +1896,16 @@
         }
       ],
       "tree": {
-        "edges": 666,
-        "report_edges": 518,
-        "found": 518,
-        "quantity_checked": 485,
-        "quantity_right": 485,
-        "recall": 0.778,
+        "edges": 693,
+        "report_edges": 521,
+        "found": 521,
+        "quantity_checked": 492,
+        "quantity_right": 492,
+        "recall": 0.752,
         "precision": 1.0,
         "recall_interval": [
-          0.7215777262180975,
-          0.8245810055865922
+          0.7002012072434608,
+          0.7996794871794872
         ],
         "precision_interval": [
           1.0,
@@ -1769,21 +1918,21 @@
       "model": null,
       "prompts": [],
       "total": {
-        "expected": 140,
-        "found": 137,
-        "extra": 41,
-        "precision": 0.77,
-        "recall": 0.979,
-        "found_preliminary": 1,
-        "extra_preliminary": 7,
-        "precision_sure": 0.8,
+        "expected": 148,
+        "found": 144,
+        "extra": 50,
+        "precision": 0.742,
+        "recall": 0.973,
+        "found_preliminary": 2,
+        "extra_preliminary": 5,
+        "precision_sure": 0.759,
         "recall_interval": [
-          0.9562043795620438,
-          1.0
+          0.9487179487179487,
+          0.9935483870967742
         ],
         "precision_interval": [
-          0.6502242152466368,
-          0.8686868686868687
+          0.6290322580645161,
+          0.8516746411483254
         ]
       },
       "rules": [
@@ -1870,8 +2019,8 @@
           "expected": 2,
           "found": 2,
           "missed": 0,
-          "extra": 1,
-          "precision": 0.667,
+          "extra": 2,
+          "precision": 0.5,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -1883,8 +2032,8 @@
           "expected": 2,
           "found": 2,
           "missed": 0,
-          "extra": 1,
-          "precision": 0.667,
+          "extra": 2,
+          "precision": 0.5,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -1893,8 +2042,8 @@
         },
         {
           "rule": "B1.MASS.001",
-          "expected": 1,
-          "found": 1,
+          "expected": 2,
+          "found": 2,
           "missed": 0,
           "extra": 0,
           "precision": 1.0,
@@ -1906,27 +2055,27 @@
         },
         {
           "rule": "B1.MISSING.001",
-          "expected": 46,
-          "found": 45,
+          "expected": 50,
+          "found": 49,
           "missed": 1,
-          "extra": 11,
-          "precision": 0.804,
-          "recall": 0.978,
+          "extra": 13,
+          "precision": 0.79,
+          "recall": 0.98,
           "recall_interval": [
-            0.9361702127659575,
+            0.94,
             1.0
           ]
         },
         {
           "rule": "B1.MISSING.002",
           "expected": 3,
-          "found": 3,
-          "missed": 0,
+          "found": 2,
+          "missed": 1,
           "extra": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.667,
           "recall_interval": [
-            1.0,
+            0.0,
             1.0
           ]
         },
@@ -1935,8 +2084,8 @@
           "expected": 18,
           "found": 18,
           "missed": 0,
-          "extra": 7,
-          "precision": 0.72,
+          "extra": 6,
+          "precision": 0.75,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -1958,11 +2107,11 @@
         },
         {
           "rule": "B1.ORPHAN.001",
-          "expected": 16,
-          "found": 16,
+          "expected": 19,
+          "found": 19,
           "missed": 0,
           "extra": 8,
-          "precision": 0.667,
+          "precision": 0.704,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -1984,11 +2133,11 @@
         },
         {
           "rule": "B1.POS.002",
-          "expected": 2,
-          "found": 2,
+          "expected": 1,
+          "found": 1,
           "missed": 0,
-          "extra": 8,
-          "precision": 0.2,
+          "extra": 13,
+          "precision": 0.071,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -2035,6 +2184,19 @@
           ]
         },
         {
+          "rule": "B1.SPEC.001",
+          "expected": 1,
+          "found": 1,
+          "missed": 0,
+          "extra": 1,
+          "precision": 0.5,
+          "recall": 1.0,
+          "recall_interval": [
+            1.0,
+            1.0
+          ]
+        },
+        {
           "rule": "B1.VERSION.001",
           "expected": 2,
           "found": 2,
@@ -2067,20 +2229,28 @@
           "expected": 2
         },
         "drop_assembly_drawing": {
-          "found": 3,
+          "found": 2,
           "expected": 3
         },
-        "drop_combined_part": {
+        "drop_assembly_spec": {
           "found": 4,
-          "expected": 5
+          "expected": 4
+        },
+        "drop_combined_part": {
+          "found": 1,
+          "expected": 1
         },
         "drop_field_part": {
-          "found": 5,
-          "expected": 5
+          "found": 6,
+          "expected": 7
         },
         "drop_group_drawing": {
           "found": 4,
           "expected": 4
+        },
+        "drop_length_row": {
+          "found": 5,
+          "expected": 5
         },
         "drop_letter_drawing": {
           "found": 6,
@@ -2091,16 +2261,16 @@
           "expected": 11
         },
         "drop_paged_part": {
-          "found": 7,
-          "expected": 7
+          "found": 8,
+          "expected": 8
         },
         "drop_part_drawing": {
           "found": 2,
           "expected": 2
         },
         "drop_quantity": {
-          "found": 2,
-          "expected": 2
+          "found": 1,
+          "expected": 1
         },
         "drop_row_designation": {
           "found": 2,
@@ -2143,8 +2313,8 @@
           "expected": 2
         },
         "lighter_assembly": {
-          "found": 1,
-          "expected": 1
+          "found": 2,
+          "expected": 2
         },
         "litera_assembly_drawing": {
           "found": 2,
@@ -2190,20 +2360,6 @@
       "clean_kits": 4,
       "clean_false": [
         {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "М2К40-5010102",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-Б",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
           "kit": "kit_010",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
@@ -2223,30 +2379,6 @@
           "rule": "B1.MISSING.001",
           "designation": "Д6Н08-5020004",
           "cause": "код «СП» после обозначения в основной надписи спецификации"
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5030003-01",
-          "cause": "код «СП» после обозначения в основной надписи спецификации",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-10",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
         },
         {
           "kit": "kit_010",
@@ -2276,19 +2408,18 @@
       },
       "other_statuses": {},
       "causes": {
-        "лишнее: спецификация на страницах PDF сборочного чертежа": 6,
-        "лишнее: буквенный суффикс «-А», «-Б» системы обозначений по модели": 6,
-        "лишнее: код «СП» после обозначения в основной надписи спецификации": 6,
-        "лишнее: такого обозначения в комплекте нет: OCR исказил его на скане": 4,
-        "лишнее: скан: OCR прочитал с ошибкой": 4,
-        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 3,
-        "лишнее: скан спецификации: OCR прочитал с ошибкой": 2,
-        "лишнее: спецификация таблицей на поле сборочного чертежа": 2,
+        "лишнее: спецификация на страницах PDF сборочного чертежа": 10,
+        "лишнее: такого обозначения в комплекте нет: OCR исказил его на скане": 9,
+        "лишнее: спецификация таблицей на поле сборочного чертежа": 7,
+        "лишнее: код «СП» после обозначения в основной надписи спецификации": 5,
+        "лишнее: буквенный суффикс «-А», «-Б» системы обозначений по модели": 4,
+        "лишнее: скан спецификации: OCR прочитал с ошибкой": 3,
+        "пропуск: спецификация на страницах PDF сборочного чертежа": 2,
         "лишнее: две разные детали под одним обозначением приняты за версии одной": 1,
-        "пропуск: спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»": 1,
+        "пропуск: спецификация таблицей на поле сборочного чертежа": 1,
         "пропуск: скан: OCR прочитал с ошибкой": 1,
         "лишнее: исполнение на групповом чертеже (ГОСТ 2.113): «См. табл.» в графе «Масса» не прочитано": 1,
-        "пропуск: спецификация на страницах PDF сборочного чертежа": 1
+        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 1
       },
       "errors": [
         {
@@ -2309,22 +2440,43 @@
           "kit": "kit_003",
           "kind": "пропуск",
           "rule": "B1.MISSING.001",
-          "designation": "П5С21-5010101",
-          "cause": "спецификация, совмещённая со сборочным чертежом на А4, без кода «СБ»"
+          "designation": "П5С21-5020002",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_003",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
-          "designation": "Р5С21-5010103-10",
+          "designation": "Р5С21-5010102-10",
+          "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
+        },
+        {
+          "kit": "kit_003",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "Р5С21-5010102-20",
+          "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
+        },
+        {
+          "kit": "kit_003",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "Р5С21-5010102-30",
+          "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
+        },
+        {
+          "kit": "kit_003",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "Р5С21-5020002",
           "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
         },
         {
           "kit": "kit_003",
           "kind": "лишнее",
           "rule": "B1.NAME.001",
-          "designation": "П5С21-5020000",
-          "cause": "спецификация на страницах PDF сборочного чертежа"
+          "designation": "П5С21-5020200",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_004",
@@ -2339,27 +2491,6 @@
           "rule": "B1.ORPHAN.001",
           "designation": "МАШН.305312.000 ПЗ",
           "cause": "скан спецификации: OCR прочитал с ошибкой"
-        },
-        {
-          "kit": "kit_004",
-          "kind": "лишнее",
-          "rule": "B1.NAME.001",
-          "designation": "МАШН.305312.000",
-          "cause": "скан спецификации: OCR прочитал с ошибкой"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "М2К40-5010102",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
-        },
-        {
-          "kit": "kit_005",
-          "kind": "лишнее",
-          "rule": "B1.ORPHAN.001",
-          "designation": "М2К40-5010102-Б",
-          "cause": "буквенный суффикс «-А», «-Б» системы обозначений по модели"
         },
         {
           "kit": "kit_006",
@@ -2392,17 +2523,66 @@
         },
         {
           "kit": "kit_008",
+          "kind": "пропуск",
+          "rule": "B1.MISSING.002",
+          "designation": "ЛМКР.301411.002 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "ЛМКР.301411.002 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "АМКР.731311.001-01",
+          "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.MISSING.001",
+          "designation": "АМКР.722155.002-01",
+          "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ЛМКР.303411.001",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.303411.001 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
           "kind": "лишнее",
           "rule": "B1.NAME.001",
           "designation": "ЛМКР.721321.001",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.LITERA.002",
+          "designation": "ЛМКР.301411.002",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
         },
         {
           "kit": "kit_008",
           "kind": "лишнее",
           "rule": "B1.SHEETS.001",
           "designation": "ЛМКР.721321.001",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_009",
@@ -2435,30 +2615,6 @@
         {
           "kit": "kit_010",
           "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5030003-01",
-          "cause": "код «СП» после обозначения в основной надписи спецификации",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-10",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
           "rule": "B1.ORPHAN.001",
           "designation": "А6Н08-5020002",
           "cause": "такого обозначения в комплекте нет: OCR исказил его на скане"
@@ -2473,9 +2629,30 @@
         {
           "kit": "kit_012",
           "kind": "лишнее",
+          "rule": "B1.NAME.001",
+          "designation": "ТЕХМ.302231.200 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
           "rule": "B1.LITERA.002",
-          "designation": "ТЕХМ.302231.113",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "designation": "ТЕХМ.302231.110",
+          "cause": "скан спецификации: OCR прочитал с ошибкой"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.LITERA.001",
+          "designation": "ТЕХМ.302231.110",
+          "cause": "скан спецификации: OCR прочитал с ошибкой"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.POS.002",
+          "designation": "ТЕХМ.302231.120 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_013",
@@ -2540,8 +2717,9 @@
           "kit": "kit_014",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
-          "designation": "АБВГ.731311.002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений"
+          "designation": "АБВГ.711141.001-20",
+          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
+          "preliminary": true
         },
         {
           "kit": "kit_015",
@@ -2551,11 +2729,11 @@
           "cause": "код «СП» после обозначения в основной надписи спецификации"
         },
         {
-          "kit": "kit_016",
+          "kit": "kit_018",
           "kind": "лишнее",
-          "rule": "B1.NAME.001",
-          "designation": "СПРН.713111.004",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "rule": "B1.POS.002",
+          "designation": "П5С21-5010100 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_019",
@@ -2567,78 +2745,78 @@
       ],
       "parameters": {
         "captured:coating": {
-          "expected": 27,
-          "found": 22,
-          "extra": 3,
+          "expected": 25,
+          "found": 21,
+          "extra": 6,
           "valued": 0,
           "value_right": 0,
-          "precision": 0.88,
-          "recall": 0.815,
+          "precision": 0.778,
+          "recall": 0.84,
           "value_accuracy": null
         },
         "captured:dimension_tolerance": {
-          "expected": 92,
-          "found": 58,
+          "expected": 85,
+          "found": 84,
+          "extra": 1,
+          "valued": 0,
+          "value_right": 0,
+          "precision": 0.988,
+          "recall": 0.988,
+          "value_accuracy": null
+        },
+        "captured:general_tolerance": {
+          "expected": 45,
+          "found": 34,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
           "precision": 1.0,
-          "recall": 0.63,
-          "value_accuracy": null
-        },
-        "captured:general_tolerance": {
-          "expected": 48,
-          "found": 33,
-          "extra": 3,
-          "valued": 0,
-          "value_right": 0,
-          "precision": 0.917,
-          "recall": 0.688,
+          "recall": 0.756,
           "value_accuracy": null
         },
         "captured:geometric": {
-          "expected": 43,
+          "expected": 45,
+          "found": 23,
+          "extra": 0,
+          "valued": 12,
+          "value_right": 7,
+          "precision": 1.0,
+          "recall": 0.511,
+          "value_accuracy": 0.583
+        },
+        "captured:hardness": {
+          "expected": 31,
           "found": 20,
+          "extra": 0,
+          "valued": 20,
+          "value_right": 17,
+          "precision": 1.0,
+          "recall": 0.645,
+          "value_accuracy": 0.85
+        },
+        "captured:heat_treatment": {
+          "expected": 26,
+          "found": 24,
           "extra": 0,
           "valued": 11,
           "value_right": 10,
           "precision": 1.0,
-          "recall": 0.465,
+          "recall": 0.923,
           "value_accuracy": 0.909
         },
-        "captured:hardness": {
-          "expected": 32,
-          "found": 24,
-          "extra": 0,
-          "valued": 24,
-          "value_right": 22,
-          "precision": 1.0,
-          "recall": 0.75,
-          "value_accuracy": 0.917
-        },
-        "captured:heat_treatment": {
-          "expected": 24,
-          "found": 20,
-          "extra": 1,
-          "valued": 8,
-          "value_right": 5,
-          "precision": 0.952,
-          "recall": 0.833,
-          "value_accuracy": 0.625
-        },
         "captured:roughness": {
-          "expected": 125,
-          "found": 111,
-          "extra": 2,
+          "expected": 116,
+          "found": 112,
+          "extra": 1,
           "valued": 11,
           "value_right": 11,
-          "precision": 0.982,
-          "recall": 0.888,
+          "precision": 0.991,
+          "recall": 0.966,
           "value_accuracy": 1.0
         },
         "vector:coating": {
-          "expected": 177,
-          "found": 177,
+          "expected": 176,
+          "found": 176,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -2647,8 +2825,8 @@
           "value_accuracy": null
         },
         "vector:dimension_tolerance": {
-          "expected": 443,
-          "found": 443,
+          "expected": 452,
+          "found": 452,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -2657,109 +2835,112 @@
           "value_accuracy": null
         },
         "vector:general_tolerance": {
-          "expected": 296,
-          "found": 296,
+          "expected": 303,
+          "found": 278,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.917,
           "value_accuracy": null
         },
         "vector:geometric": {
-          "expected": 237,
-          "found": 237,
+          "expected": 247,
+          "found": 247,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 51,
+          "value_right": 51,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:hardness": {
-          "expected": 208,
-          "found": 208,
+          "expected": 219,
+          "found": 218,
           "extra": 0,
-          "valued": 208,
-          "value_right": 208,
+          "valued": 218,
+          "value_right": 218,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.995,
           "value_accuracy": 1.0
         },
         "vector:heat_treatment": {
-          "expected": 153,
-          "found": 153,
+          "expected": 165,
+          "found": 165,
           "extra": 0,
-          "valued": 88,
-          "value_right": 88,
+          "valued": 89,
+          "value_right": 89,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:roughness": {
-          "expected": 749,
-          "found": 749,
+          "expected": 764,
+          "found": 764,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 57,
+          "value_right": 57,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         }
       },
-      "lost_requirements": {},
+      "lost_requirements": {
+        "Общие допуски: Неуказанные предельные отклонения размеров: отверстий HN, валов hN, остальных ±ITN/N.": 25,
+        "Твёрдость: Поверхности Б закалить ТВЧ h N...N мм, N...N HRC.": 1
+      },
       "wrong_values": {
-        "heat_treatment: от 1 до 1.4 мм → —": 1,
+        "geometric: = 0.03 мм → —": 3,
+        "geometric: = 0.05 мм → = 5 мм": 2,
         "hardness: от 56 до 62 HRCэ → от 56 до 62 HRC": 1,
-        "hardness: от 58 до 62 HRCэ → от 35 до 45 HRC": 1,
-        "heat_treatment: от 2 до 3 мм → —": 1,
-        "heat_treatment: от 0.3 до 0.5 мм → —": 1,
-        "geometric: = 0.05 мм → —": 1
+        "hardness: от 58 до 62 HRCэ → от 58 до 62 HRC": 1,
+        "hardness: от 35 до 45 HRCэ → от 35 до 45 HRC": 1,
+        "heat_treatment: от 1.5 до 2 мм → —": 1
       },
       "regions": {
         "captured:основная надпись": {
-          "values": 634,
-          "right": 634,
+          "values": 618,
+          "right": 618,
           "share": 1.0
         },
         "captured:параметр": {
-          "values": 288,
-          "right": 275,
-          "share": 0.955
+          "values": 318,
+          "right": 307,
+          "share": 0.965
         },
         "captured:строка спецификации": {
-          "values": 56,
-          "right": 56,
+          "values": 120,
+          "right": 120,
           "share": 1.0
         },
         "vector:основная надпись": {
-          "values": 3919,
-          "right": 3919,
+          "values": 3944,
+          "right": 3944,
           "share": 1.0
         },
         "vector:параметр": {
-          "values": 2263,
-          "right": 2263,
+          "values": 2300,
+          "right": 2300,
           "share": 1.0
         },
         "vector:строка спецификации": {
-          "values": 1206,
-          "right": 1206,
+          "values": 1330,
+          "right": 1330,
           "share": 1.0
         }
       },
       "wrong_regions": {
-        "параметр, растры и сканы: захватывает другое значение": 8,
-        "параметр, растры и сканы: не тот файл листа": 4,
-        "параметр, растры и сканы: другая страница": 1
+        "параметр, растры и сканы: не там, где значение": 6,
+        "параметр, растры и сканы: захватывает другое значение": 4,
+        "параметр, растры и сканы: не тот файл листа": 1
       },
       "sheet_files": {
-        "documents": 8,
-        "files": 11,
-        "right": 10,
-        "documents_whole": 7,
+        "documents": 11,
+        "files": 14,
+        "right": 13,
+        "documents_whole": 10,
         "apart": 1,
-        "share": 0.909
+        "share": 0.929
       },
       "sheet_files_wrong": [
         {
@@ -2770,20 +2951,20 @@
         }
       ],
       "tree": {
-        "edges": 666,
-        "report_edges": 573,
-        "found": 564,
-        "quantity_checked": 530,
-        "quantity_right": 530,
-        "recall": 0.847,
-        "precision": 0.984,
+        "edges": 693,
+        "report_edges": 596,
+        "found": 581,
+        "quantity_checked": 547,
+        "quantity_right": 547,
+        "recall": 0.838,
+        "precision": 0.975,
         "recall_interval": [
-          0.8064918851435705,
-          0.8809073724007561
+          0.8,
+          0.8715846994535519
         ],
         "precision_interval": [
-          0.9714285714285714,
-          0.9951060358890701
+          0.956953642384106,
+          0.9914383561643836
         ]
       }
     },
@@ -2795,21 +2976,21 @@
         "spec_row_cell.v1 sha256:255b3bc469e3"
       ],
       "total": {
-        "expected": 140,
-        "found": 139,
-        "extra": 30,
-        "precision": 0.822,
-        "recall": 0.993,
-        "found_preliminary": 1,
-        "extra_preliminary": 8,
-        "precision_sure": 0.863,
+        "expected": 148,
+        "found": 146,
+        "extra": 33,
+        "precision": 0.816,
+        "recall": 0.986,
+        "found_preliminary": 2,
+        "extra_preliminary": 5,
+        "precision_sure": 0.837,
         "recall_interval": [
-          0.9777777777777777,
+          0.9659863945578231,
           1.0
         ],
         "precision_interval": [
-          0.7100591715976331,
-          0.9272727272727272
+          0.7091836734693877,
+          0.9132653061224489
         ]
       },
       "rules": [
@@ -2896,8 +3077,8 @@
           "expected": 2,
           "found": 2,
           "missed": 0,
-          "extra": 2,
-          "precision": 0.5,
+          "extra": 1,
+          "precision": 0.667,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -2919,8 +3100,8 @@
         },
         {
           "rule": "B1.MASS.001",
-          "expected": 1,
-          "found": 1,
+          "expected": 2,
+          "found": 2,
           "missed": 0,
           "extra": 0,
           "precision": 1.0,
@@ -2932,11 +3113,11 @@
         },
         {
           "rule": "B1.MISSING.001",
-          "expected": 46,
-          "found": 46,
+          "expected": 50,
+          "found": 50,
           "missed": 0,
-          "extra": 5,
-          "precision": 0.902,
+          "extra": 3,
+          "precision": 0.943,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -2946,13 +3127,13 @@
         {
           "rule": "B1.MISSING.002",
           "expected": 3,
-          "found": 3,
-          "missed": 0,
+          "found": 2,
+          "missed": 1,
           "extra": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.667,
           "recall_interval": [
-            1.0,
+            0.0,
             1.0
           ]
         },
@@ -2961,8 +3142,8 @@
           "expected": 18,
           "found": 18,
           "missed": 0,
-          "extra": 6,
-          "precision": 0.75,
+          "extra": 5,
+          "precision": 0.783,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -2984,11 +3165,11 @@
         },
         {
           "rule": "B1.ORPHAN.001",
-          "expected": 16,
-          "found": 16,
+          "expected": 19,
+          "found": 19,
           "missed": 0,
-          "extra": 4,
-          "precision": 0.8,
+          "extra": 5,
+          "precision": 0.792,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -3010,11 +3191,11 @@
         },
         {
           "rule": "B1.POS.002",
-          "expected": 2,
-          "found": 2,
+          "expected": 1,
+          "found": 1,
           "missed": 0,
-          "extra": 8,
-          "precision": 0.2,
+          "extra": 13,
+          "precision": 0.071,
           "recall": 1.0,
           "recall_interval": [
             1.0,
@@ -3061,6 +3242,19 @@
           ]
         },
         {
+          "rule": "B1.SPEC.001",
+          "expected": 1,
+          "found": 1,
+          "missed": 0,
+          "extra": 1,
+          "precision": 0.5,
+          "recall": 1.0,
+          "recall_interval": [
+            1.0,
+            1.0
+          ]
+        },
+        {
           "rule": "B1.VERSION.001",
           "expected": 2,
           "found": 2,
@@ -3093,20 +3287,28 @@
           "expected": 2
         },
         "drop_assembly_drawing": {
-          "found": 3,
+          "found": 2,
           "expected": 3
         },
+        "drop_assembly_spec": {
+          "found": 4,
+          "expected": 4
+        },
         "drop_combined_part": {
-          "found": 5,
-          "expected": 5
+          "found": 1,
+          "expected": 1
         },
         "drop_field_part": {
-          "found": 5,
-          "expected": 5
+          "found": 7,
+          "expected": 7
         },
         "drop_group_drawing": {
           "found": 4,
           "expected": 4
+        },
+        "drop_length_row": {
+          "found": 5,
+          "expected": 5
         },
         "drop_letter_drawing": {
           "found": 6,
@@ -3117,16 +3319,16 @@
           "expected": 11
         },
         "drop_paged_part": {
-          "found": 7,
-          "expected": 7
+          "found": 8,
+          "expected": 8
         },
         "drop_part_drawing": {
           "found": 2,
           "expected": 2
         },
         "drop_quantity": {
-          "found": 2,
-          "expected": 2
+          "found": 1,
+          "expected": 1
         },
         "drop_row_designation": {
           "found": 2,
@@ -3169,8 +3371,8 @@
           "expected": 2
         },
         "lighter_assembly": {
-          "found": 1,
-          "expected": 1
+          "found": 2,
+          "expected": 2
         },
         "litera_assembly_drawing": {
           "found": 2,
@@ -3218,30 +3420,6 @@
         {
           "kit": "kit_010",
           "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5030003-01",
-          "cause": "код «СП» после обозначения в основной надписи спецификации",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-10",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
           "rule": "B1.POS.002",
           "designation": "Д6Н08-5030210 СБ",
           "cause": "спецификация таблицей на поле сборочного чертежа"
@@ -3260,16 +3438,15 @@
       },
       "other_statuses": {},
       "causes": {
-        "лишнее: спецификация на страницах PDF сборочного чертежа": 6,
-        "лишнее: скан: OCR прочитал с ошибкой": 4,
-        "лишнее: код «СП» после обозначения в основной надписи спецификации": 4,
-        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 3,
-        "лишнее: спецификация таблицей на поле сборочного чертежа": 2,
+        "лишнее: спецификация на страницах PDF сборочного чертежа": 9,
+        "лишнее: спецификация таблицей на поле сборочного чертежа": 6,
+        "лишнее: код «СП» после обозначения в основной надписи спецификации": 3,
+        "пропуск: спецификация на страницах PDF сборочного чертежа": 2,
         "лишнее: буквенный суффикс «-А», «-Б» системы обозначений по модели": 2,
         "лишнее: две разные детали под одним обозначением приняты за версии одной": 1,
         "лишнее: скан спецификации: OCR прочитал с ошибкой": 1,
         "лишнее: исполнение на групповом чертеже (ГОСТ 2.113): «См. табл.» в графе «Масса» не прочитано": 1,
-        "пропуск: спецификация на страницах PDF сборочного чертежа": 1
+        "лишнее: исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений": 1
       },
       "errors": [
         {
@@ -3294,13 +3471,6 @@
           "cause": "скан спецификации: OCR прочитал с ошибкой"
         },
         {
-          "kit": "kit_003",
-          "kind": "лишнее",
-          "rule": "B1.NAME.001",
-          "designation": "П5С21-5020000",
-          "cause": "спецификация на страницах PDF сборочного чертежа"
-        },
-        {
           "kit": "kit_007",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
@@ -3310,32 +3480,45 @@
         },
         {
           "kit": "kit_008",
+          "kind": "пропуск",
+          "rule": "B1.MISSING.002",
+          "designation": "ЛМКР.301411.002 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
           "kind": "лишнее",
-          "rule": "B1.NAME.001",
-          "designation": "ЛМКР.758422.001",
-          "cause": "скан: OCR прочитал с ошибкой",
-          "preliminary": true
+          "rule": "B1.MISSING.001",
+          "designation": "ЛМКР.301411.002 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.SPEC.001",
+          "designation": "ЛМКР.303411.001",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_008",
+          "kind": "лишнее",
+          "rule": "B1.ORPHAN.001",
+          "designation": "ЛМКР.303411.001 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
         },
         {
           "kit": "kit_008",
           "kind": "лишнее",
           "rule": "B1.NAME.001",
           "designation": "ЛМКР.721321.001",
-          "cause": "скан: OCR прочитал с ошибкой"
-        },
-        {
-          "kit": "kit_008",
-          "kind": "лишнее",
-          "rule": "B1.LITERA.001",
-          "designation": "ЛМКР.303411.001",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_008",
           "kind": "лишнее",
           "rule": "B1.SHEETS.001",
           "designation": "ЛМКР.721321.001",
-          "cause": "скан: OCR прочитал с ошибкой"
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_009",
@@ -3347,32 +3530,22 @@
         {
           "kit": "kit_010",
           "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5030003-01",
-          "cause": "код «СП» после обозначения в основной надписи спецификации",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-10",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
-          "rule": "B1.MISSING.001",
-          "designation": "Д6Н08-5000002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
-          "preliminary": true
-        },
-        {
-          "kit": "kit_010",
-          "kind": "лишнее",
           "rule": "B1.POS.002",
           "designation": "Д6Н08-5030210 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.NAME.001",
+          "designation": "ТЕХМ.302231.200 СБ",
+          "cause": "спецификация на страницах PDF сборочного чертежа"
+        },
+        {
+          "kit": "kit_012",
+          "kind": "лишнее",
+          "rule": "B1.POS.002",
+          "designation": "ТЕХМ.302231.120 СБ",
           "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
@@ -3438,8 +3611,9 @@
           "kit": "kit_014",
           "kind": "лишнее",
           "rule": "B1.MISSING.001",
-          "designation": "АБВГ.731311.002-20",
-          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений"
+          "designation": "АБВГ.711141.001-20",
+          "cause": "исполнение «-NN» показано на базовом чертеже надписью или таблицей исполнений",
+          "preliminary": true
         },
         {
           "kit": "kit_015",
@@ -3447,6 +3621,13 @@
           "rule": "B1.ORPHAN.001",
           "designation": "М2К40-5020002",
           "cause": "код «СП» после обозначения в основной надписи спецификации"
+        },
+        {
+          "kit": "kit_018",
+          "kind": "лишнее",
+          "rule": "B1.POS.002",
+          "designation": "П5С21-5010100 СБ",
+          "cause": "спецификация таблицей на поле сборочного чертежа"
         },
         {
           "kit": "kit_019",
@@ -3458,78 +3639,78 @@
       ],
       "parameters": {
         "captured:coating": {
-          "expected": 27,
-          "found": 25,
-          "extra": 2,
+          "expected": 25,
+          "found": 19,
+          "extra": 6,
           "valued": 0,
           "value_right": 0,
-          "precision": 0.926,
-          "recall": 0.926,
+          "precision": 0.76,
+          "recall": 0.76,
           "value_accuracy": null
         },
         "captured:dimension_tolerance": {
-          "expected": 92,
-          "found": 91,
-          "extra": 1,
+          "expected": 85,
+          "found": 84,
+          "extra": 8,
           "valued": 0,
           "value_right": 0,
-          "precision": 0.989,
-          "recall": 0.989,
+          "precision": 0.913,
+          "recall": 0.988,
           "value_accuracy": null
         },
         "captured:general_tolerance": {
-          "expected": 48,
-          "found": 41,
+          "expected": 45,
+          "found": 43,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
           "precision": 1.0,
-          "recall": 0.854,
+          "recall": 0.956,
           "value_accuracy": null
         },
         "captured:geometric": {
-          "expected": 43,
-          "found": 37,
-          "extra": 1,
-          "valued": 13,
-          "value_right": 13,
-          "precision": 0.974,
-          "recall": 0.86,
+          "expected": 45,
+          "found": 41,
+          "extra": 2,
+          "valued": 12,
+          "value_right": 12,
+          "precision": 0.953,
+          "recall": 0.911,
           "value_accuracy": 1.0
         },
         "captured:hardness": {
-          "expected": 32,
-          "found": 30,
+          "expected": 31,
+          "found": 31,
           "extra": 0,
-          "valued": 30,
-          "value_right": 30,
+          "valued": 31,
+          "value_right": 31,
           "precision": 1.0,
-          "recall": 0.938,
+          "recall": 1.0,
           "value_accuracy": 1.0
         },
         "captured:heat_treatment": {
-          "expected": 24,
-          "found": 22,
+          "expected": 26,
+          "found": 26,
           "extra": 0,
-          "valued": 9,
-          "value_right": 9,
+          "valued": 12,
+          "value_right": 12,
           "precision": 1.0,
-          "recall": 0.917,
+          "recall": 1.0,
           "value_accuracy": 1.0
         },
         "captured:roughness": {
-          "expected": 125,
-          "found": 124,
-          "extra": 5,
+          "expected": 116,
+          "found": 115,
+          "extra": 8,
           "valued": 12,
           "value_right": 12,
-          "precision": 0.961,
-          "recall": 0.992,
+          "precision": 0.935,
+          "recall": 0.991,
           "value_accuracy": 1.0
         },
         "vector:coating": {
-          "expected": 177,
-          "found": 177,
+          "expected": 176,
+          "found": 176,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -3538,8 +3719,8 @@
           "value_accuracy": null
         },
         "vector:dimension_tolerance": {
-          "expected": 443,
-          "found": 443,
+          "expected": 452,
+          "found": 452,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
@@ -3548,101 +3729,104 @@
           "value_accuracy": null
         },
         "vector:general_tolerance": {
-          "expected": 296,
-          "found": 296,
+          "expected": 303,
+          "found": 278,
           "extra": 0,
           "valued": 0,
           "value_right": 0,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.917,
           "value_accuracy": null
         },
         "vector:geometric": {
-          "expected": 237,
-          "found": 237,
+          "expected": 247,
+          "found": 247,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 51,
+          "value_right": 51,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:hardness": {
-          "expected": 208,
-          "found": 208,
+          "expected": 219,
+          "found": 218,
           "extra": 0,
-          "valued": 208,
-          "value_right": 208,
+          "valued": 218,
+          "value_right": 218,
           "precision": 1.0,
-          "recall": 1.0,
+          "recall": 0.995,
           "value_accuracy": 1.0
         },
         "vector:heat_treatment": {
-          "expected": 153,
-          "found": 153,
+          "expected": 165,
+          "found": 165,
           "extra": 0,
-          "valued": 88,
-          "value_right": 88,
+          "valued": 89,
+          "value_right": 89,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         },
         "vector:roughness": {
-          "expected": 749,
-          "found": 749,
+          "expected": 764,
+          "found": 764,
           "extra": 0,
-          "valued": 54,
-          "value_right": 54,
+          "valued": 57,
+          "value_right": 57,
           "precision": 1.0,
           "recall": 1.0,
           "value_accuracy": 1.0
         }
       },
-      "lost_requirements": {},
+      "lost_requirements": {
+        "Общие допуски: Неуказанные предельные отклонения размеров: отверстий HN, валов hN, остальных ±ITN/N.": 25,
+        "Твёрдость: Поверхности Б закалить ТВЧ h N...N мм, N...N HRC.": 1
+      },
       "wrong_values": {},
       "regions": {
         "captured:основная надпись": {
-          "values": 653,
-          "right": 653,
+          "values": 636,
+          "right": 636,
           "share": 1.0
         },
         "captured:параметр": {
-          "values": 370,
-          "right": 326,
-          "share": 0.881
+          "values": 359,
+          "right": 344,
+          "share": 0.958
         },
         "captured:строка спецификации": {
-          "values": 72,
-          "right": 72,
+          "values": 144,
+          "right": 144,
           "share": 1.0
         },
         "vector:основная надпись": {
-          "values": 3919,
-          "right": 3919,
+          "values": 3944,
+          "right": 3944,
           "share": 1.0
         },
         "vector:параметр": {
-          "values": 2263,
-          "right": 2263,
+          "values": 2300,
+          "right": 2300,
           "share": 1.0
         },
         "vector:строка спецификации": {
-          "values": 1206,
-          "right": 1206,
+          "values": 1330,
+          "right": 1330,
           "share": 1.0
         }
       },
       "wrong_regions": {
-        "параметр, растры и сканы: захватывает другое значение": 32,
-        "параметр, растры и сканы: не там, где значение": 12
+        "параметр, растры и сканы: захватывает другое значение": 8,
+        "параметр, растры и сканы: не там, где значение": 7
       },
       "sheet_files": {
-        "documents": 8,
-        "files": 11,
-        "right": 10,
-        "documents_whole": 7,
+        "documents": 11,
+        "files": 14,
+        "right": 13,
+        "documents_whole": 10,
         "apart": 1,
-        "share": 0.909
+        "share": 0.929
       },
       "sheet_files_wrong": [
         {
@@ -3653,16 +3837,16 @@
         }
       ],
       "tree": {
-        "edges": 666,
-        "report_edges": 574,
-        "found": 574,
-        "quantity_checked": 540,
-        "quantity_right": 540,
-        "recall": 0.862,
+        "edges": 693,
+        "report_edges": 593,
+        "found": 593,
+        "quantity_checked": 559,
+        "quantity_right": 559,
+        "recall": 0.856,
         "precision": 1.0,
         "recall_interval": [
-          0.8183333333333334,
-          0.9005847953216374
+          0.8162327718223583,
+          0.8884955752212389
         ],
         "precision_interval": [
           1.0,
