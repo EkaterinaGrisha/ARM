@@ -107,6 +107,9 @@ def find(
     return found
 
 
+CODE = "code"  # the column of the designation read with every character, for a code of a maker
+
+
 def _boxes(table: raster.Table, spans: list[tuple[float, float]], top: float, bottom: float) -> list[raster.Box]:
     return [(table.left + left * table.s, top, table.left + right * table.s, bottom) for left, right in spans]
 
@@ -120,7 +123,9 @@ def _read_row(
     place: Place,
 ) -> Row:
     """The words of a specification row, column by column; none for an empty row. The quantity of each variant of a
-    group specification is the column «q0», «q1»… in the order of the variants."""
+    group specification is the column «q0», «q1»… in the order of the variants. The designation is read once more
+    with every character of the recognizer, as the column «code»: in a section of purchased items it is the code of
+    a maker, which the parse of the specification takes there (dictionaries.yaml, code_sections)."""
     top, bottom = row
     names = [*table.columns, *(f"q{k}" for k in range(len(table.variants)))]
     spans = [*table.columns.values(), *table.variants]
@@ -129,6 +134,8 @@ def _read_row(
         field = "quantity" if name.startswith("q") and name[1:].isdigit() else name
         if found := [w for line in read_cell(gray, corner, box, settings, place, field) for w in line.words]:
             words[name] = found
+            if name == "designation":
+                words[CODE] = [w for line in read_cell(gray, corner, box, settings, place, CODE) for w in line.words]
     return words
 
 

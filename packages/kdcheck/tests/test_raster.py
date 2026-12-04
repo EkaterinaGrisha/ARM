@@ -436,7 +436,8 @@ def test_rows_of_a_table_come_by_column(settings, monkeypatch):
     _ink(image, 20 + 100, top + 2 + spec.row_height)
     monkeypatch.setattr(tesseract, "words", _reader({}))
     table = cells.find(image, 1.0, (0.0, 0.0), PX, settings).table
-    assert table is not None and [list(row) for row in table.rows] == [["designation"], ["name"]]
+    # the designation is read twice, the second time with every character, as «code»
+    assert table is not None and [list(row) for row in table.rows] == [["designation", "code"], ["name"]]
 
 
 def test_a_failure_of_the_regions_keeps_the_text_of_the_page(settings, monkeypatch):
@@ -513,6 +514,32 @@ def test_rows_read_by_column_make_positions_by_the_same_rules(settings, eskd):
         "Вал ведущий",
         2.0,
     )
+
+
+def test_a_row_of_purchased_items_takes_the_designation_read_with_every_character(settings, eskd):
+    """The column «code» holds the designation read with every character: a code of a maker in «Прочие изделия»,
+    the designation of GOST 2.201 read with its own characters in «Детали»."""
+    rows: list[cells.Row] = [
+        {"name": _words("Детали")},
+        {"position": _words("1"), "designation": _words("АБВГ.715211.001"), "code": _words("АБВГ.7(5211.001")},
+        {"name": _words("Прочие изделия")},
+        {"position": _words("2"), "designation": _words("НLХ 0612 24В"), "code": _words("HLX 06/12 (24В)")},
+    ]
+    block = cells.FoundBlock(2, raster.Placement(0.0, 700.0, 2.8))
+    doc = _page_of_regions(cells.Regions(block, table=cells.FoundTable(rows=rows)))
+    part, item = specification.parse(doc, settings.forms, eskd).rows
+    assert (part.section, part.designation.value) == ("Детали", "АБВГ.715211.001")
+    assert (item.section, item.designation.value) == ("Прочие изделия", "HLX 06/12 (24В)")
+
+    # a later sheet in a file of its own starts with no section: a code with a character no designation has is a code
+    later: list[cells.Row] = [
+        {"position": _words("3"), "designation": _words("3218"), "code": _words("32/18")},
+        {"position": _words("4"), "designation": _words("АБВГ.715211.002"), "code": _words("АБВГ.7/5211.002")},
+    ]
+    doc = _page_of_regions(cells.Regions(block, table=cells.FoundTable(rows=later)))
+    clamp, part = specification.parse(doc, settings.forms, eskd).rows
+    assert (clamp.section, clamp.designation.value) == (None, "32/18")
+    assert part.designation.value == "АБВГ.715211.002"
 
 
 def test_a_group_specification_keeps_the_quantity_of_each_variant(settings, eskd):

@@ -471,6 +471,7 @@ class Dictionaries(Section):
     lettering_pairs: tuple[str, ...]  # Cyrillic letters of the GOST type OCR reads one for the other, two by two
     lexicon_stems: tuple[str, ...]  # stems of words of drawings the dictionary of the lexicon lacks
     drawing_terms: tuple[str, ...]  # stems of words of drawings that win over a word OCR made of them, in cells
+    code_sections: tuple[str, ...]  # sections whose column of the designation holds codes of makers
     digit_lookalikes: dict[str, str]
     letter_lookalikes: dict[str, str]
     range_dots: str
