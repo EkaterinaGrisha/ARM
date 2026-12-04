@@ -59,8 +59,17 @@ class Lexicon:
             return self._known[word]
 
 
-def correct(text: str, lexicon: Lexicon, pairs: Iterable[str], min_length: int, max_changes: int) -> str:
-    """``text`` with each word the lexicon lacks replaced by the one word its letters of ``pairs`` turn it into."""
+def correct(
+    text: str,
+    lexicon: Lexicon,
+    pairs: Iterable[str],
+    min_length: int,
+    max_changes: int,
+    terms: tuple[str, ...] = (),
+) -> str:
+    """``text`` with each word the lexicon lacks replaced by the one word its letters of ``pairs`` turn it into. With
+    ``terms``, stems of words of drawings, a word of the lexicon that is no term is replaced too, by the one term its
+    letters turn it into: OCR makes «Труба» a word, «Труда», and «Сталь» one, «Столь»."""
     partners: dict[str, str] = {}
     for pair in pairs:
         a, b = pair[0], pair[1]
@@ -73,7 +82,7 @@ def correct(text: str, lexicon: Lexicon, pairs: Iterable[str], min_length: int, 
             return word
         if text[b : b + 1] == "." and text[b + 1 : b + 2].isalpha():
             return word
-        return _word(word, lexicon, tuple(sorted(partners.items())), min_length, max_changes)
+        return _word(word, lexicon, tuple(sorted(partners.items())), min_length, max_changes, terms)
 
     return WORD.sub(one, text)
 
@@ -104,10 +113,21 @@ def latin_words(
 
 
 @functools.cache  # each job is a process of its own (ADR-0006): the cache ends with it
-def _word(word: str, lexicon: Lexicon, partners: tuple[tuple[str, str], ...], min_length: int, max_changes: int) -> str:
-    """The one word of the lexicon ``word`` turns into by the fewest changes of ``partners``, or ``word``."""
+def _word(
+    word: str,
+    lexicon: Lexicon,
+    partners: tuple[tuple[str, str], ...],
+    min_length: int,
+    max_changes: int,
+    terms: tuple[str, ...] = (),
+) -> str:
+    """The one word of the lexicon ``word`` turns into by the fewest changes of ``partners``, or ``word``; for a word
+    of the lexicon, the one term of ``terms`` it turns into, or ``word``."""
     capital = word[:1].isupper() and word[1:].islower()
-    if len(word) < min_length or not (word.islower() or capital) or lexicon.knows(word):
+    if len(word) < min_length or not (word.islower() or capital):
+        return word
+    known = lexicon.knows(word)
+    if known and (not terms or word.lower().startswith(terms)):
         return word
     swaps = dict(partners)
     low = word.lower()
@@ -121,7 +141,7 @@ def _word(word: str, lexicon: Lexicon, partners: tuple[tuple[str, str], ...], mi
                     chars[i] = ch
                 candidate = "".join(chars)
                 candidate = candidate[:1].upper() + candidate[1:] if capital else candidate
-                if lexicon.knows(candidate):
+                if (not known or candidate.lower().startswith(terms)) and lexicon.knows(candidate):
                     found.add(candidate)
         if found:
             return found.pop() if len(found) == 1 else word

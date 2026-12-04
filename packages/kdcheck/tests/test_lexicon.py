@@ -20,6 +20,7 @@ def words(tmp_path: Path) -> lexicon.Lexicon:
     db = sqlite3.connect(table)
     db.execute("CREATE TABLE words (w TEXT PRIMARY KEY) WITHOUT ROWID")
     forms = ("улучшение", "необработанных", "поверхности", "шероховатость", "кронштейн", "батка", "вапка", "ротор")
+    forms += ("труба", "труда", "сталь", "столь", "лист", "охрана")
     db.executemany("INSERT INTO words VALUES (?)", ((w,) for w in forms))
     db.commit()
     db.close()
@@ -60,6 +61,16 @@ def test_a_word_of_latin_lookalikes_that_reads_as_a_russian_word_is_written_in_c
     assert fix("Pomop") == "Ротор"  # the slanted «т» read «m», turned back by the pair т–м
     for text in ("LOCTITE 243", "HRC 40", "TOPO", "Ra 1,6", "M8x20"):
         assert fix(text) == text
+
+
+def test_in_a_cell_a_word_of_the_lexicon_that_turns_into_a_term_of_drawings_is_the_term(words):
+    terms = SETTINGS.dictionaries.drawing_terms
+    fix = lambda text: lexicon.correct(text, words, PAIRS, min_length=4, max_changes=2, terms=terms)  # noqa: E731
+    assert fix("Труда 60х80х5") == "Труба 60х80х5"
+    assert fix("Столь 40 ГОСТ 1050-2013") == "Сталь 40 ГОСТ 1050-2013"
+    assert fix("Луст Б-ПН-О-3,0") == "Лист Б-ПН-О-3,0"  # no word, the pair и–у
+    assert fix("Охрана") == "Охрана"  # a word of the lexicon no pair turns into a term
+    assert lexicon.correct("охрана труда", words, PAIRS, min_length=4, max_changes=2) == "охрана труда"  # no terms
 
 
 def test_without_its_file_there_is_no_lexicon(tmp_path, monkeypatch, caplog):

@@ -243,7 +243,9 @@ def read_cell(
             return text
         limits, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
         text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, limits.min_length, limits.max_changes)
-        return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes)
+        return correct(
+            text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes, words.drawing_terms
+        )
 
     return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]
 

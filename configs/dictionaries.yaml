@@ -135,6 +135,7 @@ lettering_pairs:                 # Cyrillic letters of the GOST type OCR reads o
   - "уц"
   - "тп"
   - "тм"
+  - "иу"
 lexicon_stems:                   # stems of words of drawings the Hunspell dictionary lacks: a word starting with one is
   - "платик"                     # a word of the lexicon
   - "бобышк"
@@ -142,6 +143,14 @@ lexicon_stems:                   # stems of words of drawings the Hunspell dicti
   - "полумуфт"
   - "шлицев"
   - "нитроцемент"
+drawing_terms:                   # stems of names of parts, rolled stock and materials (ADR-0037). In a cell of a name, a
+                                 # material or a note (models.yaml, ocr.cells.letters) a word of the lexicon that the
+                                 # pairs turn into one term only becomes that term: «Труда» → «Труба», «Столь» →
+                                 # «Сталь». The pairs of a word of a drawing make a Russian word of another meaning
+  [балк, бобышк, боков, болт, бронз, вал, винт, втулк, гайк, датчик, кожух, кольц, колес, корпус, крышк, кронштейн,
+   круг, латун, лобов, лист, панел, пластин, планк, полос, пружин, рам, реле, ротор, рукав, рычаг, салон, сборе,
+   стакан, стал, стекл, стойк, ступиц, труб, уголок, упор, фар, фланец, фланц, фонар, хомут, цапф, чугун, шайб,
+   швеллер, шестерн, шестигран, шпильк, штуцер]
 digit_lookalikes:                # Cyrillic letters recognized instead of digits in the number part of a designation
   "О": "0"
   "о": "0"
