@@ -3,17 +3,18 @@
   "gold": "second/arm-3",
   "vlm": true,
   "run": {
-    "date": "2026-11-30",
-    "seconds": 1.2,
+    "date": "2026-12-05",
+    "seconds": 1.1,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR и модель qwen3.6-35b-a3b-mlx",
     "cache": true,
-    "config_sha256": "ff2703e1d6b80ca869e99858aae102aefa2d1ccd303b45c69bffc49c6bd8ab86",
+    "config_sha256": "73d962710b2c7a991b24c183fe3cbc264591e0cde5091017248db639e5d0bf11",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
-      "tesseract": "5.5.2",
+      "PP-OCRv5_mobile_det": "onnx sha256:6bdf743af375, onnxruntime 1.31.0",
       "eslav_PP-OCRv5_mobile_rec": "onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "hunspell ru_RU": "sqlite sha256:c07203665a7f",
       "pillow": "13.0.0"
     }
   },
@@ -37,7 +38,7 @@
   },
   "block1": {
     "labelled": false,
-    "findings": 22,
+    "findings": 5,
     "preliminary": 0,
     "hidden": 0,
     "sure_right": 0,
@@ -57,12 +58,12 @@
     },
     "requirement": {
       "values": 20,
-      "right": 10,
+      "right": 20,
       "missed": 0,
       "extra": 4,
       "interval": [
-        0.5,
-        0.5
+        1.0,
+        1.0
       ]
     },
     "row": {
@@ -128,20 +129,20 @@
     "requirement": {
       "status": {
         "ok": {
-          "right": 10,
-          "wrong": 14
+          "right": 20,
+          "wrong": 4
         }
       },
       "method": {
         "text_layer": {
-          "right": 10,
-          "wrong": 14
+          "right": 20,
+          "wrong": 4
         }
       },
       "confidence": {
         "0.95": {
-          "right": 10,
-          "wrong": 14
+          "right": 20,
+          "wrong": 4
         }
       }
     },

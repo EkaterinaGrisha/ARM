@@ -1,6 +1,6 @@
 {
   "name": "synth-kits",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "machine": "Darwin arm64, Python 3.11.15",
   "tesseract": "5.5.2",
   "corpus": {
@@ -3640,12 +3640,12 @@
       "parameters": {
         "captured:coating": {
           "expected": 25,
-          "found": 19,
-          "extra": 6,
+          "found": 22,
+          "extra": 3,
           "valued": 0,
           "value_right": 0,
-          "precision": 0.76,
-          "recall": 0.76,
+          "precision": 0.88,
+          "recall": 0.88,
           "value_accuracy": null
         },
         "captured:dimension_tolerance": {
@@ -3791,9 +3791,9 @@
           "share": 1.0
         },
         "captured:параметр": {
-          "values": 359,
-          "right": 344,
-          "share": 0.958
+          "values": 362,
+          "right": 347,
+          "share": 0.959
         },
         "captured:строка спецификации": {
           "values": 144,

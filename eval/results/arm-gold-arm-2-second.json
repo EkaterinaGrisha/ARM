@@ -3,17 +3,18 @@
   "gold": "second/arm-2",
   "vlm": false,
   "run": {
-    "date": "2026-11-29",
-    "seconds": 294.0,
+    "date": "2026-12-05",
+    "seconds": 287.0,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR",
-    "cache": false,
-    "config_sha256": "ccca5069b6c45083aea2021b13af4ba3d1bfa4fcdbd38ec7d61b8079ea8e7d7a",
+    "cache": true,
+    "config_sha256": "b458634190b5755db06dddf3923484be9c679891d6717e86404eef7592150a72",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
-      "tesseract": "5.5.2",
+      "PP-OCRv5_mobile_det": "onnx sha256:6bdf743af375, onnxruntime 1.31.0",
       "eslav_PP-OCRv5_mobile_rec": "onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "hunspell ru_RU": "sqlite sha256:c07203665a7f",
       "pillow": "13.0.0"
     }
   },
@@ -37,8 +38,8 @@
   },
   "block1": {
     "labelled": false,
-    "findings": 95,
-    "preliminary": 25,
+    "findings": 67,
+    "preliminary": 5,
     "hidden": 0,
     "sure_right": 0,
     "sure_extra": 0,
@@ -47,32 +48,32 @@
   "shares": {
     "title_block": {
       "values": 69,
-      "right": 47,
-      "missed": 6,
+      "right": 61,
+      "missed": 4,
       "extra": 0,
       "interval": [
-        0.5945945945945946,
-        0.7625
+        0.8405797101449275,
+        0.9272727272727272
       ]
     },
     "requirement": {
       "values": 21,
-      "right": 2,
+      "right": 10,
       "missed": 5,
-      "extra": 2,
+      "extra": 0,
       "interval": [
-        0.0,
-        0.22727272727272727
+        0.2,
+        0.8
       ]
     },
     "row": {
       "values": 90,
-      "right": 61,
-      "missed": 10,
-      "extra": 2,
+      "right": 85,
+      "missed": 0,
+      "extra": 0,
       "interval": [
-        0.569620253164557,
-        0.9210526315789473
+        0.86,
+        0.9929577464788732
       ]
     }
   },
@@ -80,7 +81,6 @@
     "ТТ:coating": {
       "expected": 4,
       "found": 2,
-      "extra": 1,
       "interval": [
         0.0,
         1.0
@@ -88,83 +88,76 @@
     },
     "ТТ:general_tolerance": {
       "expected": 6,
+      "found": 6,
+      "valued": 6,
+      "value_right": 6,
+      "interval": [
+        1.0,
+        1.0
+      ]
+    },
+    "поле:dimension_tolerance": {
+      "expected": 3,
       "found": 1,
       "valued": 1,
       "value_right": 1,
-      "extra": 2,
       "interval": [
         0.0,
         0.5
       ]
     },
-    "поле:dimension_tolerance": {
-      "expected": 3,
-      "extra": 1,
-      "interval": [
-        0.0,
-        0.0
-      ]
-    },
     "поле:roughness": {
       "expected": 5,
-      "found": 4,
-      "valued": 4,
-      "value_right": 4,
+      "found": 5,
+      "valued": 5,
+      "value_right": 5,
       "interval": [
-        0.4,
+        1.0,
         1.0
       ]
     }
   },
   "regions": {
     "параметр": {
-      "values": 7,
-      "right": 7
+      "values": 14,
+      "right": 14
     }
   },
   "calibration": {
     "title_block": {
       "status": {
         "low_confidence": {
-          "right": 47,
-          "wrong": 16
+          "right": 61,
+          "wrong": 4
         }
       },
       "method": {
-        "filename": {
-          "right": 3
-        },
         "ocr": {
-          "right": 44,
-          "wrong": 16
+          "right": 61,
+          "wrong": 4
         }
       },
       "confidence": {
-        "0.00": {
-          "wrong": 3
-        },
         "0.50": {
-          "right": 4,
+          "right": 1,
           "wrong": 2
         },
         "0.60": {
-          "wrong": 2,
-          "right": 1
+          "wrong": 1,
+          "right": 2
         },
         "0.70": {
-          "right": 3
+          "right": 5
         },
         "0.80": {
-          "right": 7,
-          "wrong": 5
+          "right": 21,
+          "wrong": 1
         },
         "0.90": {
-          "right": 8,
-          "wrong": 2
+          "right": 11
         },
         "0.95": {
-          "right": 24,
-          "wrong": 2
+          "right": 21
         }
       }
     },
@@ -174,87 +167,73 @@
           "right": 1
         },
         "low_confidence": {
-          "wrong": 21,
-          "right": 60
+          "wrong": 5,
+          "right": 84
         }
       },
       "method": {
         "ocr": {
-          "wrong": 21,
-          "right": 61
+          "wrong": 5,
+          "right": 85
         }
       },
       "confidence": {
         "0.70": {
-          "wrong": 21,
-          "right": 61
+          "wrong": 5,
+          "right": 85
         }
       }
     },
     "requirement": {
       "status": {
         "low_confidence": {
-          "wrong": 16,
-          "right": 2
+          "wrong": 6,
+          "right": 10
         }
       },
       "method": {
         "ocr": {
-          "wrong": 16,
-          "right": 2
+          "wrong": 6,
+          "right": 10
         }
       },
       "confidence": {
-        "0.30": {
-          "wrong": 2
-        },
-        "0.60": {
-          "wrong": 2
-        },
-        "0.70": {
-          "wrong": 2
-        },
         "0.80": {
-          "wrong": 5
+          "wrong": 2
         },
         "0.90": {
-          "right": 1,
-          "wrong": 4
+          "wrong": 2,
+          "right": 7
         },
         "0.95": {
-          "wrong": 1,
-          "right": 1
+          "wrong": 2,
+          "right": 3
         }
       }
     },
     "parameter": {
       "status": {
         "low_confidence": {
-          "right": 7,
-          "wrong": 4
+          "right": 14
         }
       },
       "method": {
         "ocr": {
-          "right": 7,
-          "wrong": 4
+          "right": 14
         }
       },
       "confidence": {
-        "0.60": {
-          "wrong": 1,
+        "0.70": {
           "right": 1
         },
-        "0.70": {
+        "0.80": {
           "right": 4
         },
-        "0.80": {
-          "right": 1,
-          "wrong": 1
-        },
         "0.90": {
-          "right": 1,
-          "wrong": 2
+          "right": 7
+        },
+        "0.95": {
+          "right": 2
         }
       }
     }
