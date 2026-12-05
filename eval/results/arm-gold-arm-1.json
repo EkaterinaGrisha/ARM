@@ -3,12 +3,12 @@
   "gold": "arm-1",
   "vlm": false,
   "run": {
-    "date": "2026-12-04",
-    "seconds": 41.0,
+    "date": "2026-12-05",
+    "seconds": 37.4,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR",
     "cache": true,
-    "config_sha256": "f2312e5bc9548ff31addc918f9da7cde37cf985de0c5a537f4f168a9b2ac8f4a",
+    "config_sha256": "b458634190b5755db06dddf3923484be9c679891d6717e86404eef7592150a72",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",

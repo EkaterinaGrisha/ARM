@@ -159,23 +159,23 @@
       "threshold": 0.75,
       "tune": {
         "values": 1350,
-        "marked": 525,
-        "unmarked": 825,
+        "marked": 422,
+        "unmarked": 928,
         "unmarked_wrong": 7,
-        "wrong": 59,
-        "wrong_marked": 52
+        "wrong": 52,
+        "wrong_marked": 45
       },
       "check": {
         "values": 1425,
-        "marked": 553,
-        "unmarked": 872,
+        "marked": 464,
+        "unmarked": 961,
         "unmarked_wrong": 9,
-        "wrong": 51,
-        "wrong_marked": 42
+        "wrong": 47,
+        "wrong_marked": 38
       },
       "check_interval": [
-        0.003676470588235294,
-        0.017814726840855107
+        0.0033149171270718232,
+        0.016267942583732056
       ],
       "check_by_part": {
         "основные надписи": {
@@ -188,34 +188,34 @@
         },
         "пункты ТТ": {
           "values": 201,
-          "marked": 201,
-          "unmarked": 0,
+          "marked": 115,
+          "unmarked": 86,
           "unmarked_wrong": 0,
-          "wrong": 11,
-          "wrong_marked": 11
+          "wrong": 10,
+          "wrong_marked": 10
         },
         "строки спецификаций": {
           "values": 501,
-          "marked": 239,
-          "unmarked": 262,
+          "marked": 236,
+          "unmarked": 265,
           "unmarked_wrong": 6,
-          "wrong": 27,
-          "wrong_marked": 21
+          "wrong": 24,
+          "wrong_marked": 18
         }
       },
       "check_by_source": {
         "arm": {
           "values": 344,
-          "marked": 116,
-          "unmarked": 228,
+          "marked": 95,
+          "unmarked": 249,
           "unmarked_wrong": 2,
-          "wrong": 19,
-          "wrong_marked": 17
+          "wrong": 15,
+          "wrong_marked": 13
         },
         "synthetic": {
           "values": 1081,
-          "marked": 437,
-          "unmarked": 644,
+          "marked": 369,
+          "unmarked": 712,
           "unmarked_wrong": 7,
           "wrong": 32,
           "wrong_marked": 25
@@ -224,91 +224,91 @@
       "grid": {
         "0.50": {
           "values": 2775,
-          "marked": 342,
-          "unmarked": 2433,
-          "unmarked_wrong": 63,
-          "wrong": 110,
-          "wrong_marked": 47
+          "marked": 335,
+          "unmarked": 2440,
+          "unmarked_wrong": 57,
+          "wrong": 99,
+          "wrong_marked": 42
         },
         "0.60": {
           "values": 2775,
-          "marked": 353,
-          "unmarked": 2422,
-          "unmarked_wrong": 63,
-          "wrong": 110,
-          "wrong_marked": 47
+          "marked": 346,
+          "unmarked": 2429,
+          "unmarked_wrong": 57,
+          "wrong": 99,
+          "wrong_marked": 42
         },
         "0.70": {
           "values": 2775,
-          "marked": 364,
-          "unmarked": 2411,
-          "unmarked_wrong": 63,
-          "wrong": 110,
-          "wrong_marked": 47
+          "marked": 357,
+          "unmarked": 2418,
+          "unmarked_wrong": 57,
+          "wrong": 99,
+          "wrong_marked": 42
         },
         "0.75": {
           "values": 2775,
-          "marked": 1078,
-          "unmarked": 1697,
+          "marked": 886,
+          "unmarked": 1889,
           "unmarked_wrong": 16,
-          "wrong": 110,
-          "wrong_marked": 94
+          "wrong": 99,
+          "wrong_marked": 83
         },
         "0.80": {
           "values": 2775,
-          "marked": 1103,
-          "unmarked": 1672,
+          "marked": 911,
+          "unmarked": 1864,
           "unmarked_wrong": 16,
-          "wrong": 110,
-          "wrong_marked": 94
+          "wrong": 99,
+          "wrong_marked": 83
         },
         "0.85": {
           "values": 2775,
-          "marked": 1128,
-          "unmarked": 1647,
+          "marked": 936,
+          "unmarked": 1839,
           "unmarked_wrong": 16,
-          "wrong": 110,
-          "wrong_marked": 94
+          "wrong": 99,
+          "wrong_marked": 83
         },
         "0.90": {
           "values": 2775,
-          "marked": 1132,
-          "unmarked": 1643,
+          "marked": 940,
+          "unmarked": 1835,
           "unmarked_wrong": 16,
-          "wrong": 110,
-          "wrong_marked": 94
+          "wrong": 99,
+          "wrong_marked": 83
         },
         "0.93": {
           "values": 2775,
-          "marked": 1142,
-          "unmarked": 1633,
+          "marked": 950,
+          "unmarked": 1825,
           "unmarked_wrong": 15,
-          "wrong": 110,
-          "wrong_marked": 95
+          "wrong": 99,
+          "wrong_marked": 84
         },
         "0.95": {
           "values": 2775,
-          "marked": 1152,
-          "unmarked": 1623,
+          "marked": 960,
+          "unmarked": 1815,
           "unmarked_wrong": 14,
-          "wrong": 110,
-          "wrong_marked": 96
+          "wrong": 99,
+          "wrong_marked": 85
         },
         "0.96": {
           "values": 2775,
           "marked": 2043,
           "unmarked": 732,
           "unmarked_wrong": 2,
-          "wrong": 110,
-          "wrong_marked": 108
+          "wrong": 99,
+          "wrong_marked": 97
         },
         "1.01": {
           "values": 2775,
           "marked": 2775,
           "unmarked": 0,
           "unmarked_wrong": 0,
-          "wrong": 110,
-          "wrong_marked": 110
+          "wrong": 99,
+          "wrong_marked": 99
         }
       }
     }

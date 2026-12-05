@@ -3,17 +3,18 @@
   "gold": "arm-3",
   "vlm": false,
   "run": {
-    "date": "2026-11-29",
-    "seconds": 1.2,
+    "date": "2026-12-05",
+    "seconds": 1.1,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR",
-    "cache": false,
-    "config_sha256": "ccca5069b6c45083aea2021b13af4ba3d1bfa4fcdbd38ec7d61b8079ea8e7d7a",
+    "cache": true,
+    "config_sha256": "b458634190b5755db06dddf3923484be9c679891d6717e86404eef7592150a72",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
-      "tesseract": "5.5.2",
+      "PP-OCRv5_mobile_det": "onnx sha256:6bdf743af375, onnxruntime 1.31.0",
       "eslav_PP-OCRv5_mobile_rec": "onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "hunspell ru_RU": "sqlite sha256:c07203665a7f",
       "pillow": "13.0.0"
     }
   },
@@ -37,7 +38,7 @@
   },
   "block1": {
     "labelled": false,
-    "findings": 22,
+    "findings": 5,
     "preliminary": 0,
     "hidden": 0,
     "sure_right": 0,
@@ -47,22 +48,22 @@
   "shares": {
     "title_block": {
       "values": 66,
-      "right": 57,
+      "right": 58,
       "missed": 6,
       "extra": 0,
       "interval": [
-        0.75,
-        0.9444444444444444
+        0.7719298245614035,
+        0.9583333333333334
       ]
     },
     "requirement": {
       "values": 20,
-      "right": 8,
+      "right": 17,
       "missed": 0,
       "extra": 2,
       "interval": [
-        0.25,
-        0.5
+        0.6,
+        1.0
       ]
     },
     "row": {
@@ -108,40 +109,40 @@
     "title_block": {
       "status": {
         "ok": {
-          "right": 57,
-          "wrong": 3
+          "right": 58,
+          "wrong": 2
         }
       },
       "method": {
         "text_layer": {
-          "right": 57,
-          "wrong": 3
+          "right": 58,
+          "wrong": 2
         }
       },
       "confidence": {
         "0.95": {
-          "right": 57,
-          "wrong": 3
+          "right": 58,
+          "wrong": 2
         }
       }
     },
     "requirement": {
       "status": {
         "ok": {
-          "right": 8,
-          "wrong": 14
+          "right": 17,
+          "wrong": 5
         }
       },
       "method": {
         "text_layer": {
-          "right": 8,
-          "wrong": 14
+          "right": 17,
+          "wrong": 5
         }
       },
       "confidence": {
         "0.95": {
-          "right": 8,
-          "wrong": 14
+          "right": 17,
+          "wrong": 5
         }
       }
     },

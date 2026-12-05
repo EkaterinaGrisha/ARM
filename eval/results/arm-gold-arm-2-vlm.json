@@ -3,17 +3,18 @@
   "gold": "arm-2",
   "vlm": true,
   "run": {
-    "date": "2026-11-30",
-    "seconds": 286.0,
+    "date": "2026-12-05",
+    "seconds": 357.9,
     "machine": "Darwin arm64, Python 3.11.15",
     "reader": "OCR и модель qwen3.6-35b-a3b-mlx",
     "cache": true,
-    "config_sha256": "ff2703e1d6b80ca869e99858aae102aefa2d1ccd303b45c69bffc49c6bd8ab86",
+    "config_sha256": "73d962710b2c7a991b24c183fe3cbc264591e0cde5091017248db639e5d0bf11",
     "engines": {
       "pdfium": "156.0.8076.0",
       "pypdfium2": "5.14.0",
-      "tesseract": "5.5.2",
+      "PP-OCRv5_mobile_det": "onnx sha256:6bdf743af375, onnxruntime 1.31.0",
       "eslav_PP-OCRv5_mobile_rec": "onnx sha256:984c0413f06b, onnxruntime 1.31.0",
+      "hunspell ru_RU": "sqlite sha256:c07203665a7f",
       "qwen3.6-35b-a3b-mlx": "drawing_field.v1 sha256:44453a652297; weights lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit sha256:d7f5b72b4795",
       "pillow": "13.0.0"
     }
@@ -38,8 +39,8 @@
   },
   "block1": {
     "labelled": false,
-    "findings": 89,
-    "preliminary": 25,
+    "findings": 70,
+    "preliminary": 6,
     "hidden": 0,
     "sure_right": 0,
     "sure_extra": 0,
@@ -48,42 +49,42 @@
   "shares": {
     "title_block": {
       "values": 71,
-      "right": 61,
+      "right": 67,
       "missed": 1,
-      "extra": 1,
+      "extra": 0,
       "interval": [
-        0.8108108108108109,
-        0.9104477611940298
+        0.8985507246376812,
+        0.9859154929577465
       ]
     },
     "requirement": {
       "values": 19,
-      "right": 15,
+      "right": 17,
       "missed": 1,
-      "extra": 9,
+      "extra": 0,
       "interval": [
-        0.5294117647058824,
+        0.6,
         1.0
       ]
     },
     "row": {
       "values": 341,
-      "right": 319,
-      "missed": 5,
-      "extra": 1,
+      "right": 322,
+      "missed": 0,
+      "extra": 0,
       "interval": [
-        0.88,
+        0.9398099260823654,
         1.0
       ]
     }
   },
   "parameters": {
     "ТТ:coating": {
-      "extra": 2,
       "expected": 1,
+      "found": 1,
       "interval": [
-        0.0,
-        0.0
+        1.0,
+        1.0
       ]
     },
     "ТТ:general_tolerance": {
@@ -96,20 +97,12 @@
         1.0
       ]
     },
-    "ТТ:hardness": {
-      "extra": 2
-    },
-    "ТТ:roughness": {
-      "extra": 2
-    },
     "поле:dimension_tolerance": {
       "expected": 5,
-      "found": 2,
-      "valued": 1,
-      "value_right": 1,
-      "extra": 1,
+      "extra": 4,
+      "found": 1,
       "interval": [
-        0.25,
+        0.0,
         1.0
       ]
     },
@@ -127,140 +120,141 @@
   "regions": {
     "параметр": {
       "values": 13,
-      "right": 12
+      "right": 13
     }
   },
   "calibration": {
     "title_block": {
       "status": {
         "conflict": {
-          "right": 7,
+          "right": 1,
           "wrong": 3
         },
         "low_confidence": {
-          "right": 5,
-          "wrong": 3
+          "right": 2
         },
         "ok": {
-          "right": 49,
-          "wrong": 4
+          "right": 64
         }
       },
       "method": {
         "ocr": {
-          "right": 49,
-          "wrong": 7
+          "right": 65
         },
         "vlm": {
-          "right": 12,
+          "right": 2,
           "wrong": 3
         }
       },
       "confidence": {
-        "0.00": {
+        "0.70": {
+          "right": 4,
           "wrong": 3
         },
-        "0.70": {
-          "right": 12,
-          "wrong": 3
+        "0.80": {
+          "right": 6
         },
         "0.90": {
-          "right": 1
+          "right": 3
         },
         "0.95": {
-          "right": 48,
-          "wrong": 4
+          "right": 54
         }
       }
     },
     "requirement": {
       "status": {
         "low_confidence": {
-          "wrong": 12,
-          "right": 15
+          "right": 9,
+          "wrong": 1
+        },
+        "ok": {
+          "right": 8
         }
       },
       "method": {
         "vlm": {
-          "wrong": 12,
-          "right": 15
+          "right": 17,
+          "wrong": 1
         }
       },
       "confidence": {
         "0.70": {
-          "wrong": 12,
-          "right": 15
+          "right": 9,
+          "wrong": 1
+        },
+        "0.95": {
+          "right": 8
         }
       }
     },
     "row": {
       "status": {
         "conflict": {
-          "right": 93,
+          "right": 45,
           "wrong": 15
         },
         "low_confidence": {
-          "right": 121
+          "right": 123
         },
         "ok": {
-          "right": 105,
-          "wrong": 3
+          "right": 154,
+          "wrong": 4
         }
       },
       "method": {
         "ocr": {
-          "right": 227,
-          "wrong": 3
+          "right": 278,
+          "wrong": 4
         },
         "vlm": {
-          "right": 92,
+          "right": 44,
           "wrong": 15
         }
       },
       "confidence": {
         "0.70": {
-          "right": 213,
+          "right": 167,
           "wrong": 15
         },
         "0.95": {
-          "right": 106,
-          "wrong": 3
+          "right": 155,
+          "wrong": 4
         }
       }
     },
     "parameter": {
       "status": {
         "low_confidence": {
-          "wrong": 7,
-          "right": 13
+          "wrong": 4,
+          "right": 12
+        },
+        "ok": {
+          "right": 1
         }
       },
       "method": {
         "ocr": {
-          "right": 7,
-          "wrong": 1
+          "wrong": 4,
+          "right": 5
         },
         "vlm": {
-          "wrong": 6,
-          "right": 6
+          "right": 8
         }
       },
       "confidence": {
-        "0.30": {
+        "0.60": {
           "wrong": 1
         },
         "0.70": {
-          "wrong": 5,
-          "right": 9
+          "right": 7
         },
         "0.80": {
-          "wrong": 1,
-          "right": 1
-        },
-        "0.90": {
-          "right": 1
+          "wrong": 2,
+          "right": 4
         },
         "0.95": {
+          "wrong": 1,
           "right": 2
         }
       }
