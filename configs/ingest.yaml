@@ -84,7 +84,7 @@ confidence:                      # of a value, by how it was read
   filename: 0.5                  # a designation taken from the file name
   filename_name: 0.4             # a name taken from the file name
   vlm: 0.7                       # a title block cell read by a vision-language model (ADR-0014), until calibrated
-  agreed: 0.95                   # a cell OCR and the model read the same: two readers agree
+  agreed: 0.95                   # a cell or an item of requirements OCR and the model read the same: two readers agree
 
 review:                          # values the report marks for a check against the document: status low_confidence
   methods: [filename]            # every value read this way

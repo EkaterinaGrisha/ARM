@@ -1,14 +1,15 @@
 """Title block cells read by a vision-language model (ADR-0014).
 
-The GOST template of ``forms.yaml`` gives the rectangle of each cell. The model reads the text of that rectangle
-only, and :func:`kdcheck.extract.title_block.cell_value` turns the text into the value by the same rules as OCR text,
-so the cell is the evidence of the value. The model reads the cells the rules left empty, and with ``verify`` every
-one, but not a cell that holds less ink than a digit: OCR found it empty, and a value the model gives there is made
-up. A value the model reads the same as OCR gets the confidence ``ingest.confidence.agreed``: two readers agree.
-When its value differs from the one read before, the cell gets the ``conflict`` status and keeps the reading
-``vlm.conflict`` names (ADR-0019): the model's, with the evidence of the model, or the one read before; the other
-reading goes to the notes of the document. A value that closes a finding by itself, «См. табл.» for the mass, read by
-the model alone in a cell the rules read empty, is a conflict too: it does not close the finding.
+The GOST template of ``forms.yaml`` gives the rectangle of each cell. The model reads the text of that rectangle only,
+and the text goes through the rules of the dictionaries of OCR text of the cell (:func:`kdcheck.ocr.cells.finish`) and
+:func:`kdcheck.extract.title_block.cell_value`, so the cell is the evidence of the value. The model reads the cells the
+rules left empty, and with ``verify`` every one, but not a cell that holds less ink than a digit: OCR found it empty,
+and a value the model gives there is made up. A value the model reads the same as OCR gets the confidence
+``ingest.confidence.agreed``: two readers agree. When its value differs from the one read before, the cell gets the
+``conflict`` status and keeps the reading ``vlm.conflict`` names (ADR-0019): the model's, with the evidence of the
+model, or the one read before; the other reading goes to the notes of the document. A value that closes a finding by
+itself, «См. табл.» for the mass, read by the model alone in a cell the rules read empty, is a conflict too: it does not
+close the finding.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from kdcheck.extract.title_block import Geometry, cell_value
 from kdcheck.ingest.document import LoadedDocument, Page
 from kdcheck.layout.raster import Turn
 from kdcheck.normalize.designations import Designations
+from kdcheck.ocr import cells as ocr_cells
 from kdcheck.schemas import Extracted, SourceRef, TitleBlock
 from kdcheck.vlm.client import VlmClient, VlmError
 
@@ -62,6 +64,7 @@ def read_cells(
                 raise
             notes.append(f"Ячейку «{label}» модель не прочитала: {exc}")
             continue
+        text = ocr_cells.finish(field, text, settings)
         value = cell_value(field, text, eskd, labels)
         if value is None:
             continue

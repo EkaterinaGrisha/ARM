@@ -554,11 +554,45 @@ def test_the_model_reads_the_technical_requirements_block_into_items(settings, e
         page.norm_bbox(lines[1].bbox),
         page.norm_bbox(block),
     ]
+    # the item OCR read the same is agreed, though the model wrote it in two lines; «250…» is not «269…» of the sheet
+    assert [i.agreed for i in items] == [False, True, False]
+    assert [i.confidence for i in items] == [on.ingest.confidence.vlm, on.ingest.confidence.agreed] + [
+        on.ingest.confidence.vlm
+    ]
     # 144 dpi at 0.5 page units per pixel: the crop is enlarged to the 300 dpi of the settings
     crop = server.requests[0]["messages"][0]["content"][1]["image_url"]["url"]
     width = Image.open(io.BytesIO(base64.b64decode(crop.split(",", 1)[1]))).width
     block_width = (max(ln.bbox[2] for ln in lines) - min(ln.bbox[0] for ln in lines) + 2 * pad) / scale
     assert width == pytest.approx(block_width * 300 / 144, abs=2)
+
+
+def test_the_lines_of_the_model_get_the_rules_of_the_lines_of_ocr(settings, eskd, server):
+    from kdcheck.vlm import tech_requirements as vlm_tech_requirements
+    from PIL import Image
+
+    server.say(BLOCK, "1. Покрытие Цбхр.\n2. Покрытие ФЛ-ОЗК.\n3. Неуказанные отклонения ± IT14/2.")
+    on = _settings(settings, server.url)
+    doc, page, lines = _block_lines(on, eskd)
+    image = Image.new("L", (int(page.width), int(page.height)), 255)
+    client = VlmClient(on.models.vlm, load_prompt(on.models.vlm.requirements.prompt))
+    items = vlm_tech_requirements.read_block(
+        doc, page, lines, client=client, raster=(image, (0.0, 0.0), 1.0), settings=on
+    )
+    assert [i.value for i in items] == ["Покрытие Ц6хр.", "Покрытие ФЛ-03К.", "Неуказанные отклонения ±IT14/2."]
+
+
+def test_the_reading_of_a_cell_by_the_model_gets_the_rules_of_ocr(settings, eskd, server):
+    server.say("Наименование", "Bал ведомый")  # a Latin «B» in a Cyrillic word
+    server.say("Обозначение документа", "АРМ.303411.201 С5")
+    on = _settings(
+        settings, server.url, verify=False, fields={"name": "Наименование", "designation": "Обозначение документа"}
+    )
+    doc, page, geom, tb = _drawing(on, eskd)
+    tb.name = tb.designation = None
+    client = VlmClient(on.models.vlm, Prompt("cell.v1", "«{label}»"))
+    raster = page_raster(doc, page, on, get_backend(on.models.pdf.backend))
+    vlm_title_block.read_cells(doc, page, geom, tb, client=client, raster=raster, settings=on, eskd=eskd)
+    assert (tb.name.value, tb.designation.value) == ("Вал ведомый", "АРМ.303411.201 СБ")
 
 
 def test_pipeline_takes_the_items_the_model_read_from_the_block(settings, server, tmp_path):

@@ -1,11 +1,12 @@
 """Cells of specification rows of rasters and scans read by a vision-language model (ADR-0021).
 
-The table of a raster is placed by its ruled lines (:mod:`kdcheck.layout.raster`), so each row is a band and each
-column of GOST 2.106 a known width. The image the page was read from is placed again the same way, and the cells of
+The table of a raster is placed by its ruled lines (:mod:`kdcheck.layout.raster`), so each row is a band and each column
+of GOST 2.106 a known width. The image the page was read from is placed again the same way, and the cells of
 ``vlm.rows.fields`` of every band OCR read a row in are cut and given to the model, as the cells of a title block are
-(:mod:`kdcheck.vlm.title_block`). The reading of the model is normalized by the rules that normalize OCR text and
-compared with the row: an empty cell gets it, the same one gets the confidence ``ingest.confidence.agreed``, a
-different one is a conflict decided by ``vlm.conflict``.
+(:mod:`kdcheck.vlm.title_block`). The reading of the model goes through the rules of the dictionaries of OCR text of the
+cell (:func:`kdcheck.ocr.cells.finish`), is normalized by the rules that normalize OCR text and compared with the row:
+an empty cell gets it, the same one gets the confidence ``ingest.confidence.agreed``, a different one is a conflict
+decided by ``vlm.conflict``.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from kdcheck.extract import specification
 from kdcheck.ingest.document import LoadedDocument, Page
 from kdcheck.layout import raster
 from kdcheck.normalize.designations import Designations
+from kdcheck.ocr import cells as ocr_cells
 from kdcheck.schemas import Extracted, SourceRef, SpecRow
 from kdcheck.vlm.client import VlmClient, VlmError
 from kdcheck.vlm.title_block import Raster
@@ -79,7 +81,7 @@ def read_rows(
                     raise
                 notes.append(f"Ячейку «{label}» строки {_position(row)} модель не прочитала: {exc}")
                 continue
-            text = " ".join(t for t in texts if t)
+            text = ocr_cells.finish(field, " ".join(t for t in texts if t), settings)
             box = (table.left + left * table.s, top, table.left + right * table.s, spans[-1][1])
             if not text:
                 continue

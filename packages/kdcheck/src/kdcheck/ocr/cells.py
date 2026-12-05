@@ -233,33 +233,45 @@ def read_cell(
             to_page,
             cells.characters.get(field),
         )
-    words = settings.dictionaries
     if field in ("designation", "first_use"):
-        return [_coded(ln, words.document_codes, words.code_lookalikes) for ln in found]
+        return [_coded(ln, finish(field, ln.text, settings)) for ln in found]
     if field == "archive_number":
-        digits = (words.digit_lookalikes, words.latin_lookalikes)
-        return [replace(ln, text=digits_for_letters(ln.text, *digits)) for ln in found]
+        return [replace(ln, text=finish(field, ln.text, settings)) for ln in found]
     if field not in cells.letters:
         return found
-    vocabulary = lexicon(settings)
-
-    def fix(text: str) -> str:
-        text = letters_for_digits(text, words.letter_lookalikes)
-        text = cyrillic_words(text, words.latin_lookalikes, words.lettering)
-        if vocabulary is None:
-            return text
-        limits, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
-        text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, limits.min_length, limits.max_changes)
-        return correct(
-            text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes, words.drawing_terms
+    return [
+        replace(
+            ln,
+            text=finish(field, ln.text, settings),
+            words=[replace(w, text=finish(field, w.text, settings)) for w in ln.words],
         )
+        for ln in found
+    ]
 
-    return [replace(ln, text=fix(ln.text), words=[replace(w, text=fix(w.text)) for w in ln.words]) for ln in found]
+
+def finish(field: str, text: str, settings: Settings) -> str:
+    """``text`` of a cell of ``field`` with the rules of the dictionaries for that cell: the code of a document, the
+    digits of an inventory number, lookalikes of letters and the letters of the GOST type corrected by the lexicon
+    (ADR-0037). The reading of the model goes through them as the reading of OCR does."""
+    words = settings.dictionaries
+    if field in ("designation", "first_use"):
+        return document_code(text, words.document_codes, words.code_lookalikes)
+    if field == "archive_number":
+        return digits_for_letters(text, words.digit_lookalikes, words.latin_lookalikes)
+    if field not in settings.models.ocr.cells.letters:
+        return text
+    text = cyrillic_words(letters_for_digits(text, words.letter_lookalikes), words.latin_lookalikes, words.lettering)
+    vocabulary = lexicon(settings)
+    if vocabulary is None:
+        return text
+    limits, lookalikes = settings.models.ocr.lexicon, {**words.lettering, **words.latin_lookalikes}
+    text = latin_words(text, vocabulary, lookalikes, words.lettering_pairs, limits.min_length, limits.max_changes)
+    return correct(text, vocabulary, words.lettering_pairs, limits.min_length, limits.max_changes, words.drawing_terms)
 
 
-def _coded(line: Line, codes: tuple[str, ...], lookalikes: dict[str, str]) -> Line:
-    """``line`` with its document code read with a lookalike made the code; a row of a table takes its words."""
-    text = document_code(line.text, codes, lookalikes)
+def _coded(line: Line, text: str) -> Line:
+    """``line`` with ``text``, its document code read with a lookalike made the code; a row of a table takes its
+    words."""
     return line if text == line.text else replace(line, text=text, words=[Word(text, line.bbox, line.engine)])
 
 

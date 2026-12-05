@@ -1,12 +1,17 @@
 """The technical requirements block of a raster or a scan read by a vision-language model (ADR-0023).
 
 OCR finds the lines of the block above the title block, but reads them poorly: «р.» for «2.», «Нецказанные» for
-«Неуказанные». The block is the rectangle of those lines, taken without the check that one starts with the number of
-an item, which OCR fails on most. The image the page was read from is cut there, brought to the resolution the model
-reads best, and the model writes the text of the block line by line. The text is split into items by the same rule as
-the lines of OCR (:func:`kdcheck.extract.tech_requirements.item_texts`). Each line of the answer is matched to a row of
-the lines OCR found, in their order and by the likeness of their text, so the evidence of an item is the rows of its
-lines; an item none of whose lines matches has the rectangle of the block.
+«Неуказанные». The block is the rectangle of those lines, taken without the check that one starts with the number of an
+item, which OCR fails on most. The image the page was read from is cut there, brought to the resolution the model reads
+best, and the model writes the text of the block line by line. The text is split into items by the same rule as the
+lines of OCR (:func:`kdcheck.extract.tech_requirements.item_texts`), after the rules of the dictionaries the lines of
+OCR get (:func:`kdcheck.ocr.lines.finish`): the model, too, reads «Ц6хр» as «Цбхр». Each line of the answer is matched
+to a row of the lines OCR found, in their order and by the likeness of their text, so the evidence of an item is the
+rows of its lines; an item none of whose lines matches has the rectangle of the block. An item that reads as the rows
+its lines matched, but for spaces and case, gets the confidence ``ingest.confidence.agreed``: two readers agree.
+Measured before this rule on the reading corpus and on arm-1, no item OCR and the model read the same was wrong, while
+items alike to 0.95 were wrong in 2 of 261 and 9 of 79: the model writes a word the author misspelt as it should be
+spelt.
 """
 
 from __future__ import annotations
@@ -19,6 +24,8 @@ from kdcheck.config import Settings
 from kdcheck.extract.tech_requirements import block_rows, item_texts
 from kdcheck.ingest.document import MM_PER_INCH, LoadedDocument, Page
 from kdcheck.ingest.text import Line
+from kdcheck.ocr.lexicon import lexicon
+from kdcheck.ocr.lines import finish
 from kdcheck.schemas import Extracted, SourceRef
 from kdcheck.vlm.client import VlmClient
 
@@ -45,8 +52,8 @@ def read_block(
     text = client.read(_crop(raster, rect, page.mm, rules.target_dpi), settings.forms.tech_requirements.heading)
     if not text:
         return []
-    confidence = settings.ingest.confidence.vlm
-    texts = [t for t in text.splitlines() if t.strip()]
+    vocabulary = lexicon(settings)
+    texts = [finish(t, settings, vocabulary) for t in text.splitlines() if t.strip()]
     rows = _rows(lines, settings.forms.tech_requirements.row_overlap)
     matched = _match(texts, [r[0] for r in rows], rules.line_match)
     items = []
@@ -54,6 +61,9 @@ def read_block(
         boxes = [rows[j][1] for i in indices if (j := matched[i]) is not None]
         bbox = _union(boxes) if boxes else rect
         raw = " ".join(texts[i].strip() for i in indices)
+        read = dict.fromkeys(j for i in indices if (j := matched[i]) is not None)
+        agreed = bool(read) and _plain(" ".join(rows[j][0] for j in read)) == _plain(raw)
+        confidence = settings.ingest.confidence.agreed if agreed else settings.ingest.confidence.vlm
         source = SourceRef(
             document_id=doc.id,
             page=page.number,
@@ -64,8 +74,14 @@ def read_block(
             engine=client.engine.model,
             engine_version=client.version,
         )
-        items.append(Extracted(value=item, raw=raw, confidence=confidence, source=source))
+        ex = Extracted(value=item, raw=raw, confidence=confidence, source=source)
+        ex.agreed = agreed
+        items.append(ex)
     return items
+
+
+def _plain(text: str) -> str:
+    return "".join(text.split()).lower()
 
 
 BBox = tuple[float, float, float, float]
