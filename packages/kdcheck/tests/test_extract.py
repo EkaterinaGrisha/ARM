@@ -662,3 +662,27 @@ def test_on_a_scan_a_note_of_a_variant_reads_by_its_row_and_the_digits_of_the_pa
         "АРМ.303411.201-13",
         "АРМ.303411.201-14",
     ]
+
+
+def test_a_half_grade_whose_sign_the_text_layer_lacks_gets_it(settings, tmp_path, monkeypatch):
+    """GOST 30893.1 writes «IT14/2» with its «±»; a vector sheet may draw the sign in lines, out of its text layer."""
+    import re
+
+    from kdcheck import pipeline
+
+    items = tech_requirements.requirement_items
+
+    def unsigned(*args, **kwargs):
+        found = items(*args, **kwargs)
+        for item in found:
+            item.value = str(item.value).replace("±", "")
+        return found
+
+    monkeypatch.setattr(pipeline.tech_requirements, "requirement_items", unsigned)
+    drawing = "Чертежи/АРМ.303411.201 Вал ведомый.pdf"
+    (tmp_path / "Чертежи").mkdir()
+    (tmp_path / drawing).write_bytes((KIT / drawing).read_bytes())
+    report = pipeline.BaselinePipeline(settings).run(tmp_path, kit_id="t", kit_name="t")
+    values = [item.value for item in report.parts[0].requirements]
+    assert "Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2." in values
+    assert re.sub(settings.dictionaries.half_grade, "±IT", "Точность IT14.") == "Точность IT14."  # no «/2»: no sign

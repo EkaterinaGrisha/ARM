@@ -48,7 +48,7 @@
     "version": "13.0.0"
    }
   ],
-  "config_sha256": "1aa9b1a5604d38e6774cec19fd03ee3a33b1b8b17f4f2ee3aea83be808c9fcae"
+  "config_sha256": "73d962710b2c7a991b24c183fe3cbc264591e0cde5091017248db639e5d0bf11"
  },
  "summary": {
   "documents_total": 23,
@@ -6386,8 +6386,8 @@
     {
      "value": "Покрытие Хим.Окс.прм.",
      "raw": "1. Покрытие Хим.Окс.прм.",
-     "confidence": 0.7,
-     "status": "low_confidence",
+     "confidence": 0.95,
+     "status": "ok",
      "source": {
       "document_id": "d84e62831ff",
       "page": 1,
@@ -6399,7 +6399,7 @@
       ],
       "text": "1. Покрытие Хим.Окс.прм.",
       "method": "vlm",
-      "confidence": 0.7,
+      "confidence": 0.95,
       "engine": "qwen3.6-35b-a3b-mlx",
       "engine_version": "tech_requirements.v1 sha256:95a734131986"
      }
@@ -6453,12 +6453,12 @@
       ],
       "text": "1. Покрытие Хим.Окс.прм.",
       "method": "vlm",
-      "confidence": 0.7,
+      "confidence": 0.95,
       "engine": "qwen3.6-35b-a3b-mlx",
       "engine_version": "tech_requirements.v1 sha256:95a734131986"
      },
-     "confidence": 0.7,
-     "status": "low_confidence"
+     "confidence": 0.95,
+     "status": "ok"
     },
     {
      "id": "d84e62831ff-p2",
@@ -12252,7 +12252,7 @@
     ],
     "text": "1. Покрытие Хим.Окс.прм.",
     "method": "vlm",
-    "confidence": 0.7,
+    "confidence": 0.95,
     "engine": "qwen3.6-35b-a3b-mlx",
     "engine_version": "tech_requirements.v1 sha256:95a734131986"
    }

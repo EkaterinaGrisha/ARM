@@ -494,7 +494,10 @@ class BaselinePipeline:
             loose = tech_requirements.requirement_lines(page, geom, block, numbered=False)
             if loose and (read := self._read_requirements(doc, page, loose)):  # an empty answer keeps OCR's
                 part.requirements, tt_lines = read, loose
+        half_grade = self.settings.dictionaries.half_grade
         for item in part.requirements:
+            # GOST 30893.1 writes «IT14/2» with its «±», which the text layer of a vector sheet lacks when it is drawn
+            item.value = re.sub(half_grade, "±IT", str(item.value))
             part.parameters += self.parameters.requirement(item, next_id)
         skip = {id(ln) for ln in tt_lines}
         edge = forms.title_block.edge_tolerance
