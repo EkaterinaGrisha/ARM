@@ -2,7 +2,18 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { DocumentInfo, Parameter, Report, SpecRow, TreeNode } from "../api/types";
 import { formatBytes, parameterValue, plural, rowQuantity } from "./format";
-import { branchIds, buildIndex, filterTree, matchesQuery, sameBox, sheetFiles, sheetFormats, sheetPages } from "./report";
+import {
+  branchIds,
+  buildIndex,
+  filterTree,
+  matchesQuery,
+  otherSources,
+  sameBox,
+  sheetFiles,
+  sheetFormats,
+  sheetPages,
+  sidesOf,
+} from "./report";
 
 const demo = JSON.parse(readFileSync(new URL("../../public/demo/report.json", import.meta.url), "utf-8")) as Report;
 
@@ -40,6 +51,22 @@ describe("индекс отчёта", () => {
     const entries = index.sourcesByDoc.get(part.document_id) ?? [];
     expect(entries.some((e) => e.group === "Основная надпись" && e.label === "Обозначение")).toBe(true);
     expect(entries.filter((e) => e.group === "Параметры")).toHaveLength(part.parameters.filter((p) => p.source).length);
+  });
+
+  it("область стороны находки подписана ролью стороны на листе своего документа", () => {
+    const name = demo.discrepancies.find((d) => d.rule_id === "B1.NAME.001")!;
+    for (const side of sidesOf(name)) {
+      const entries = index.sourcesByDoc.get(side.source!.document_id) ?? [];
+      expect(entries.some((e) => e.group === "Расхождения" && e.label.endsWith(`: ${side.role}`))).toBe(true);
+    }
+    expect(sidesOf(name).map((side) => side.role)).toEqual(["Спецификация", "Чертёж детали"]);
+    expect(otherSources(name)).toEqual([]);
+  });
+
+  it("находка отчёта до версии 1.15 обходится без сторон", () => {
+    const old = { ...demo.discrepancies[0], sides: undefined } as unknown as Report["discrepancies"][number];
+    expect(sidesOf(old)).toEqual([]);
+    expect(otherSources(old)).toEqual(old.sources);
   });
 
   it("находит документы по обозначению", () => {

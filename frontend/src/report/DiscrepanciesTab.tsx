@@ -1,10 +1,11 @@
 import { CircleCheck, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { DiscrepancyType, Severity } from "../api/types";
+import type { DiscrepancyType, FindingSide, Severity, SourceRef } from "../api/types";
 import { DocLink, Empty, SearchInput, SeverityIcon, SourceButton } from "../components/common";
-import { DISCREPANCY_ORDER, DISCREPANCY_TYPES, PRELIMINARY_HINT, SEVERITY } from "../lib/labels";
-import { matchesQuery } from "../lib/report";
+import { formatPercent } from "../lib/format";
+import { DISCREPANCY_ORDER, DISCREPANCY_TYPES, METHOD, PRELIMINARY_HINT, SEVERITY } from "../lib/labels";
+import { matchesQuery, otherSources, sidesOf } from "../lib/report";
 import { useReport } from "./ReportContext";
 
 const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
@@ -123,7 +124,8 @@ export function DiscrepanciesTab() {
                 )}
               </div>
               <div className="msg">{d.message}</div>
-              {(d.expected || d.actual) && (
+              {sidesOf(d).length > 0 && <FindingSides sides={sidesOf(d)} />}
+              {sidesOf(d).length === 0 && (d.expected || d.actual) && (
                 <dl className="diff">
                   {d.expected && (
                     <>
@@ -148,7 +150,7 @@ export function DiscrepanciesTab() {
               )}
             </div>
             <div className="row" style={{ alignItems: "flex-start", gap: 0 }} title="Источники значений">
-              {d.sources.map((s, i) => (
+              {otherSources(d).map((s, i) => (
                 <SourceButton key={i} source={s} />
               ))}
             </div>
@@ -159,3 +161,52 @@ export function DiscrepanciesTab() {
     </div>
   );
 }
+
+/** The sides a finding compares: what each document writes, where, how it was read, and its region on the sheet. */
+function FindingSides({ sides }: { sides: FindingSide[] }) {
+  const [a, b] = sides;
+  const compared = sides.length === 2 && a.field === b.field && a.value && b.value ? [b.value, a.value] : null;
+  return (
+    <table className="sides">
+      <tbody>
+        {sides.map((side, i) => (
+          <tr key={i}>
+            <th scope="row">{side.role}</th>
+            <td className="subtle">{side.where ?? "—"}</td>
+            <td>{side.field}</td>
+            <td>
+              {side.value ? (
+                <Marked text={side.value} other={compared ? compared[i] : null} />
+              ) : (
+                <span className="subtle">нет</span>
+              )}
+            </td>
+            <td className="subtle">{reading(side.source)}</td>
+            <td>
+              <SourceButton source={side.source} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function reading(source?: SourceRef | null): string {
+  if (!source?.method) return "";
+  const sure = source.confidence === null || source.confidence === undefined ? "" : `, ${formatPercent(source.confidence)}`;
+  return `${METHOD[source.method] ?? source.method}${sure}`;
+}
+
+/** A value of one side with the words the other side lacks marked: «Водило [планетарное]». */
+function Marked({ text, other }: { text: string; other: string | null }) {
+  if (!other) return <>{text}</>;
+  const words = new Set(other.toLowerCase().split(/\s+/));
+  const parts = text.split(/(\s+)/);
+  return (
+    <>
+      {parts.map((part, i) => (!part.trim() || words.has(part.toLowerCase()) ? part : <mark key={i}>{part}</mark>))}
+    </>
+  );
+}
+
