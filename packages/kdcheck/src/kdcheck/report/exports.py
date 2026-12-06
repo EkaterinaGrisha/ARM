@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from kdcheck.report import labels as L
-from kdcheck.schemas import DocumentInfo, Extracted, Report, SourceRef, SpecRow, TreeNode
+from kdcheck.schemas import Discrepancy, DocumentInfo, Extracted, Report, SourceRef, SpecRow, TreeNode
 
 
 def _v(ex: Extracted | None) -> str | float | int | None:
@@ -46,6 +46,11 @@ def _src(report: Report, src: SourceRef | None) -> str:
         return ""
     paths = {d.id: d.path for d in report.documents}
     return f"{paths.get(src.document_id, src.document_id)}, стр. {src.page}"
+
+
+def _sides(x: Discrepancy) -> list[str]:
+    """The sides a finding compares, one a line: «Спецификация: спецификация А.000, поз. 3; Наименование — Вал»."""
+    return [f"{s.role}: {s.where or '—'}; {s.field} — {s.value or 'нет'}" for s in x.sides]
 
 
 def _parameters(report: Report) -> tuple[list[str], list[list[Any]]]:
@@ -212,6 +217,7 @@ def to_xlsx(report: Report) -> bytes:
             "Важность",
             "Обозначение",
             "Описание",
+            "Стороны",
             "Ожидалось",
             "Фактически",
             "Документы",
@@ -225,6 +231,7 @@ def to_xlsx(report: Report) -> bytes:
                 L.SEVERITY.get(x.severity, x.severity),
                 x.designation,
                 x.message,
+                "\n".join(_sides(x)),
                 x.expected,
                 x.actual,
                 "\n".join(paths.get(d, d) for d in x.document_ids),
@@ -232,7 +239,7 @@ def to_xlsx(report: Report) -> bytes:
             ]
             for i, x in enumerate(report.discrepancies, start=1)
         ],
-        [5, 26, 16, 11, 22, 60, 20, 20, 40, 40],
+        [5, 26, 16, 11, 22, 60, 60, 20, 20, 40, 40],
     )
 
     tree_rows = []
@@ -450,13 +457,14 @@ def to_html(report: Report) -> str:
     if report.discrepancies:
         out.append(
             "<table><tr><th>№</th><th>Тип</th><th>Правило</th><th>Обозначение</th><th>Описание</th>"
-            "<th>Документы</th></tr>"
+            "<th>Стороны</th><th>Документы</th></tr>"
         )
         for i, x in enumerate(report.discrepancies, start=1):
             out.append(
                 f"<tr><td>{i}</td><td class='{x.severity}'>{_e(L.DISCREPANCY_TYPES.get(x.type, x.type))}</td>"
                 f"<td class='mono'>{_e(x.rule_id)}</td>"
                 f"<td class='mono'>{_e(x.designation)}</td><td>{_e(x.message)}</td>"
+                f"<td>{'<br>'.join(_e(line) for line in _sides(x))}</td>"
                 f"<td>{'<br>'.join(_e(paths.get(d, d)) for d in x.document_ids)}</td></tr>"
             )
         out.append("</table>")

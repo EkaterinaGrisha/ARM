@@ -222,6 +222,15 @@
           "title": "Sources",
           "type": "array"
         },
+        "sides": {
+          "default": [],
+          "description": "Сравниваемые стороны: что записано в каждом документе и где. С версии 1.15",
+          "items": {
+            "$ref": "#/$defs/FindingSide"
+          },
+          "title": "Sides",
+          "type": "array"
+        },
         "preliminary": {
           "default": false,
           "description": "Предварительное: в комплекте есть документы без прочитанного обозначения, и искомый может быть среди них; они перечислены в сообщении и в `document_ids`. С версии 1.8",
@@ -593,6 +602,86 @@
         }
       },
       "title": "Extracted",
+      "type": "object"
+    },
+    "FindingSide": {
+      "additionalProperties": false,
+      "description": "Одна из сравниваемых сторон находки: в каком документе, где и что записано. С версии 1.15",
+      "properties": {
+        "role": {
+          "description": "Сторона: «Спецификация», «Чертёж», «Сборочная единица», «Комплект»",
+          "title": "Role",
+          "type": "string"
+        },
+        "document_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Документ стороны; у стороны «Комплект» его нет",
+          "title": "Document Id"
+        },
+        "where": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Документ и место: «спецификация АРМ.303411.000, раздел «Детали», поз. 4»",
+          "title": "Where"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Графа или поле: «Наименование», «Литера», «Формат»",
+          "title": "Field"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Что записано; пусто, если документа или значения нет",
+          "title": "Value"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Область значения на листе, способ чтения и уверенность"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "FindingSide",
       "type": "object"
     },
     "KitInfo": {
@@ -1972,7 +2061,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "default": "1.14",
+      "default": "1.15",
       "title": "Schema Version",
       "type": "string"
     },

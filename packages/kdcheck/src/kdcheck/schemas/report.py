@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
-SCHEMA_VERSION = "1.14"
+SCHEMA_VERSION = "1.15"
 
 ExtractionMethod = Literal["text_layer", "ocr", "vlm", "llm", "filename", "rule", "manual"]
 DocumentKind = Literal["specification", "assembly_drawing", "part_drawing", "drawing", "other", "unknown"]
@@ -318,6 +318,19 @@ class TreeNode(Model):
     children: list[TreeNode] = []
 
 
+class FindingSide(Model):
+    """Одна из сравниваемых сторон находки: в каком документе, где и что записано. С версии 1.15"""
+
+    role: str = Field(description="Сторона: «Спецификация», «Чертёж», «Сборочная единица», «Комплект»")
+    document_id: str | None = Field(None, description="Документ стороны; у стороны «Комплект» его нет")
+    where: str | None = Field(
+        None, description="Документ и место: «спецификация АРМ.303411.000, раздел «Детали», поз. 4»"
+    )
+    field: str | None = Field(None, description="Графа или поле: «Наименование», «Литера», «Формат»")
+    value: str | None = Field(None, description="Что записано; пусто, если документа или значения нет")
+    source: SourceRef | None = Field(None, description="Область значения на листе, способ чтения и уверенность")
+
+
 class Discrepancy(Model):
     id: str
     rule_id: str | None = Field(
@@ -335,6 +348,10 @@ class Discrepancy(Model):
     document_ids: list[str] = []
     tree_node_ids: list[str] = []
     sources: list[SourceRef] = []
+    sides: list[FindingSide] = Field(
+        [],
+        description="Сравниваемые стороны: что записано в каждом документе и где. С версии 1.15",
+    )
     preliminary: bool = Field(
         False,
         description=(
