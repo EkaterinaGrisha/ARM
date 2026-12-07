@@ -1,0 +1,71 @@
+{
+  "kit": "arm-2",
+  "date": "2026-11-29",
+  "seconds": 1074.3,
+  "seed": 20261125,
+  "copies": 4,
+  "config_sha256": "ccca5069b6c45083aea2021b13af4ba3d1bfa4fcdbd38ec7d61b8079ea8e7d7a",
+  "candidates": {
+    "drop_drawing": 19,
+    "drop_sheet": 38,
+    "byte_copy": 137,
+    "foreign_pdf": 235
+  },
+  "by_kind": {
+    "drop_drawing": {
+      "found": 18,
+      "planted": 19,
+      "interval": [
+        0.8421052631578947,
+        1.0
+      ]
+    },
+    "drop_sheet": {
+      "found": 1,
+      "planted": 10,
+      "interval": [
+        0.0,
+        0.3
+      ]
+    },
+    "byte_copy": {
+      "found": 10,
+      "planted": 10,
+      "interval": [
+        1.0,
+        1.0
+      ]
+    },
+    "foreign_pdf": {
+      "found": 3,
+      "planted": 3,
+      "interval": [
+        1.0,
+        1.0
+      ]
+    },
+    "foreign_image": {
+      "found": 3,
+      "planted": 3,
+      "interval": [
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "side_effects": 2,
+  "sheets_by_files": {
+    "2": {
+      "found": 0,
+      "planted": 9
+    },
+    "4": {
+      "found": 1,
+      "planted": 1
+    }
+  },
+  "statuses": {
+    "duplicate_file": 10,
+    "foreign": 6
+  }
+}
