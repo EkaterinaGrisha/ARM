@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Итог проекта АРМ на 15.12.2026</title>
+<meta name="description" content="Итог проекта проверки комплектности и анализа конструкторской документации на 15.12.2026">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa; --card: #ffffff; --line: #e3e6eb; --grid: #e9ecf0;
+  --text: #14171c; --text-2: #4b525c; --muted: #737b86;
+  --s1: #2a78d6; --s1-soft: #86b6ef; --s2: #eb6834; --s0: #a3abb6;
+  --chip-bg: #e6f0fc; --chip: #1c5cab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121417; --card: #1a1d21; --line: #2d3238; --grid: #262b31;
+    --text: #eef0f2; --text-2: #c0c6cd; --muted: #8d959f;
+    --s1: #3987e5; --s1-soft: #2f5c91; --s2: #d95926; --s0: #59616b;
+    --chip-bg: #1d2f47; --chip: #9ec5f4;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121417; --card: #1a1d21; --line: #2d3238; --grid: #262b31;
+  --text: #eef0f2; --text-2: #c0c6cd; --muted: #8d959f;
+  --s1: #3987e5; --s1-soft: #2f5c91; --s2: #d95926; --s0: #59616b;
+  --chip-bg: #1d2f47; --chip: #9ec5f4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 72px; }
+a { color: var(--s1); }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; }
+h2 { font-size: 21px; margin: 52px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0 0 12px; max-width: 74ch; }
+.lead { color: var(--text-2); }
+.units { margin: 24px 0 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.units h3 { margin-bottom: 10px; }
+.units dl { display: grid; grid-template-columns: 11rem 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.units dt { font-weight: 600; }
+.units dd { margin: 0; color: var(--text-2); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.kpi b { display: block; font-size: 28px; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kpi span { display: block; margin-top: 4px; font-size: 14px; color: var(--text-2); }
+.kpi small { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+ol.stages { list-style: none; counter-reset: st; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+ol.stages li { counter-increment: st; display: grid; grid-template-columns: 26px 1fr; gap: 8px; font-size: 14px; color: var(--text-2); }
+ol.stages li::before { content: counter(st); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+ol.stages b { color: var(--text); font-weight: 600; }
+.pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+figure { margin: 0; }
+figure.pic { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 16px; }
+.pics figure.pic { margin-top: 0; }
+figure.pic img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
+figure.pic figcaption, .src { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.chart { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+.chart-head { margin-bottom: 10px; }
+.measure { margin: 4px 0 0; font-size: 13.5px; color: var(--text-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.legend i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend i.s1 { background: var(--s1); } .legend i.s2 { background: var(--s2); }
+.grid { display: grid; grid-template-columns: minmax(10rem, 17rem) minmax(8rem, 1fr) 4.4rem 9.5rem 5.6rem; column-gap: 12px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.grid.no-time { grid-template-columns: minmax(10rem, 17rem) minmax(8rem, 1fr) 4.4rem 9.5rem; }
+.grid.no-det { grid-template-columns: minmax(10rem, 17rem) minmax(8rem, 1fr) 4.4rem 5.6rem; }
+.grid.no-det.no-time { grid-template-columns: minmax(10rem, 17rem) minmax(8rem, 1fr) 4.4rem; }
+.h { font-size: 12px; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line); line-height: 1.25; align-self: end; }
+.h.num { text-align: right; }
+.axis { position: relative; height: 1.25em; padding-bottom: 6px; box-sizing: content-box; }
+.axis span { position: absolute; bottom: 6px; transform: translateX(-50%); white-space: nowrap; }
+.axis span:first-child { transform: none; }
+.axis span:last-child { transform: translateX(-100%); }
+.c { padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.c.lab { color: var(--text-2); align-self: stretch; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; line-height: 1.3; }
+.c.lab.chosen { color: var(--text); font-weight: 600; }
+.chip { font-size: 11px; font-weight: 600; color: var(--chip); background: var(--chip-bg); border-radius: 999px; padding: 1px 7px; }
+.c.plot { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: 25% 100%; border-right: 1px solid var(--grid); }
+.slot { height: 16px; display: flex; align-items: center; }
+.bar { height: 12px; border-radius: 0 4px 4px 0; }
+.bar.s1 { background: var(--s1-soft); } .bar.s1.pick { background: var(--s1); } .bar.s2 { background: var(--s2); }
+.chart:has(.legend) .bar.s1 { background: var(--s1); }
+.bar.s0 { background: var(--s0); }
+.c.num { text-align: right; display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; }
+.c.num div { height: 16px; line-height: 16px; }
+.c.num.muted { color: var(--muted); }
+.unit { display: none; }
+@media (max-width: 760px) { .unit { display: inline; } }
+.c.hot { background-color: color-mix(in srgb, var(--s1) 6%, transparent); }
+.note { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }
+.tbl { overflow-x: auto; margin-top: 10px; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tbl th, .tbl td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+ul.next { margin: 12px 0 0; padding-left: 20px; color: var(--text-2); max-width: 74ch; }
+ul.next li { margin-bottom: 6px; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12.5px; padding: 5px 8px; border-radius: 6px; max-width: 320px; display: none; }
+@media (max-width: 760px) {
+  main { padding-top: 24px; }
+  h1 { font-size: 23px; }
+  .kpis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .kpi b { font-size: 23px; }
+  ol.stages, .pics { grid-template-columns: minmax(0, 1fr); }
+  .units dl { grid-template-columns: minmax(0, 1fr); gap: 0 0; }
+  .units dd { margin-bottom: 8px; }
+  .grid, .grid.no-time, .grid.no-det, .grid.no-det.no-time { grid-template-columns: minmax(0, 1fr) 4.4rem; column-gap: 10px; }
+  .grid > .h:first-child, .grid > .h:nth-child(n+4) { display: none; }
+  .axis span:nth-child(2), .axis span:nth-child(4) { display: none; }
+  .c { border-bottom: 0; padding: 2px 0; }
+  .c.lab { grid-column: 1 / -1; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--grid); }
+  .c.det, .c.time { grid-column: 1 / -1; text-align: left; font-size: 12.5px; }
+  .c.det { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 0 14px; }
+  .c.det div:not(:only-child)::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; background: var(--s1); }
+  .c.det div, .c.time div { height: auto; line-height: 1.4; }
+}
+@media (prefers-reduced-motion: no-preference) { .bar { transition: filter 0.12s; } }
+.bar:hover { filter: brightness(1.12); }
+.legend i.s0 { background: var(--s0); }
+.chart:has(.legend) .bar.s0 { background: var(--s0); }
+ol.steps { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+ol.steps li { display: grid; grid-template-columns: 5.2rem 1fr; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: 14px; color: var(--text-2); }
+ol.steps time { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+ol.steps h3 { margin-bottom: 4px; color: var(--text); }
+@media (max-width: 760px) {
+  ol.steps li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .c.det div.k0::before { background: var(--s0); }
+  .c.det div.k1::before { background: var(--s1); }
+  .c.det div.k2::before { background: var(--s2); }
+}
+.tbl th[scope="row"] { color: var(--text); font-weight: 600; font-size: 13.5px; min-width: 9rem; }
+.tbl.models table { table-layout: fixed; min-width: 620px; }
+.tbl.models thead th:first-child { width: 9.5rem; }
+.tbl.bench table { min-width: 900px; }
+.tbl.bench td:nth-child(n+4) { white-space: nowrap; }
+.tbl tr.group td { padding-top: 14px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.tbl tr.pick td { background: color-mix(in srgb, var(--s1) 8%, transparent); }
+</style>
+<style>
+.state { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.state.ok { color: #1d6b3a; background: #ddf3e4; } .state.part { color: #8a5a00; background: #fdf0d2; } .state.no { color: #a1281d; background: #fbe1de; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .state.ok { color: #8fd9a8; background: #173a25; }
+  :root:not([data-theme="light"]) .state.part { color: #f2c66b; background: #3d2f10; } :root:not([data-theme="light"]) .state.no { color: #f19a90; background: #43201c; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Проверка комплектности и анализ конструкторской документации: итог на 15.12.2026</h1>
+<p class="lead">Кейс ООО «Априорные Решения Машин». Система принимает комплект КД в PDF, JPG, PNG и TIFF и без участия пользователя выдаёт отчёт по двум блокам кейса: контролю комплектности и анализу чертежей и спецификаций. Здесь показано, что из задания сделано, какое качество получено, какие исследования проведены, какие недостатки остались и что не успели. Полный текст — <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/reports/2026-12-15-final.md">итоговый отчёт</a>, методика и числа — <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a>.</p>
+<section class="units" aria-label="Как читать графики">
+  <h3>Как читать графики</h3>
+  <dl>
+    <dt>Доля верных, %</dt><dd>сколько значений эталона прочитано верно; рядом указано «N из M».</dd>
+    <dt>Полнота, %</dt><dd>сколько заложенных или размеченных расхождений система нашла.</dd>
+    <dt>Точность, %</dt><dd>сколько находок из всех оказались верными.</dd>
+    <dt>Интервал</dt><dd>95-процентный интервал бутстрепом по комплектам или документам; перекрытие интервалов значит, что разница может быть случайной.</dd>
+    <dt>Профиль</dt><dd>без модели — распознаватель PP-OCRv5 на процессоре; с моделью — ещё Qwen3.6-35B-A3B на сервере с 32 ГБ памяти.</dd>
+  </dl>
+  <p class="note">Все столбики построены на одной шкале от 0 до 100 %. В полном отчёте те же величины записаны долями единицы: 0,72 означает 72 %.</p>
+</section>
+<section class="kpis" aria-label="Главные цифры">
+  <div class="kpi"><b>95,4 % и 96,9 %</b><span>полнота проверки комплектности на отложенном корпусе v3 без модели и с моделью</span><small>1507 заложенных ошибок в 210 комплектах, которых система не видела</small></div>
+  <div class="kpi"><b>72 % и 82 %</b><span>точность находок на том же корпусе</span><small>цель плана 90 % не достигнута</small></div>
+  <div class="kpi"><b>95 % и 91 %</b><span>верных основных надписей и пунктов технических требований настроечного комплекта с моделью</span><small>без модели 94 % и 60 %</small></div>
+  <div class="kpi"><b>277 из 277</b><span>проблемных файлов получили верный статус, обработка не прервалась</span><small>повреждённые, зашифрованные, посторонние, нечитаемые</small></div>
+  <div class="kpi"><b>52 из 67</b><span>находок растрового контрольного комплекта верны по разбору листов</span><small>с моделью 57 из 70; до правок было 27 из 98</small></div>
+  <div class="kpi"><b>0,9 %</b><span>неверных среди значений растров без отметки «проверить»</span><small>с моделью без отметки остаются 67 % значений</small></div>
+</section>
+<h2>1. Что сделано из задания</h2>
+<p>Из 20 пунктов кейса 17 сделаны полностью и 3 частично. Ни один не остался без реализации.</p>
+<figure class="chart"><div class="chart-head"><h3>Таблица 1. Пункты кейса и их состояние</h3></div><div class="tbl"><table><tr><th>Пункт кейса</th><th>Состояние</th><th>Чем подтверждено</th></tr><tr><td>Контроль комплектности: дерево изделия по спецификациям, рекурсивно</td><td><span class="state ok">сделано</span></td><td>рёбра дерева: настроечный 48 из 49, растровый контрольный 49 из 50, векторный 48 из 48</td></tr><tr><td>Сопоставление позиций с файлами по обозначению</td><td><span class="state ok">сделано</span></td><td>22 правила проверки</td></tr><tr><td>Чертёж отсутствует</td><td><span class="state ok">сделано</span></td><td>v3: 529 и 542 из 570</td></tr><tr><td>Чертёж вне спецификаций</td><td><span class="state ok">сделано</span></td><td>v3: 185 из 189</td></tr><tr><td>Наименование расходится</td><td><span class="state ok">сделано</span></td><td>v3: 189 и 193 из 194</td></tr><tr><td>Обозначение дублируется</td><td><span class="state ok">сделано</span></td><td>v3: 233 из 233</td></tr><tr><td>Литера или номер изменения</td><td><span class="state ok">сделано</span></td><td>v3: 56 и 60 из 66, ниже цели плана</td></tr><tr><td>Поля спецификации</td><td><span class="state ok">сделано</span></td><td>настроечный: 243 из 249 с моделью</td></tr><tr><td>Поля основной надписи, архивный номер, первое применение</td><td><span class="state ok">сделано</span></td><td>настроечный: 272 из 286 с моделью</td></tr><tr><td>Параметры технических требований</td><td><span class="state part">частично</span></td><td>вектор 25 098 из 25 307; допуски формы на поле растров 4 из 17</td></tr><tr><td>Единая структура параметров для учётных систем</td><td><span class="state ok">сделано</span></td><td>таблица «деталь × параметр»: JSON по схеме, Excel, CSV</td></tr><tr><td>Критичные параметры с обоснованием</td><td><span class="state part">частично</span></td><td>7 правил с причиной у каждой отметки; технологом не проверены</td></tr><tr><td>Пакетный режим</td><td><span class="state ok">сделано</span></td><td>командная строка и веб-приложение</td></tr><tr><td>Отчёт в двух формах</td><td><span class="state ok">сделано</span></td><td>JSON по схеме; Excel, HTML, CSV, веб</td></tr><tr><td>Устойчивость к некорректным файлам</td><td><span class="state ok">сделано</span></td><td>277 из 277 проблемных файлов v3</td></tr><tr><td>Прослеживаемость</td><td><span class="state ok">сделано</span></td><td>область верна у 7543 из 7548 значений основных надписей растров и сканов v3</td></tr><tr><td>Демонстрация на реальном комплекте с разбором</td><td><span class="state ok">сделано</span></td><td>каждая находка двух контрольных комплектов разобрана по листам</td></tr><tr><td>Обоснование стека и подхода</td><td><span class="state ok">сделано</span></td><td>12 исследований, 31 записанное решение</td></tr><tr><td>Оценка качества: метрики, разбор ошибок, ограничения</td><td><span class="state ok">сделано</span></td><td>EVALUATION.md</td></tr><tr><td>Передача: код, модели и промпты, инструкция</td><td><span class="state part">частично</span></td><td>HANDOVER.md, Apache-2.0, Docker; репозиторий для заказчика не собран</td></tr></table></div><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/CASE.md">CASE.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a></p></figure>
+<h2>2. Как работает решение</h2>
+<ol class="stages">
+<li><div><b>Приём файлов.</b> Каждый файл получает статус; документ из нескольких файлов собирается в один.</div></li>
+<li><div><b>Вид листа.</b> Вектор читается из текстового слоя PDF, растр и скан идут в распознавание.</div></li>
+<li><div><b>Области.</b> Основная надпись, спецификация и технические требования находятся по линиям бланка ГОСТ.</div></li>
+<li><div><b>Чтение.</b> Ячейки читает PP-OCRv5, строки листа находит его детектор, буквы шрифта ГОСТ правит словарь; модель перечитывает растры.</div></li>
+<li><div><b>Нормализация.</b> Обозначения по грамматикам ГОСТ 2.201, у каждого значения источник и уверенность.</div></li>
+<li><div><b>Дерево изделия.</b> Спецификации раскрываются рекурсивно, позиции сопоставляются с документами.</div></li>
+<li><div><b>Комплектность.</b> 22 правила; каждая находка называет обе сравниваемые стороны и их области на листах.</div></li>
+<li><div><b>Параметры.</b> Таблица «деталь × параметр», семь правил отмечают критичные.</div></li>
+</ol>
+<figure class="pic"><img src="../img/finding-sides.png" alt="Находка о наименовании с двумя сторонами" loading="lazy"><figcaption>Рис. 1. Находка называет, что с чем расходится: строку спецификации с разделом и позицией и графу чертежа. Слово, которого нет у другой стороны, подсвечено; кнопка справа открывает лист с областью значения.</figcaption></figure><figure class="pic"><img src="../img/viewer.png" alt="Значение отчёта на исходном листе" loading="lazy" style="max-width:680px"><figcaption>Рис. 2. Любое значение и любая находка открываются на исходном листе с подсветкой области, из которой прочитаны.</figcaption></figure>
+<figure class="chart"><div class="chart-head"><h3>Таблица 2. Критичные параметры: правила и отметки на комплектах заказчика</h3></div><div class="tbl"><table><tr><th>Правило</th><th>Порог</th><th>Причина в отчёте</th><th>Настроечный: без / с моделью</th><th>Растровый контрольный</th></tr><tr><td>Точная посадка</td><td>квалитет IT6 и точнее</td><td>чистовая обработка, калибры</td><td>0 / 2</td><td>13 / 13</td></tr><tr><td>Низкая шероховатость</td><td>Ra ≤ 0,8 или Rz ≤ 6,3 мкм</td><td>шлифование, хонингование</td><td>4 / 4</td><td>0 / 0</td></tr><tr><td>Высокая твёрдость</td><td>от 45 HRC</td><td>закалка, риск коробления</td><td>0 / 0</td><td>0 / 0</td></tr><tr><td>Химико-термическая обработка</td><td>цементация, азотирование</td><td>длительная операция в печи</td><td>0 / 0</td><td>0 / 0</td></tr><tr><td>Жёсткий допуск формы</td><td>≤ 0,02 мм</td><td>обработка с одной установки</td><td>0 / 0</td><td>0 / 9</td></tr><tr><td>Хвост комплекта</td><td>10 % самых жёстких значений признака</td><td>строже остальных деталей комплекта</td><td>5 / 9</td><td>3 / 3</td></tr><tr><td>Редкое покрытие</td><td>одна деталь в комплекте</td><td>отдельный передел или кооперация</td><td>2 / 3</td><td>12 / 5</td></tr></table></div><p class="note">Пять правил опираются на трудоёмкость обработки, два — на распределение значений внутри комплекта, как просит кейс. Правило редкого покрытия зависит от чтения: покрытие, прочитанное с ошибкой, становится уникальным.</p><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/configs/criticality.yaml">criticality.yaml</a></p></figure>
+<h2>3. Исследования</h2>
+<figure class="chart"><div class="chart-head"><h3>Таблица 3. Исследования и решения по ним</h3></div><div class="tbl"><table><tr><th>Исследование</th><th>Результат</th><th>Решение</th></tr><tr><td>Поиск областей на листе</td><td>доля верных полей основной надписи растров: лист целиком 0,09, по ячейкам бланка 0,77</td><td>области по сетке бланка ГОСТ</td></tr><tr><td>Распознаватель ячеек</td><td>CER: Tesseract 0,126, PP-OCRv5 0,064; 16 и 4 мс на ячейку</td><td>PP-OCRv5</td></tr><tr><td>12 мультимодальных моделей</td><td>Qwen3.6-35B-A3B: 36 полей из 50, 52 параметра из 61, 99 ячеек из 112, 0,8 с на ячейку</td><td>Qwen3.6-35B-A3B</td></tr><tr><td>Поле чертежа, 4 способа</td><td>F1 растров: Tesseract 0,72, PP-OCRv5 0,83, модель по фрагментам 0,99</td><td>модель по фрагментам в профиле с моделью</td></tr><tr><td>Строки листа</td><td>пункты ТТ растров: детектор PP-OCRv5 84 из 128, Tesseract 66</td><td>детектор PP-OCRv5</td></tr><tr><td>Словарь букв шрифта ГОСТ</td><td>строки спецификаций настроечного 219 из 249 против 190</td><td>словарь Hunspell ru_RU</td></tr><tr><td>Ответы модели и согласие с OCR</td><td>пункты ТТ настроечного с моделью 85 из 93 против 81</td><td>правила словаря для модели</td></tr><tr><td>Калибровка отметки «проверить»</td><td>порог 0,75: без отметки 67 % значений, неверных 0,9 %</td><td>порог в настройках</td></tr><tr><td>Деградации сканов</td><td>4 класса качества и стрессовый корпус Augraphy</td><td>классы в генераторе</td></tr><tr><td>Библиотека PDF</td><td>PyMuPDF под AGPL, pypdfium2 читает так же</td><td>pypdfium2</td></tr><tr><td>Открытые чертежи</td><td>82 документа, 554 листа</td><td>эталон и сканы для замера моделей</td></tr><tr><td>Обзор решений и моделей</td><td>45 моделей с открытыми весами</td><td>кандидаты замеров</td></tr></table></div><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/RESEARCH.md">RESEARCH.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/vlm-bench.md">vlm-bench.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/drawing-field.md">drawing-field.md</a></p></figure>
+<h2>4. Как оценивалось качество</h2>
+<p>У каждого набора данных одна роль: на одних правила настраиваются, на других качество меряется один раз. Эталон комплектов заказчика размечен по обезличенным копиям; основные надписи настроечного комплекта размечены дважды, разметки совпали в 317 значениях из 344. Правка, выбранная по листам комплекта, превращает его числа в числа настройки, поэтому конфигурация замораживалась трижды, и после каждой заморозки новый отложенный корпус мерился один раз.</p>
+<ol class="steps">
+<li><time>24.11</time><div><h3>Первая заморозка и единственный контрольный прогон</h3>Растровый контрольный комплект: 98 находок, верных 27; векторный: 16 находок, верных 0. Прогон показал пять типов оформления, которых ядро не разбирало.</div></li>
+<li><time>29.11</time><div><h3>Правки по контрольным комплектам и корпус v2</h3>Генератор научился рисовать новые типы оформления, корпус v2 заморожен до прогона исправленного ядра. Вторая выборка комплектов размечена до прогона.</div></li>
+<li><time>05.12</time><div><h3>Правки по реальным листам и корпус v3</h3>Детектор строк, словарь букв, правила для ответов модели. Корпус v3, 210 комплектов, измерен один раз.</div></li>
+<li><time>07.12</time><div><h3>Показ находок</h3>Находка называет обе стороны; снимки доказывают, что находки и значения те же, и числа 05.12 в силе.</div></li>
+</ol>
+<figure class="chart"><div class="chart-head"><h3>Таблица 4. Данные оценки</h3></div><div class="tbl"><table><tr><th>Данные</th><th>Объём</th><th>Роль</th></tr><tr><td>Синтетика, сид 1</td><td>20 комплектов, 148 ошибок</td><td>настройка</td></tr><tr><td>Отложенные корпуса v1, v2, v3</td><td>120, 150, 210 комплектов; v3 — 1507 ошибок, 277 проблемных файлов</td><td>оценка каждого тега</td></tr><tr><td>Корпус ошибок чтения</td><td>3012 значений растров, сканов и векторов</td><td>разбор ошибок, калибровка</td></tr><tr><td>Настроечный комплект заказчика</td><td>53 растровых листа</td><td>настройка и калибровка</td></tr><tr><td>Растровый контрольный</td><td>332 листа, две выборки по 12 документов</td><td>контрольный прогон 24.11</td></tr><tr><td>Векторный контрольный</td><td>119 PDF, две выборки по 12 документов</td><td>контрольный прогон 24.11</td></tr></table></div><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a></p></figure>
+<h2>5. Результаты</h2>
+<figure class="chart"><div class="chart-head"><h3>Таблица 5. Цели плана и полученные значения</h3></div><div class="tbl"><table><tr><th>Показатель</th><th>Цель</th><th>Без модели</th><th>С моделью</th></tr><tr><td>Полнота по каждому обязательному типу, синтетика</td><td>≥ 95 %</td><td><span class="state part">3 вида из 5</span></td><td><span class="state part">4 вида из 5</span></td></tr><tr><td>Точность проверки комплектности, синтетика</td><td>≥ 90 %</td><td><span class="state no">72 %</span></td><td><span class="state no">82 %</span></td></tr><tr><td>Поля основной надписи, вектор</td><td>≥ 95 %</td><td><span class="state part">синтетика 100 %, контрольный 88–92 %</span></td><td>модель не нужна</td></tr><tr><td>Поля основной надписи, сканы</td><td>≥ 85 %</td><td><span class="state ok">87,9 %</span></td><td><span class="state ok">94,5 %</span></td></tr><tr><td>F1 параметров блока ТТ</td><td>≥ 0,8</td><td><span class="state ok">0,83 и 0,91</span></td><td><span class="state ok">0,94 и 1,00</span></td></tr><tr><td>F1 параметров поля чертежа</td><td>≥ 0,8</td><td><span class="state part">0,90 синтетика, 0,70 настроечный</span></td><td><span class="state ok">0,95 и 0,84</span></td></tr><tr><td>Критичные параметры с обоснованием</td><td>список</td><td><span class="state ok">7 правил</span></td><td></td></tr><tr><td>docker run на чистой машине</td><td>отчёт по демо</td><td><span class="state ok">да</span></td><td></td></tr></table></div><p class="note">F1 — на растрах и сканах корпуса v3 и на настроечном комплекте. Полнота ниже 95 % у литеры и версии документа и, без модели, у отсутствующего чертежа.</p><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/heldout-v3-kits.md">heldout-v3-kits.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/reading-errors.md">reading-errors.md</a></p></figure>
+<figure class="chart"><div class="chart-head"><h3>Рис. 3. Контроль комплектности на отложенном корпусе v3</h3><p class="measure">Полнота по видам расхождений кейса, %. 210 комплектов, которых система не видела; тег 05.12.</p><div class="legend"><span><i class="s0"></i>Без модели</span><span><i class="s1"></i>С моделью Qwen3.6-35B-A3B</span></div></div>
+<div class="grid no-time"><div class="h"></div><div class="h axis"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100 %</span></div><div class="h num">значение</div><div class="h num">найдено</div>
+<div class="c lab" data-r="0">Чертёж отсутствует</div><div class="c plot" data-r="0"><div class="slot"><div class="bar s0" style="width:92.81%" data-tip="Чертёж отсутствует, без модели: 92,8 %, 529 из 570"></div></div><div class="slot"><div class="bar s1" style="width:95.09%" data-tip="Чертёж отсутствует, с моделью qwen3.6-35b-a3b: 95,1 %, 542 из 570"></div></div></div><div class="c num" data-r="0"><div>92,8 %</div><div>95,1 %</div></div><div class="c num muted det" data-r="0"><div>529 из 570</div><div>542 из 570</div></div>
+<div class="c lab" data-r="1">Чертёж вне спецификаций</div><div class="c plot" data-r="1"><div class="slot"><div class="bar s0" style="width:97.88%" data-tip="Чертёж вне спецификаций, без модели: 97,9 %, 185 из 189"></div></div><div class="slot"><div class="bar s1" style="width:97.88%" data-tip="Чертёж вне спецификаций, с моделью qwen3.6-35b-a3b: 97,9 %, 185 из 189"></div></div></div><div class="c num" data-r="1"><div>97,9 %</div><div>97,9 %</div></div><div class="c num muted det" data-r="1"><div>185 из 189</div><div>185 из 189</div></div>
+<div class="c lab" data-r="2">Наименование расходится</div><div class="c plot" data-r="2"><div class="slot"><div class="bar s0" style="width:97.42%" data-tip="Наименование расходится, без модели: 97,4 %, 189 из 194"></div></div><div class="slot"><div class="bar s1" style="width:99.48%" data-tip="Наименование расходится, с моделью qwen3.6-35b-a3b: 99,5 %, 193 из 194"></div></div></div><div class="c num" data-r="2"><div>97,4 %</div><div>99,5 %</div></div><div class="c num muted det" data-r="2"><div>189 из 194</div><div>193 из 194</div></div>
+<div class="c lab" data-r="3">Обозначение дублируется</div><div class="c plot" data-r="3"><div class="slot"><div class="bar s0" style="width:100.00%" data-tip="Обозначение дублируется, без модели: 100,0 %, 233 из 233"></div></div><div class="slot"><div class="bar s1" style="width:100.00%" data-tip="Обозначение дублируется, с моделью qwen3.6-35b-a3b: 100,0 %, 233 из 233"></div></div></div><div class="c num" data-r="3"><div>100,0 %</div><div>100,0 %</div></div><div class="c num muted det" data-r="3"><div>233 из 233</div><div>233 из 233</div></div>
+<div class="c lab" data-r="4">Литера или версия документа</div><div class="c plot" data-r="4"><div class="slot"><div class="bar s0" style="width:84.85%" data-tip="Литера или версия документа, без модели: 84,8 %, 56 из 66"></div></div><div class="slot"><div class="bar s1" style="width:90.91%" data-tip="Литера или версия документа, с моделью qwen3.6-35b-a3b: 90,9 %, 60 из 66"></div></div></div><div class="c num" data-r="4"><div>84,8 %</div><div>90,9 %</div></div><div class="c num muted det" data-r="4"><div>56 из 66</div><div>60 из 66</div></div>
+<div class="c lab" data-r="5">Все 22 правила</div><div class="c plot" data-r="5"><div class="slot"><div class="bar s0" style="width:95.42%" data-tip="Все 22 правила, без модели: 95,4 %, 1438 из 1507"></div></div><div class="slot"><div class="bar s1" style="width:96.88%" data-tip="Все 22 правила, с моделью qwen3.6-35b-a3b: 96,9 %, 1460 из 1507"></div></div></div><div class="c num" data-r="5"><div>95,4 %</div><div>96,9 %</div></div><div class="c num muted det" data-r="5"><div>1438 из 1507</div><div>1460 из 1507</div></div>
+</div>
+<p class="note">Полнота всех правил 95,4 % (94–97 %) без модели и 96,9 % (96–98 %) с моделью. Ниже по точности: лишние находки дают структуры документов и ошибки чтения.</p>
+<p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/heldout-v3-kits.md">heldout-v3-kits.md</a></p>
+</figure>
+<figure class="chart"><div class="chart-head"><h3>Рис. 4. Точность находок на отложенном корпусе v3</h3><p class="measure">Доля верных находок среди всех, %. Цель плана — 90 %.</p><div class="legend"><span><i class="s0"></i>Без модели</span><span><i class="s1"></i>С моделью Qwen3.6-35B-A3B</span></div></div>
+<div class="grid no-time"><div class="h"></div><div class="h axis"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100 %</span></div><div class="h num">значение</div><div class="h num">верных</div>
+<div class="c lab" data-r="0">Чертёж отсутствует</div><div class="c plot" data-r="0"><div class="slot"><div class="bar s0" style="width:77.79%" data-tip="Чертёж отсутствует, без модели: 77,8 %, 529 из 680"></div></div><div class="slot"><div class="bar s1" style="width:85.49%" data-tip="Чертёж отсутствует, с моделью qwen3.6-35b-a3b: 85,5 %, 542 из 634"></div></div></div><div class="c num" data-r="0"><div>77,8 %</div><div>85,5 %</div></div><div class="c num muted det" data-r="0"><div>529 из 680</div><div>542 из 634</div></div>
+<div class="c lab" data-r="1">Чертёж вне спецификаций</div><div class="c plot" data-r="1"><div class="slot"><div class="bar s0" style="width:69.03%" data-tip="Чертёж вне спецификаций, без модели: 69,0 %, 185 из 268"></div></div><div class="slot"><div class="bar s1" style="width:86.85%" data-tip="Чертёж вне спецификаций, с моделью qwen3.6-35b-a3b: 86,9 %, 185 из 213"></div></div></div><div class="c num" data-r="1"><div>69,0 %</div><div>86,9 %</div></div><div class="c num muted det" data-r="1"><div>185 из 268</div><div>185 из 213</div></div>
+<div class="c lab" data-r="2">Наименование расходится</div><div class="c plot" data-r="2"><div class="slot"><div class="bar s0" style="width:65.17%" data-tip="Наименование расходится, без модели: 65,2 %, 189 из 290"></div></div><div class="slot"><div class="bar s1" style="width:74.23%" data-tip="Наименование расходится, с моделью qwen3.6-35b-a3b: 74,2 %, 193 из 260"></div></div></div><div class="c num" data-r="2"><div>65,2 %</div><div>74,2 %</div></div><div class="c num muted det" data-r="2"><div>189 из 290</div><div>193 из 260</div></div>
+<div class="c lab" data-r="3">Обозначение дублируется</div><div class="c plot" data-r="3"><div class="slot"><div class="bar s0" style="width:95.49%" data-tip="Обозначение дублируется, без модели: 95,5 %, 233 из 244"></div></div><div class="slot"><div class="bar s1" style="width:94.72%" data-tip="Обозначение дублируется, с моделью qwen3.6-35b-a3b: 94,7 %, 233 из 246"></div></div></div><div class="c num" data-r="3"><div>95,5 %</div><div>94,7 %</div></div><div class="c num muted det" data-r="3"><div>233 из 244</div><div>233 из 246</div></div>
+<div class="c lab" data-r="4">Литера или версия документа</div><div class="c plot" data-r="4"><div class="slot"><div class="bar s0" style="width:37.09%" data-tip="Литера или версия документа, без модели: 37,1 %, 56 из 151"></div></div><div class="slot"><div class="bar s1" style="width:63.16%" data-tip="Литера или версия документа, с моделью qwen3.6-35b-a3b: 63,2 %, 60 из 95"></div></div></div><div class="c num" data-r="4"><div>37,1 %</div><div>63,2 %</div></div><div class="c num muted det" data-r="4"><div>56 из 151</div><div>60 из 95</div></div>
+<div class="c lab" data-r="5">Все 22 правила</div><div class="c plot" data-r="5"><div class="slot"><div class="bar s0" style="width:72.30%" data-tip="Все 22 правила, без модели: 72,3 %, 1438 из 1989"></div></div><div class="slot"><div class="bar s1" style="width:81.47%" data-tip="Все 22 правила, с моделью qwen3.6-35b-a3b: 81,5 %, 1460 из 1792"></div></div></div><div class="c num" data-r="5"><div>72,3 %</div><div>81,5 %</div></div><div class="c num muted det" data-r="5"><div>1438 из 1989</div><div>1460 из 1792</div></div>
+</div>
+<p class="note">Из 551 лишней находки без модели 290 дают четыре структуры документов: спецификация на страницах PDF сборочного чертежа, код «СП», буквенный суффикс, исполнение «-NN» на базовом чертеже. Ещё 94 — обозначения, искажённые на сканах; с моделью таких 18.</p>
+<p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/heldout-v3-kits.md">heldout-v3-kits.md</a></p>
+</figure>
+<figure class="chart"><div class="chart-head"><h3>Рис. 5. Чтение по виду входа</h3><p class="measure">Доля верных значений на синтетике, %. Корпус ошибок чтения: 1696 полей основных надписей, 464 пункта технических требований; стрессовый корпус — сканы с искажениями сильнее, чем обещает кейс.</p><div class="legend"><span><i class="s0"></i>Без модели</span><span><i class="s1"></i>С моделью Qwen3.6-35B-A3B</span></div></div>
+<div class="grid no-time"><div class="h"></div><div class="h axis"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100 %</span></div><div class="h num">значение</div><div class="h num">верно</div>
+<div class="c lab" data-r="0">Вектор: поля основной надписи</div><div class="c plot" data-r="0"><div class="slot"><div class="bar s0" style="width:100.00%" data-tip="Вектор: поля основной надписи, без модели: 100,0 %, 460 из 460"></div></div><div class="slot"><div class="bar s1" style="width:100.00%" data-tip="Вектор: поля основной надписи, с моделью qwen3.6-35b-a3b: 100,0 %, 460 из 460"></div></div></div><div class="c num" data-r="0"><div>100,0 %</div><div>100,0 %</div></div><div class="c num muted det" data-r="0"><div>460 из 460</div><div>460 из 460</div></div>
+<div class="c lab" data-r="1">Растр: поля основной надписи</div><div class="c plot" data-r="1"><div class="slot"><div class="bar s0" style="width:94.13%" data-tip="Растр: поля основной надписи, без модели: 94,1 %, 481 из 511"></div></div><div class="slot"><div class="bar s1" style="width:96.09%" data-tip="Растр: поля основной надписи, с моделью qwen3.6-35b-a3b: 96,1 %, 491 из 511"></div></div></div><div class="c num" data-r="1"><div>94,1 %</div><div>96,1 %</div></div><div class="c num muted det" data-r="1"><div>481 из 511</div><div>491 из 511</div></div>
+<div class="c lab" data-r="2">Растр: пункты ТТ</div><div class="c plot" data-r="2"><div class="slot"><div class="bar s0" style="width:70.31%" data-tip="Растр: пункты ТТ, без модели: 70,3 %, 90 из 128"></div></div><div class="slot"><div class="bar s1" style="width:98.44%" data-tip="Растр: пункты ТТ, с моделью qwen3.6-35b-a3b: 98,4 %, 126 из 128"></div></div></div><div class="c num" data-r="2"><div>70,3 %</div><div>98,4 %</div></div><div class="c num muted det" data-r="2"><div>90 из 128</div><div>126 из 128</div></div>
+<div class="c lab" data-r="3">Скан: поля основной надписи</div><div class="c plot" data-r="3"><div class="slot"><div class="bar s0" style="width:87.86%" data-tip="Скан: поля основной надписи, без модели: 87,9 %, 637 из 725"></div></div><div class="slot"><div class="bar s1" style="width:94.48%" data-tip="Скан: поля основной надписи, с моделью qwen3.6-35b-a3b: 94,5 %, 685 из 725"></div></div></div><div class="c num" data-r="3"><div>87,9 %</div><div>94,5 %</div></div><div class="c num muted det" data-r="3"><div>637 из 725</div><div>685 из 725</div></div>
+<div class="c lab" data-r="4">Скан: пункты ТТ</div><div class="c plot" data-r="4"><div class="slot"><div class="bar s0" style="width:55.79%" data-tip="Скан: пункты ТТ, без модели: 55,8 %, 106 из 190"></div></div><div class="slot"><div class="bar s1" style="width:87.37%" data-tip="Скан: пункты ТТ, с моделью qwen3.6-35b-a3b: 87,4 %, 166 из 190"></div></div></div><div class="c num" data-r="4"><div>55,8 %</div><div>87,4 %</div></div><div class="c num muted det" data-r="4"><div>106 из 190</div><div>166 из 190</div></div>
+<div class="c lab" data-r="5">Плохой скан: поля основной надписи</div><div class="c plot" data-r="5"><div class="slot"><div class="bar s0" style="width:79.74%" data-tip="Плохой скан: поля основной надписи, без модели: 79,7 %, 185 из 232"></div></div><div class="slot"><div class="bar s1" style="width:90.52%" data-tip="Плохой скан: поля основной надписи, с моделью qwen3.6-35b-a3b: 90,5 %, 210 из 232"></div></div></div><div class="c num" data-r="5"><div>79,7 %</div><div>90,5 %</div></div><div class="c num muted det" data-r="5"><div>185 из 232</div><div>210 из 232</div></div>
+<div class="c lab" data-r="6">Плохой скан: пункты ТТ</div><div class="c plot" data-r="6"><div class="slot"><div class="bar s0" style="width:15.52%" data-tip="Плохой скан: пункты ТТ, без модели: 15,5 %, 9 из 58"></div></div><div class="slot"><div class="bar s1" style="width:62.07%" data-tip="Плохой скан: пункты ТТ, с моделью qwen3.6-35b-a3b: 62,1 %, 36 из 58"></div></div></div><div class="c num" data-r="6"><div>15,5 %</div><div>62,1 %</div></div><div class="c num muted det" data-r="6"><div>9 из 58</div><div>36 из 58</div></div>
+<div class="c lab" data-r="7">Стрессовый корпус: поля основной надписи</div><div class="c plot" data-r="7"><div class="slot"><div class="bar s0" style="width:46.07%" data-tip="Стрессовый корпус: поля основной надписи, без модели: 46,1 %, 334 из 725"></div></div><div class="slot"><div class="bar s1" style="width:54.34%" data-tip="Стрессовый корпус: поля основной надписи, с моделью qwen3.6-35b-a3b: 54,3 %, 394 из 725"></div></div></div><div class="c num" data-r="7"><div>46,1 %</div><div>54,3 %</div></div><div class="c num muted det" data-r="7"><div>334 из 725</div><div>394 из 725</div></div>
+</div>
+<p class="note">Векторные листы читаются без ошибок. Слабое место растров и сканов без модели — пункты технических требований; модель поднимает их с 56 % до 87 % на сканах.</p>
+<p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/reading-errors.md">reading-errors.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/reading-errors-vlm.md">reading-errors-vlm.md</a></p>
+</figure>
+<figure class="chart"><div class="chart-head"><h3>Рис. 6. Комплекты заказчика</h3><p class="measure">Доля верных значений эталона, %. Тег 05.12. Правки выбирались и по этим листам; вторые выборки правки не видели.</p><div class="legend"><span><i class="s0"></i>Без модели</span><span><i class="s1"></i>С моделью Qwen3.6-35B-A3B</span></div></div>
+<div class="grid no-time"><div class="h"></div><div class="h axis"><span style="left:0%">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100 %</span></div><div class="h num">значение</div><div class="h num">верно</div>
+<div class="c lab" data-r="0">Настроечный: основные надписи</div><div class="c plot" data-r="0"><div class="slot"><div class="bar s0" style="width:94.06%" data-tip="Настроечный: основные надписи, без модели: 94,1 %, 269 из 286"></div></div><div class="slot"><div class="bar s1" style="width:95.10%" data-tip="Настроечный: основные надписи, с моделью qwen3.6-35b-a3b: 95,1 %, 272 из 286"></div></div></div><div class="c num" data-r="0"><div>94,1 %</div><div>95,1 %</div></div><div class="c num muted det" data-r="0"><div>269 из 286</div><div>272 из 286</div></div>
+<div class="c lab" data-r="1">Настроечный: строки спецификаций</div><div class="c plot" data-r="1"><div class="slot"><div class="bar s0" style="width:96.39%" data-tip="Настроечный: строки спецификаций, без модели: 96,4 %, 240 из 249"></div></div><div class="slot"><div class="bar s1" style="width:97.59%" data-tip="Настроечный: строки спецификаций, с моделью qwen3.6-35b-a3b: 97,6 %, 243 из 249"></div></div></div><div class="c num" data-r="1"><div>96,4 %</div><div>97,6 %</div></div><div class="c num muted det" data-r="1"><div>240 из 249</div><div>243 из 249</div></div>
+<div class="c lab" data-r="2">Настроечный: пункты ТТ</div><div class="c plot" data-r="2"><div class="slot"><div class="bar s0" style="width:60.22%" data-tip="Настроечный: пункты ТТ, без модели: 60,2 %, 56 из 93"></div></div><div class="slot"><div class="bar s1" style="width:91.40%" data-tip="Настроечный: пункты ТТ, с моделью qwen3.6-35b-a3b: 91,4 %, 85 из 93"></div></div></div><div class="c num" data-r="2"><div>60,2 %</div><div>91,4 %</div></div><div class="c num muted det" data-r="2"><div>56 из 93</div><div>85 из 93</div></div>
+<div class="c lab" data-r="3">Растровый контрольный, 2-я выборка: основные надписи</div><div class="c plot" data-r="3"><div class="slot"><div class="bar s0" style="width:88.41%" data-tip="Растровый контрольный, 2-я выборка: основные надписи, без модели: 88,4 %, 61 из 69"></div></div><div class="slot"><div class="bar s1" style="width:92.75%" data-tip="Растровый контрольный, 2-я выборка: основные надписи, с моделью qwen3.6-35b-a3b: 92,8 %, 64 из 69"></div></div></div><div class="c num" data-r="3"><div>88,4 %</div><div>92,8 %</div></div><div class="c num muted det" data-r="3"><div>61 из 69</div><div>64 из 69</div></div>
+<div class="c lab" data-r="4">Растровый контрольный, 2-я выборка: пункты ТТ</div><div class="c plot" data-r="4"><div class="slot"><div class="bar s0" style="width:47.62%" data-tip="Растровый контрольный, 2-я выборка: пункты ТТ, без модели: 47,6 %, 10 из 21"></div></div><div class="slot"><div class="bar s1" style="width:71.43%" data-tip="Растровый контрольный, 2-я выборка: пункты ТТ, с моделью qwen3.6-35b-a3b: 71,4 %, 15 из 21"></div></div></div><div class="c num" data-r="4"><div>47,6 %</div><div>71,4 %</div></div><div class="c num muted det" data-r="4"><div>10 из 21</div><div>15 из 21</div></div>
+<div class="c lab" data-r="5">Векторный контрольный, 2-я выборка: основные надписи</div><div class="c plot" data-r="5"><div class="slot"><div class="bar s0" style="width:92.42%" data-tip="Векторный контрольный, 2-я выборка: основные надписи, без модели: 92,4 %, 61 из 66"></div></div><div class="slot"></div></div><div class="c num" data-r="5"><div>92,4 %</div><div>—</div></div><div class="c num muted det" data-r="5"><div>61 из 66</div><div>—</div></div>
+<div class="c lab" data-r="6">Векторный контрольный, 2-я выборка: пункты ТТ</div><div class="c plot" data-r="6"><div class="slot"><div class="bar s0" style="width:100.00%" data-tip="Векторный контрольный, 2-я выборка: пункты ТТ, без модели: 100,0 %, 20 из 20"></div></div><div class="slot"></div></div><div class="c num" data-r="6"><div>100,0 %</div><div>—</div></div><div class="c num muted det" data-r="6"><div>20 из 20</div><div>—</div></div>
+</div>
+<p class="note">Векторный комплект модель не читает: текст берётся из текстового слоя PDF.</p>
+<p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/arm-gold-arm-1-vlm.md">arm-gold-arm-1-vlm.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/arm-gold-arm-2-second-vlm.md">arm-gold-arm-2-second-vlm.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/arm-gold-arm-3-second.md">arm-gold-arm-3-second.md</a></p>
+</figure>
+<figure class="chart"><div class="chart-head"><h3>Таблица 6. Разбор находок растрового контрольного комплекта</h3></div><div class="tbl"><table><tr><th></th><th>Без модели</th><th>С моделью</th></tr><tr><td>Находок</td><td>67</td><td>70</td></tr><tr><td>Верных</td><td>52</td><td>57</td></tr><tr><td>отсутствующий чертёж</td><td>24</td><td>26</td></tr><tr><td>чертёж вне спецификаций, наименование, дублирование</td><td>8 + 8 + 8</td><td>8 + 8 + 8</td></tr><tr><td>Ошибочных</td><td>15</td><td>13</td></tr><tr><td>исполнение «-10» на базовом чертеже, находка предварительная</td><td>5</td><td>5</td></tr><tr><td>обозначение прочитано не полностью</td><td>5</td><td>6</td></tr><tr><td>наименование искажено при чтении</td><td>4</td><td>1</td></tr><tr><td>совмещённый сборочный чертёж</td><td>1</td><td>1</td></tr></table></div><p class="note">Каждая находка проверена по обезличенным листам. На векторном контрольном комплекте 5 находок, все верны. До правок, на теге 24.11, было 98 находок и 27 верных. Файловые мутации: удалённый чертёж найден 18 из 19 и 20 из 20.</p><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a></p></figure>
+<figure class="chart"><div class="chart-head"><h3>Таблица 7. Устойчивость и время</h3></div><div class="tbl"><table><tr><th>Что</th><th>Значение</th></tr><tr><td>Проблемные файлы v3 с верным статусом</td><td>277 из 277</td></tr><tr><td>Снимки отчётов при повторном прогоне</td><td>совпадают до значения</td></tr><tr><td>Docker: образ без кэша, контейнер с пустым томом</td><td>демо-комплект за 4–6 с, значения как в снимке</td></tr><tr><td>Растровый лист без модели</td><td>2,2 с</td></tr><tr><td>Растровый лист с моделью</td><td>20,2 с; модель требует 32 ГБ памяти</td></tr><tr><td>Тесты</td><td>551 тестовая функция; CI на Linux и macOS</td></tr></table></div><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/eval/results/reading-time-freeze-2026-12-05.md">reading-time-freeze-2026-12-05.md</a>, <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/HANDOVER.md">HANDOVER.md</a></p></figure>
+<h2>6. Недостатки</h2>
+<figure class="chart"><div class="chart-head"><h3>Таблица 8. Недостатки решения</h3></div><div class="tbl"><table><tr><th>Недостаток</th><th>Число</th><th>Причина</th></tr><tr><td>Точность проверки комплектности ниже 90 %</td><td>72 % и 82 % на v3</td><td>структуры документов и ошибки чтения обозначений</td></tr><tr><td>Пункты ТТ растров без модели</td><td>настроечный 56 из 93</td><td>OCR теряет знаки и слова вне сетки бланка</td></tr><tr><td>Допуски формы на поле растров</td><td>0 и 4 из 17</td><td>рамку допуска со знаком OCR не разбирает</td></tr><tr><td>Общие допуски без слов «Общие допуски»</td><td>4 из 10 на векторном комплекте</td><td>правило параметров не узнаёт пункт из одних обозначений</td></tr><tr><td>Сильно искажённые сканы</td><td>46 % и 54 % полей</td><td>значение не прочитано или строка пропущена</td></tr><tr><td>Модель правит опечатки автора</td><td>6 из 8 неверных пунктов</td><td>эталон пишет как на листе; все 8 отмечены «проверить»</td></tr><tr><td>Скорость и железо модели</td><td>20 с на лист, 32 ГБ</td><td>измерено только на Apple Silicon</td></tr><tr><td>Нет настоящих сканов заказчика</td><td>0</td><td>растры выгружены из САПР</td></tr><tr><td>Одна разметка контрольных выборок</td><td>4 выборки по 12 документов</td><td>согласие измерено только на настроечном</td></tr><tr><td>Критичность не проверена технологом</td><td>7 правил</td><td>консультаций не было</td></tr></table></div><p class="src">Источник: <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a></p></figure>
+<h2>7. Что не успели и что планируется</h2>
+<figure class="chart"><div class="chart-head"><h3>Таблица 9. Исследования, на которые не хватило времени</h3></div><div class="tbl"><table><tr><th>Исследование</th><th>Зачем</th><th>Состояние</th></tr><tr><td>Сравнение моделей на реальных ТТ и поле чертежа</td><td>модель выбрана на открытых сканах и синтетике</td><td>не успели до срока</td></tr><tr><td>Дообучение распознавателя на шрифтах ГОСТ</td><td>этап 6 плана</td><td>не пробовали; буквы правит словарь</td></tr><tr><td>Модель на GPU под Linux, сборки GGUF и vLLM</td><td>поставка без Apple Silicon</td><td>не измерено</td></tr><tr><td>Проверка критичности технологом</td><td>обоснованность отметок</td><td>консультаций не было</td></tr><tr><td>Согласие разметчиков на контрольных выборках</td><td>обоснованность эталона</td><td>вторая разметка не сделана</td></tr><tr><td>Настоящие сканы заказчика</td><td>качество на сканах</td><td>сканов в данных нет</td></tr></table></div></figure>
+<figure class="chart"><div class="chart-head"><h3>Таблица 10. Доработки и что они улучшат</h3></div><div class="tbl"><table><tr><th>Доработка</th><th>Что улучшит</th></tr><tr><td>Профиль с моделью по умолчанию для растров</td><td>пункты ТТ настроечного 85 из 93 вместо 56</td></tr><tr><td>Четыре структуры с лишними находками</td><td>290 лишних находок v3 из 551</td></tr><tr><td>Поиск основной надписи при неполной сетке</td><td>3 файла последующих листов из 61 на v2</td></tr><tr><td>Общие допуски из одних обозначений</td><td>6 пунктов из 10 на векторном комплекте</td></tr><tr><td>Отдельный репозиторий для заказчика</td><td>передача без рабочих материалов</td></tr></table></div></figure>
+<h2>8. Передача</h2>
+<p>Исходный код под Apache-2.0: ядро с командной строкой, API, веб-приложение, генератор синтетики и скрипты оценки. Настройки и пороги — в <code>configs/</code>, промпты — версионированными файлами в <code>prompts/</code>, сборка весов модели закреплена хэшами, распознаватели и словарь скачиваются скриптами. Образ Docker работает без прав администратора; сервер модели запускается рядом. Порядок запуска и повторения оценки — <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/HANDOVER.md">HANDOVER.md</a>.</p>
+<footer>Все числа — из файлов <code>eval/results/</code> и <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/EVALUATION.md">EVALUATION.md</a>; полный текст — <a href="https://github.com/EkaterinaGrisha/ARM/blob/main/docs/reports/2026-12-15-final.md">итоговый отчёт</a>.</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+(() => {
+  const tip = document.getElementById("tip");
+  document.addEventListener("mousemove", e => {
+    const t = e.target.closest("[data-tip]");
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.dataset.tip;
+    tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+  });
+  document.querySelectorAll(".grid").forEach(g => {
+    g.addEventListener("mouseover", e => {
+      const c = e.target.closest("[data-r]");
+      g.querySelectorAll(".hot").forEach(x => x.classList.remove("hot"));
+      if (c) g.querySelectorAll(`[data-r="${c.dataset.r}"]`).forEach(x => x.classList.add("hot"));
+    });
+    g.addEventListener("mouseleave", () => g.querySelectorAll(".hot").forEach(x => x.classList.remove("hot")));
+  });
+})();
+</script>
+</body>
+</html>
