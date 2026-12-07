@@ -1,5 +1,5 @@
 {
- "schema_version": "1.14",
+ "schema_version": "1.15",
  "kit": {
   "id": "demo",
   "name": "demo",
@@ -4356,6 +4356,53 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    },
+    {
+     "document_id": "d9662af05e1",
+     "page": 1,
+     "bbox": [
+      0.1952,
+      0.2879,
+      0.3168,
+      0.3064
+     ],
+     "text": "АРМ.303411.103",
+     "method": "text_layer",
+     "confidence": 0.95,
+     "engine": "pdfium",
+     "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Спецификация",
+     "document_id": "d9662af05e1",
+     "where": "спецификация АРМ.303411.100, раздел «Детали», поз. 3",
+     "field": "Обозначение",
+     "value": "АРМ.303411.103 «Втулка»",
+     "source": {
+      "document_id": "d9662af05e1",
+      "page": 1,
+      "bbox": [
+       0.1952,
+       0.2879,
+       0.3168,
+       0.3064
+      ],
+      "text": "АРМ.303411.103",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Комплект",
+     "document_id": null,
+     "where": "файлы комплекта",
+     "field": "Чертёж детали",
+     "value": "не найден",
+     "source": null
     }
    ],
    "preliminary": true
@@ -4373,7 +4420,8 @@
    "document_ids": [
     "d6d576eefde",
     "d9b0859b388",
-    "db567c79f9b"
+    "db567c79f9b",
+    "dbdc34cc098"
    ],
    "tree_node_ids": [
     "n17"
@@ -4393,6 +4441,53 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    },
+    {
+     "document_id": "dbdc34cc098",
+     "page": 1,
+     "bbox": [
+      0.1952,
+      0.2879,
+      0.321,
+      0.3064
+     ],
+     "text": "АРМ.303411.300",
+     "method": "text_layer",
+     "confidence": 0.95,
+     "engine": "pdfium",
+     "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Спецификация",
+     "document_id": "dbdc34cc098",
+     "where": "спецификация АРМ.303411.000, раздел «Сборочные единицы», поз. 3",
+     "field": "Обозначение",
+     "value": "АРМ.303411.300",
+     "source": {
+      "document_id": "dbdc34cc098",
+      "page": 1,
+      "bbox": [
+       0.1952,
+       0.2879,
+       0.321,
+       0.3064
+      ],
+      "text": "АРМ.303411.300",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Комплект",
+     "document_id": null,
+     "where": "файлы комплекта",
+     "field": "Спецификация сборочной единицы",
+     "value": "нет",
+     "source": null
     }
    ],
    "preliminary": true
@@ -4430,6 +4525,53 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    },
+    {
+     "document_id": "dbdc34cc098",
+     "page": 1,
+     "bbox": [
+      0.1952,
+      0.4764,
+      0.3222,
+      0.4949
+     ],
+     "text": "АРМ.303411.004",
+     "method": "text_layer",
+     "confidence": 0.95,
+     "engine": "pdfium",
+     "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Спецификация",
+     "document_id": "dbdc34cc098",
+     "where": "спецификация АРМ.303411.000, раздел «Детали», поз. 7",
+     "field": "Обозначение",
+     "value": "АРМ.303411.004 «Прокладка»",
+     "source": {
+      "document_id": "dbdc34cc098",
+      "page": 1,
+      "bbox": [
+       0.1952,
+       0.4764,
+       0.3222,
+       0.4949
+      ],
+      "text": "АРМ.303411.004",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Комплект",
+     "document_id": null,
+     "where": "файлы комплекта",
+     "field": "Чертёж детали",
+     "value": "не найден",
+     "source": null
     }
    ],
    "preliminary": true
@@ -4463,6 +4605,38 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Чертёж детали",
+     "document_id": "d665e900424",
+     "where": "АРМ.303412.007 (Чертежи/АРМ.303412.007 Кронштейн.pdf), основная надпись",
+     "field": "Обозначение",
+     "value": "АРМ.303412.007",
+     "source": {
+      "document_id": "d665e900424",
+      "page": 1,
+      "bbox": [
+       0.7801,
+       0.8047,
+       0.9103,
+       0.8417
+      ],
+      "text": "АРМ.303412.007",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Спецификации комплекта",
+     "document_id": null,
+     "where": "прочитано спецификаций: 3",
+     "field": "Позиции",
+     "value": "не указан",
+     "source": null
     }
    ],
    "preliminary": false
@@ -4516,6 +4690,52 @@
      "engine_version": "156.0.8076.0"
     }
    ],
+   "sides": [
+    {
+     "role": "Чертёж детали",
+     "document_id": "d85087e6bb3",
+     "where": "АРМ.303411.201 (Чертежи/АРМ.303411.201 Вал ведомый.pdf), основная надпись",
+     "field": "Обозначение",
+     "value": "АРМ.303411.201",
+     "source": {
+      "document_id": "d85087e6bb3",
+      "page": 1,
+      "bbox": [
+       0.7838,
+       0.8047,
+       0.9066,
+       0.8417
+      ],
+      "text": "АРМ.303411.201",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Чертёж детали",
+     "document_id": "d20dd9e78b2",
+     "where": "АРМ.303411.201 (Чертежи/Вал_изм3.pdf), основная надпись",
+     "field": "Обозначение",
+     "value": "АРМ.303411.201",
+     "source": {
+      "document_id": "d20dd9e78b2",
+      "page": 1,
+      "bbox": [
+       0.7838,
+       0.8047,
+       0.9066,
+       0.8417
+      ],
+      "text": "АРМ.303411.201",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    }
+   ],
    "preliminary": false
   },
   {
@@ -4567,6 +4787,52 @@
      "engine_version": "156.0.8076.0"
     }
    ],
+   "sides": [
+    {
+     "role": "Чертёж детали",
+     "document_id": "d85087e6bb3",
+     "where": "АРМ.303411.201 (Чертежи/АРМ.303411.201 Вал ведомый.pdf), основная надпись",
+     "field": "Изм. и литера",
+     "value": "изм. 2, лит. О1",
+     "source": {
+      "document_id": "d85087e6bb3",
+      "page": 1,
+      "bbox": [
+       0.554,
+       0.8511,
+       0.6983,
+       0.8643
+      ],
+      "text": "2 — АРМ.И.0412-25 03.25",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Чертёж детали",
+     "document_id": "d20dd9e78b2",
+     "where": "АРМ.303411.201 (Чертежи/Вал_изм3.pdf), основная надпись",
+     "field": "Изм. и литера",
+     "value": "изм. 3, лит. О1",
+     "source": {
+      "document_id": "d20dd9e78b2",
+      "page": 1,
+      "bbox": [
+       0.5543,
+       0.8511,
+       0.6985,
+       0.8643
+      ],
+      "text": "3 — АРМ.И.0587-25 06.25",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    }
+   ],
    "preliminary": false
   },
   {
@@ -4576,10 +4842,11 @@
    "severity": "medium",
    "designation": "АРМ.303411.002",
    "title": "Наименование на чертеже не совпадает со спецификацией",
-   "message": "АРМ.303411.002: в спецификации «Водило», на чертеже «Водило планетарное»",
+   "message": "АРМ.303411.002: в спецификации АРМ.303411.000 (раздел «Детали», поз. 5) «Водило», на чертеже (Чертежи/АРМ.303411.002 Водило.pdf) «Водило планетарное»",
    "expected": "Водило",
    "actual": "Водило планетарное",
    "document_ids": [
+    "dbdc34cc098",
     "dd754d78b4d"
    ],
    "tree_node_ids": [
@@ -4600,6 +4867,67 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    },
+    {
+     "document_id": "dbdc34cc098",
+     "page": 1,
+     "bbox": [
+      0.5286,
+      0.4226,
+      0.5853,
+      0.4411
+     ],
+     "text": "Водило",
+     "method": "text_layer",
+     "confidence": 0.95,
+     "engine": "pdfium",
+     "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Спецификация",
+     "document_id": "dbdc34cc098",
+     "where": "спецификация АРМ.303411.000, раздел «Детали», поз. 5",
+     "field": "Наименование",
+     "value": "Водило",
+     "source": {
+      "document_id": "dbdc34cc098",
+      "page": 1,
+      "bbox": [
+       0.5286,
+       0.4226,
+       0.5853,
+       0.4411
+      ],
+      "text": "Водило",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Чертёж детали",
+     "document_id": "dd754d78b4d",
+     "where": "АРМ.303411.002 (Чертежи/АРМ.303411.002 Водило.pdf), основная надпись",
+     "field": "Наименование",
+     "value": "Водило планетарное",
+     "source": {
+      "document_id": "dd754d78b4d",
+      "page": 1,
+      "bbox": [
+       0.7095,
+       0.8672,
+       0.8317,
+       0.8937
+      ],
+      "text": "Водило планетарное",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
     }
    ],
    "preliminary": false
@@ -4653,6 +4981,52 @@
      "engine_version": "156.0.8076.0"
     }
    ],
+   "sides": [
+    {
+     "role": "Спецификация",
+     "document_id": "dbdc34cc098",
+     "where": "АРМ.303411.000 (Спецификации/АРМ.303411.000 Редуктор колёсный.pdf), основная надпись",
+     "field": "Литера",
+     "value": "О1",
+     "source": {
+      "document_id": "dbdc34cc098",
+      "page": 1,
+      "bbox": [
+       0.7419,
+       0.9141,
+       0.7581,
+       0.9326
+      ],
+      "text": "О1",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Сборочный чертёж",
+     "document_id": "d30d4d43f1d",
+     "where": "АРМ.303411.000 СБ (Чертежи/АРМ.303411.000 СБ.pdf), основная надпись",
+     "field": "Литера",
+     "value": "О",
+     "source": {
+      "document_id": "d30d4d43f1d",
+      "page": 1,
+      "bbox": [
+       0.8724,
+       0.8822,
+       0.8776,
+       0.9007
+      ],
+      "text": "О",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    }
+   ],
    "preliminary": false
   },
   {
@@ -4702,6 +5076,67 @@
      "confidence": 0.95,
      "engine": "pdfium",
      "engine_version": "156.0.8076.0"
+    },
+    {
+     "document_id": "d9662af05e1",
+     "page": 1,
+     "bbox": [
+      0.7419,
+      0.9141,
+      0.7581,
+      0.9326
+     ],
+     "text": "О1",
+     "method": "text_layer",
+     "confidence": 0.95,
+     "engine": "pdfium",
+     "engine_version": "156.0.8076.0"
+    }
+   ],
+   "sides": [
+    {
+     "role": "Составная часть",
+     "document_id": "df422efefbb",
+     "where": "АРМ.303411.101 (Чертежи/АРМ.303411.101 Корпус.pdf), основная надпись",
+     "field": "Литера",
+     "value": "О",
+     "source": {
+      "document_id": "df422efefbb",
+      "page": 1,
+      "bbox": [
+       0.8724,
+       0.8822,
+       0.8776,
+       0.9007
+      ],
+      "text": "О",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
+    },
+    {
+     "role": "Сборочная единица",
+     "document_id": "d9662af05e1",
+     "where": "АРМ.303411.100 (Спецификации/АРМ.303411.100 Корпус в сборе.pdf), основная надпись",
+     "field": "Литера",
+     "value": "О1",
+     "source": {
+      "document_id": "d9662af05e1",
+      "page": 1,
+      "bbox": [
+       0.7419,
+       0.9141,
+       0.7581,
+       0.9326
+      ],
+      "text": "О1",
+      "method": "text_layer",
+      "confidence": 0.95,
+      "engine": "pdfium",
+      "engine_version": "156.0.8076.0"
+     }
     }
    ],
    "preliminary": false

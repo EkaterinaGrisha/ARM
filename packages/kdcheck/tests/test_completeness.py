@@ -721,6 +721,50 @@ def test_rule_stays_quiet_on_a_near_miss(rule_id):
     assert rule_id not in fired(CASES[rule_id][1]())
 
 
+@pytest.mark.parametrize("rule_id", list(CASES))
+def test_a_finding_names_the_sides_it_compares(rule_id):
+    findings = [d for d in check(*CASES[rule_id][0]()).discrepancies if d.rule_id == rule_id]
+    assert findings
+    for d in findings:
+        assert d.sides and all(side.role and side.field for side in d.sides)
+        assert {side.document_id for side in d.sides if side.document_id} <= set(d.document_ids)
+        assert all(side.source in d.sources for side in d.sides if side.source is not None)
+
+
+def test_a_name_mismatch_shows_the_row_of_the_specification_and_the_cell_of_the_drawing():
+    listed = part_row()
+    listed.position = Extracted(value="3")
+    assert listed.name is not None
+    listed.name.source = SourceRef(document_id="s0", page=1, bbox=(0.1, 0.5, 0.4, 0.52), method="text_layer")
+    drawn = drawing("d1", PART, "Вал ступенчатый")
+    assert drawn.part is not None and drawn.part.title_block is not None
+    drawn.part.title_block.name.source = SourceRef(  # type: ignore[union-attr]
+        document_id="d1", page=1, bbox=(0.7, 0.9, 0.9, 0.93), method="ocr", confidence=0.6
+    )
+    d = next(x for x in check([product(listed)], [drawn]).discrepancies if x.rule_id == "B1.NAME.001")
+    spec_side, drawing_side = d.sides
+    assert (spec_side.role, spec_side.where, spec_side.field, spec_side.value) == (
+        "Спецификация",
+        f"спецификация {TOP}, раздел «Детали», поз. 3",
+        "Наименование",
+        "Вал",
+    )
+    assert (drawing_side.role, drawing_side.where, drawing_side.value) == (
+        "Чертёж детали",
+        f"{PART} (d1.pdf), основная надпись",
+        "Вал ступенчатый",
+    )
+    assert spec_side.document_id == "s0" and drawing_side.document_id == "d1"
+    assert [s.document_id for s in d.sources] == ["d1", "s0"]  # both regions are shown on the sheets
+    assert drawing_side.source is not None and drawing_side.source.method == "ocr"
+    assert d.message.startswith(f"{PART}: в спецификации {TOP} (раздел «Детали», поз. 3) «Вал», на чертеже (d1.pdf)")
+
+
+def test_a_missing_drawing_names_the_row_and_that_the_kit_lacks_it():
+    d = next(x for x in check(*CASES["B1.MISSING.001"][0]()).discrepancies if x.rule_id == "B1.MISSING.001")
+    assert [(s.role, s.value) for s in d.sides] == [("Спецификация", f"{PART} «Вал»"), ("Комплект", "не найден")]
+
+
 def test_two_parts_under_one_designation_are_no_versions_of_one():
     """Each part has its row and its drawing: the designation is a duplicate, and the names and the changes of the
     two parts are no discrepancy of their own."""

@@ -11,6 +11,9 @@ them and stays in the report. A file not read whose name gives the designation o
 cannot be used: the finding names it and is no less sure for it (ADR-0029). A finding that two names differ is
 preliminary when the readers of one of them disagree and its other reading is the same as the other name: the finding
 may come from the misreading (ADR-0033).
+
+Each finding names the sides it compares: what each document writes, where, and the region it was read from
+(ADR-0038).
 """
 
 from __future__ import annotations
@@ -23,7 +26,16 @@ from kdcheck.checks.rules import ActiveRule
 from kdcheck.config import Checks
 from kdcheck.normalize.designations import Designations, base_designation, doc_code, split_variant
 from kdcheck.report.labels import DOCUMENT_STATUS
-from kdcheck.schemas import Discrepancy, DocumentInfo, Extracted, SourceRef, Specification, SpecRow, TreeNode
+from kdcheck.schemas import (
+    Discrepancy,
+    DocumentInfo,
+    Extracted,
+    FindingSide,
+    SourceRef,
+    Specification,
+    SpecRow,
+    TreeNode,
+)
 from kdcheck.tree.product import DrawingRef, ProductTree, text
 
 _FORMAT = re.compile(r"А\d(?:Х\d{1,2})?")  # a format of GOST 2.301 as a specification writes it: «А4», «А4х3»
@@ -31,6 +43,9 @@ _COMPONENTS = ("assembly", "part", "standard", "other_item", "material")  # sect
 _DESIGNATED = ("assembly", "part")  # sections whose positions have a designation; documents get no position
 UNREAD_DOCUMENTS = "в комплекте есть документы, вид или обозначение которых не прочитаны"
 UNREAD_SPECIFICATIONS = "в комплекте есть спецификации без прочитанных строк"
+KIT = "Комплект"
+KIT_FILES = "файлы комплекта"
+_ROLES = {"specification": "Спецификация", "assembly_drawing": "Сборочный чертёж", "part_drawing": "Чертёж детали"}
 
 
 class Checker:
@@ -70,10 +85,14 @@ class Checker:
         nodes: list[TreeNode] | None = None,
         sources: list[SourceRef | None] | None = None,
         preliminary: bool = False,
+        sides: list[FindingSide] | None = None,
     ) -> None:
         active = self.rules[rule_id]
         if not active.settings.enabled:
             return
+        found = [s for s in sources or [] if s is not None]
+        found += [side.source for side in sides or [] if side.source is not None and side.source not in found]
+        ids = set(docs or []) | {side.document_id for side in sides or [] if side.document_id}
         disc = Discrepancy(
             id=self._next_id(),
             rule_id=rule_id,
@@ -84,10 +103,11 @@ class Checker:
             message=message,
             expected=expected,
             actual=actual,
-            document_ids=sorted(set(docs or [])),
+            document_ids=sorted(ids),
             tree_node_ids=[n.id for n in nodes or []],
-            sources=[s for s in sources or [] if s is not None],
+            sources=found,
             preliminary=preliminary,
+            sides=sides or [],
         )
         for n in nodes or []:
             n.discrepancy_ids.append(disc.id)
@@ -110,6 +130,31 @@ class Checker:
         self._check_first_use()
         self._check_mass()
         return self.discrepancies
+
+    def _row_side(
+        self,
+        node: TreeNode,
+        field: str,
+        value: str | float | int | None,
+        role: str = "Спецификация",
+        source: SourceRef | None = None,
+    ) -> FindingSide:
+        """The row of a position as a side of a finding: its specification, section and position, and the cell of
+        ``field`` when the row keeps it apart."""
+        row = self.tree.rows.get(node.id)
+        parent = self.tree.parents.get(node.id)
+        if source is None and row is not None:
+            cell = {"Наименование": row.name, "Обозначение": row.designation}.get(field)
+            source = cell.source if cell is not None and cell.source is not None else row.source
+        spec = parent.designation if parent is not None else None
+        return _side(role, _row_where(spec, row), field, value, source, parent.spec_document_id if parent else None)
+
+    def _listed_in(self, node: TreeNode) -> str:
+        """The specification of a position with the section and number of its row: «А.000 (раздел «Детали», поз. 4)»."""
+        parent = self.tree.parents.get(node.id)
+        spec = parent.designation if parent is not None and parent.designation else "—"
+        place = _row_place(self.tree.rows.get(node.id))
+        return f"{spec} ({place})" if place else spec
 
     def _unread_note(self, docs: list[DocumentInfo], what: str, also: str | None = None) -> str:
         """The tail of a preliminary finding: ``also``, a reason of its own, and which documents of the kit were not
@@ -188,6 +233,10 @@ class Checker:
                     nodes=nodes,
                     sources=[row.source if row else None],
                     preliminary=bool(unread),
+                    sides=[
+                        self._row_side(node, "Обозначение", node.designation),
+                        _side(KIT, KIT_FILES, "Спецификация сборочной единицы", _not_read(files) if files else "нет"),
+                    ],
                 )
                 continue
             parent = self.tree.parents[node.id]
@@ -208,6 +257,10 @@ class Checker:
                 nodes=nodes,
                 sources=[row.source if row else None],
                 preliminary=bool(unread) or why is not None,
+                sides=[
+                    self._row_side(node, "Обозначение", f"{node.designation} «{node.name or '—'}»"),
+                    _side(KIT, KIT_FILES, what, _not_read(files) if files else "не найден"),
+                ],
             )
 
     def _check_unlisted_assemblies(self) -> None:
@@ -233,6 +286,10 @@ class Checker:
                     docs=[ref.doc.id] + [d.id for d in unread],
                     sources=[ref.tb_source("designation")],
                     preliminary=bool(unread),
+                    sides=[
+                        _doc_side(ref, "designation", "Обозначение", des),
+                        _side(KIT, KIT_FILES, "Спецификация сборочной единицы", "нет"),
+                    ],
                 )
 
     def _check_orphans(self) -> None:
@@ -258,6 +315,15 @@ class Checker:
                     docs=[ref.doc.id] + [d.id for d in unread],
                     sources=[ref.tb_source("designation")],
                     preliminary=bool(unread),
+                    sides=[
+                        _doc_side(ref, "designation", "Обозначение", des),
+                        _side(
+                            "Спецификации комплекта",
+                            f"прочитано спецификаций: {len(tree.specs)}",
+                            "Позиции",
+                            "не указан",
+                        ),
+                    ],
                 )
 
     def _check_duplicates(self) -> None:
@@ -279,6 +345,7 @@ class Checker:
                 docs=[r.doc.id for r in refs],
                 nodes=tree.node_index.get(des, []),
                 sources=[r.tb_source("designation") for r in refs],
+                sides=[_doc_side(r, "designation", "Обозначение", des) for r in refs],
             )
             for versions in self._versions(refs, listed[base_designation(des)]):
                 revisions = {str(r.tb_value("revision") or "—") for r in versions}
@@ -297,6 +364,15 @@ class Checker:
                     docs=[r.doc.id for r in versions],
                     nodes=tree.node_index.get(des, []),
                     sources=[r.tb_source("revision") or r.tb_source("litera") for r in versions],
+                    sides=[
+                        _doc_side(
+                            r,
+                            "revision" if r.tb_source("revision") else "litera",
+                            "Изм. и литера",
+                            f"изм. {r.tb_value('revision') or '—'}, лит. {r.tb_value('litera') or '—'}",
+                        )
+                        for r in versions
+                    ],
                 )
         names: dict[str, list[list[tuple[DocumentInfo, SpecRow]]]] = defaultdict(list)  # designation → rows by name
         own = {id(tree.rows[n.id]) for n in tree.own_positions}  # B1.POS.004 reports them
@@ -322,6 +398,17 @@ class Checker:
                     docs=[d.id for rows in by_name for d, _ in rows],
                     nodes=tree.node_index.get(des, []),
                     sources=[r.source for rows in by_name for _, r in rows],
+                    sides=[
+                        _side(
+                            "Спецификация",
+                            _row_where(rows[0][0].designation or rows[0][0].path, rows[0][1]),
+                            "Наименование",
+                            text(rows[0][1].name),
+                            _name_source(rows[0][1]),
+                            rows[0][0].id,
+                        )
+                        for rows in by_name
+                    ],
                 )
         for des, items in tree.spec_by_des.items():
             if len(items) > 1:
@@ -332,6 +419,7 @@ class Checker:
                     f"Обозначение {des} присвоено {len(items)} спецификациям: {files}",
                     docs=[d.id for d, _ in items],
                     sources=[s.designation.source if s.designation else None for _, s in items],
+                    sides=[_spec_side(d, s, "Обозначение", des) for d, s in items],
                 )
         for des, items in tree.spec_by_des.items():
             drawings = [r for r in tree.drawings_by_des.get(des, []) if r.doc.kind == "part_drawing"]
@@ -349,6 +437,8 @@ class Checker:
                 nodes=tree.node_index.get(des, []),
                 sources=[s.designation.source if s.designation else None for _, s in items]
                 + [r.tb_source("designation") for r in drawings],
+                sides=[_spec_side(d, s, "Обозначение", des) for d, s in items]
+                + [_doc_side(r, "designation", "Обозначение", des) for r in drawings],
             )
 
     def _versions(self, refs: list[DrawingRef], rows: list[SpecRow]) -> list[list[DrawingRef]]:
@@ -410,6 +500,17 @@ class Checker:
                 docs=[f.id for f in doc.files],
                 nodes=self.tree.node_index.get(doc.designation, []),
                 sources=[source],
+                sides=[
+                    _side(
+                        "Основная надпись",
+                        f"{doc.designation} ({doc.files[0].path})",
+                        "Листов",
+                        str(counted) if counted is not None else None,
+                        source,
+                        doc.files[0].id,
+                    ),
+                    _side(KIT, files, "Листы в файлах", have),
+                ],
             )
 
     def _check_names(self) -> None:
@@ -435,16 +536,21 @@ class Checker:
                     self.add(
                         "B1.NAME.001",
                         des,
-                        f"{des}: в спецификации «{expected}», на чертеже «{actual}»" + (MISREAD if doubtful else ""),
+                        f"{des}: в спецификации {self._listed_in(node)} «{expected}», на чертеже ({ref.doc.path}) "
+                        f"«{actual}»" + (MISREAD if doubtful else ""),
                         expected=expected,
                         actual=str(actual),
                         docs=[ref.doc.id],
                         nodes=[node],
                         sources=[ref.tb_source("name")],
                         preliminary=doubtful,
+                        sides=[
+                            self._row_side(node, "Наименование", expected),
+                            _doc_side(ref, "name", "Наименование", actual),
+                        ],
                     )
                 if node.kind == "assembly" and node.spec_document_id:
-                    for _, spec in tree.spec_by_des.get(des, [])[:1]:
+                    for spec_doc, spec in tree.spec_by_des.get(des, [])[:1]:
                         own = text(spec.name)
                         source = spec.name.source if spec.name else None
                         if own and not self._same_name(own, expected, listed, source):
@@ -452,14 +558,18 @@ class Checker:
                             self.add(
                                 "B1.NAME.002",
                                 des,
-                                f"{des}: в вышестоящей спецификации «{expected}», в собственной спецификации «{own}»"
-                                + (MISREAD if doubtful else ""),
+                                f"{des}: в вышестоящей спецификации {self._listed_in(node)} «{expected}», "
+                                f"в собственной спецификации ({spec_doc.path}) «{own}»" + (MISREAD if doubtful else ""),
                                 expected=expected,
                                 actual=own,
                                 docs=[node.spec_document_id],
                                 nodes=[node],
                                 sources=[source],
                                 preliminary=doubtful,
+                                sides=[
+                                    self._row_side(node, "Наименование", expected, "Вышестоящая спецификация"),
+                                    _spec_side(spec_doc, spec, "Наименование", own, "Собственная спецификация"),
+                                ],
                             )
 
     def _namesakes(self, node: TreeNode, ref: DrawingRef, nodes: list[TreeNode], refs: list[DrawingRef]) -> bool:
@@ -500,6 +610,7 @@ class Checker:
                         docs=[doc.id, ref.doc.id],
                         nodes=tree.node_index.get(des, []),
                         sources=[spec.litera.source if spec.litera else None, ref.tb_source("litera")],
+                        sides=[_spec_side(doc, spec, "Литера", spec_lit), _doc_side(ref, "litera", "Литера", sb_lit)],
                     )
             rank = self.eskd.litera_rank(spec_lit)
             if rank is None:
@@ -508,12 +619,12 @@ class Checker:
                 child = self.eskd.normalize_designation(text(row.designation))
                 if not child or doc_code(child):
                     continue
-                child_docs: list[tuple[str | float | int | None, str, SourceRef | None]] = []
+                child_docs: list[tuple[str | float | int | None, DocumentInfo, SourceRef | None]] = []
                 for ref in tree.drawings_by_des.get(child, []):
-                    child_docs.append((ref.tb_value("litera"), ref.doc.id, ref.tb_source("litera")))
+                    child_docs.append((ref.tb_value("litera"), ref.doc, ref.tb_source("litera")))
                 for cdoc, cspec in tree.spec_by_des.get(child, []):
-                    child_docs.append((text(cspec.litera), cdoc.id, cspec.litera.source if cspec.litera else None))
-                for lit, doc_id, src in child_docs:
+                    child_docs.append((text(cspec.litera), cdoc, cspec.litera.source if cspec.litera else None))
+                for lit, child_doc, src in child_docs:
                     crank = self.eskd.litera_rank(str(lit) if lit else None)
                     if crank is not None and crank < rank:
                         self.add(
@@ -522,9 +633,20 @@ class Checker:
                             f"{child}: литера «{lit}» ниже литеры сборочной единицы {des} «{spec_lit}»",
                             expected=f"не ниже {spec_lit}",
                             actual=str(lit),
-                            docs=[doc_id, doc.id],
+                            docs=[child_doc.id, doc.id],
                             nodes=tree.node_index.get(child, []),
                             sources=[src, row.source],
+                            sides=[
+                                _side(
+                                    "Составная часть",
+                                    f"{_doc_where(child_doc)}, основная надпись",
+                                    "Литера",
+                                    lit,
+                                    src,
+                                    child_doc.id,
+                                ),
+                                _spec_side(doc, spec, "Литера", spec_lit, "Сборочная единица"),
+                            ],
                         )
 
     def _check_sections(self) -> None:
@@ -553,6 +675,15 @@ class Checker:
                 + node.drawing_document_ids,
                 nodes=[node],
                 sources=[row.source if row else None],
+                sides=[
+                    self._row_side(node, "Раздел", node.section),
+                    _side(
+                        "Документы комплекта",
+                        why,
+                        "Раздел по документам",
+                        "Сборочные единицы" if node.kind == "assembly" else "Детали",
+                    ),
+                ],
             )
 
     def _format(self, value: str | None) -> str | None:
@@ -606,6 +737,10 @@ class Checker:
                 docs=[d for d in [parent.spec_document_id if parent else None, doc.id] if d],
                 nodes=[node],
                 sources=[row.format.source],
+                sides=[
+                    self._row_side(node, "Формат", written, source=row.format.source),
+                    _side(_role(doc), _doc_where(doc), "Формат листов", listed, _page(doc), doc.id),
+                ],
             )
 
     def _checked(self, row: SpecRow) -> bool:
@@ -645,6 +780,17 @@ class Checker:
                     actual=named,
                     docs=[doc.id],
                     sources=[r.position.source if r.position else r.source for r in clash],
+                    sides=[
+                        _side(
+                            "Спецификация",
+                            _row_where(des, r),
+                            "Обозначение",
+                            f"{text(r.designation) or '—'} «{text(r.name) or '—'}»",
+                            r.position.source if r.position else r.source,
+                            doc.id,
+                        )
+                        for r in clash
+                    ],
                 )
 
     def _check_own_positions(self) -> None:
@@ -681,6 +827,8 @@ class Checker:
                 docs=[doc.id] + ([meant.doc.id] if meant else []),
                 nodes=[node],
                 sources=[row.designation.source if row.designation is not None else row.source],
+                sides=[self._row_side(node, "Обозначение", node.designation)]
+                + ([_doc_side(meant, "designation", "Обозначение", meant.designation)] if meant else []),
             )
 
     def _no_quantity(self, doc: DocumentInfo, des: str | None, row: SpecRow) -> None:
@@ -693,6 +841,7 @@ class Checker:
             expected="количество",
             docs=[doc.id],
             sources=[row.source],
+            sides=[_side("Спецификация", _row_where(des, row), "Кол.", None, row.source, doc.id)],
         )
 
     def _no_designation(self, doc: DocumentInfo, des: str | None, row: SpecRow) -> None:
@@ -704,22 +853,22 @@ class Checker:
             expected="обозначение",
             docs=[doc.id],
             sources=[row.source],
+            sides=[_side("Спецификация", _row_where(des, row), "Обозначение", None, row.source, doc.id)],
         )
 
-    def _first_uses(self, node: TreeNode) -> list[tuple[str, str, SourceRef | None]]:
+    def _first_uses(self, node: TreeNode) -> list[tuple[str, DocumentInfo, SourceRef | None]]:
         """«Перв. примен.» of the documents of a node, with the document and the source of each."""
         if node.kind == "assembly":
-            specs: list[Specification] = [s for d, s in self.tree.specs if d.id == node.spec_document_id]
             return [
-                (str(s.first_use.value), node.spec_document_id or "", s.first_use.source)
-                for s in specs
-                if s.first_use is not None and s.first_use.value not in (None, "")
+                (str(s.first_use.value), d, s.first_use.source)
+                for d, s in self.tree.specs
+                if d.id == node.spec_document_id and s.first_use is not None and s.first_use.value not in (None, "")
             ]
         found = []
         for ref in self.tree.drawings_by_des.get(node.designation or "", []):
             value = ref.tb_value("first_use")
             if value not in (None, ""):
-                found.append((str(value), ref.doc.id, ref.tb_source("first_use")))
+                found.append((str(value), ref.doc, ref.tb_source("first_use")))
         return found
 
     def _lists(self, spec: Specification, item: str) -> bool:
@@ -742,10 +891,10 @@ class Checker:
             own = node.kind == "document" and parent is not None and base_designation(des) == parent.designation
             item = parent.designation if own and parent is not None and parent.designation else base_designation(des)
             done: set[str] = set()
-            for value, doc_id, source in self._first_uses(node):
+            for value, first_doc, source in self._first_uses(node):
                 named = self.eskd.normalize_designation(value)
                 first = split_variant(named)[0] if named else None
-                if first is None or doc_id in done or first == split_variant(item)[0]:
+                if first is None or first_doc.id in done or first == split_variant(item)[0]:
                     continue
                 if own and first == split_variant(base_designation(des))[0]:
                     continue
@@ -753,7 +902,7 @@ class Checker:
                 rows = specs[0][1].rows if specs else []
                 if not rows or not all(self._checked(r) for r in rows) or self._lists(specs[0][1], item):
                     continue
-                done.add(doc_id)
+                done.add(first_doc.id)
                 self.add(
                     "B1.FIRSTUSE.001",
                     des,
@@ -761,9 +910,27 @@ class Checker:
                     f"{item} не записан",
                     expected=item,
                     actual=named,
-                    docs=[doc_id, specs[0][0].id],
+                    docs=[first_doc.id, specs[0][0].id],
                     nodes=nodes,
                     sources=[source],
+                    sides=[
+                        _side(
+                            _role(first_doc),
+                            f"{_doc_where(first_doc)}, основная надпись",
+                            "Перв. примен.",
+                            named,
+                            source,
+                            first_doc.id,
+                        ),
+                        _side(
+                            "Спецификация",
+                            _doc_where(specs[0][0]),
+                            "Позиции",
+                            f"{item} не записан",
+                            None,
+                            specs[0][0].id,
+                        ),
+                    ],
                 )
 
     def _check_mass(self) -> None:
@@ -810,6 +977,15 @@ class Checker:
                 docs=[ref.doc.id, *spec, *(m[2].doc.id for _, _, m in parts)],
                 nodes=[node],
                 sources=[ex.source, *(m[3].source for _, _, m in heaviest)],
+                sides=[
+                    _doc_side(ref, "mass", "Масса", f"{ex.value} кг", "Сборочная единица"),
+                    _side(
+                        "Составные части",
+                        f"спецификация {node.designation}: {len(parts)} поз. с массой",
+                        "Сумма масс с количеством",
+                        f"не меньше {total} кг",
+                    ),
+                ],
             )
 
     def _mass(self, ref: DrawingRef) -> tuple[float, float, DrawingRef, Extracted] | None:
@@ -843,6 +1019,67 @@ def _named_files(files: list[DocumentInfo]) -> str:
 MISREAD = (
     ". Находка предварительная: наименование прочитано двумя способами по-разному, и по другому прочтению оно совпадает"
 )
+
+
+def _side(
+    role: str,
+    where: str | None,
+    field: str,
+    value: str | float | int | None,
+    source: SourceRef | None = None,
+    document_id: str | None = None,
+) -> FindingSide:
+    shown = None if value is None or value == "" else str(value)
+    return FindingSide(role=role, document_id=document_id, where=where, field=field, value=shown, source=source)
+
+
+def _role(doc: DocumentInfo) -> str:
+    return _ROLES.get(doc.kind, "Документ")
+
+
+def _doc_where(doc: DocumentInfo) -> str:
+    return f"{doc.designation} ({doc.path})" if doc.designation else doc.path
+
+
+def _row_place(row: SpecRow | None) -> str:
+    """The section and number of a row: «раздел «Детали», поз. 4»."""
+    if row is None:
+        return ""
+    place = [f"раздел «{row.section}»"] if row.section else []
+    if position := text(row.position):
+        place.append(f"поз. {position}")
+    return ", ".join(place)
+
+
+def _row_where(spec: str | None, row: SpecRow | None) -> str:
+    place = _row_place(row)
+    return f"спецификация {spec or '—'}" + (f", {place}" if place else "")
+
+
+def _doc_side(
+    ref: DrawingRef, key: str, field: str, value: str | float | int | None, role: str | None = None
+) -> FindingSide:
+    """A cell of the title block of a drawing as a side of a finding."""
+    where = f"{_doc_where(ref.doc)}, основная надпись"
+    return _side(role or _role(ref.doc), where, field, value, ref.tb_source(key), ref.doc.id)
+
+
+def _spec_side(
+    doc: DocumentInfo, spec: Specification, field: str, value: str | float | int | None, role: str = "Спецификация"
+) -> FindingSide:
+    """A cell of the title block of a specification as a side of a finding."""
+    cell = {"Обозначение": spec.designation, "Наименование": spec.name, "Литера": spec.litera}.get(field)
+    source = cell.source if cell is not None else None
+    return _side(role, f"{_doc_where(doc)}, основная надпись", field, value, source, doc.id)
+
+
+def _page(doc: DocumentInfo) -> SourceRef:
+    """The first sheet of a document, whole: the source of what its sheets show, as their format."""
+    return SourceRef(document_id=doc.id, page=doc.pages[0].number if doc.pages else 1)
+
+
+def _not_read(files: list[DocumentInfo]) -> str:
+    return f"не прочитан: {_named_files(files)}"
 
 
 def _name_source(row: SpecRow) -> SourceRef | None:

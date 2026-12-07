@@ -3,6 +3,7 @@ import type {
   Discrepancy,
   DocumentInfo,
   Extracted,
+  FindingSide,
   PartRecord,
   Report,
   SourceRef,
@@ -73,7 +74,11 @@ export function buildIndex(report: Report): ReportIndex {
     }
   }
   for (const d of report.discrepancies) {
-    for (const s of d.sources) push("Расхождения", DISCREPANCY_TYPES[d.type]?.label ?? d.type, d.designation ?? d.title, s);
+    const type = DISCREPANCY_TYPES[d.type]?.label ?? d.type;
+    for (const side of sidesOf(d)) {
+      push("Расхождения", `${type}: ${side.role}`, `${side.field}: ${side.value ?? "нет"}`, side.source);
+    }
+    for (const s of otherSources(d)) push("Расхождения", type, d.designation ?? d.title, s);
   }
 
   const nodes = new Map<string, TreeNode>();
@@ -157,4 +162,16 @@ export function sheetPages(files: DocumentInfo[]): SheetPage[] {
   return files.flatMap((f) =>
     Array.from({ length: Math.max(1, f.pages.length) }, (_, i) => ({ docId: f.id, page: i + 1, sheet: f.sheet ? f.sheet + i : null })),
   );
+}
+
+/** The sides a finding compares; a report before 1.15 has none. */
+export function sidesOf(d: Discrepancy): FindingSide[] {
+  return d.sides ?? [];
+}
+
+/** The sources of a finding on sheets no side of it shows, as the parts of an assembly whose masses add up: the row
+ * of a side and the cell of it are one place to the technologist. */
+export function otherSources(d: Discrepancy): SourceRef[] {
+  const sides = sidesOf(d).flatMap((side) => (side.source ? [side.source] : []));
+  return d.sources.filter((s) => !sides.some((side) => side.document_id === s.document_id && side.page === s.page));
 }

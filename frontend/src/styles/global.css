@@ -1053,6 +1053,27 @@ textarea {
 .diff dd {
   margin: 0;
 }
+.sides {
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.sides th,
+.sides td {
+  padding: 3px 10px 3px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.sides th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sides mark {
+  background: var(--warning-soft);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
 
 /* ------------------------------------------------------------------ discrepancy list */
 .disc {
