@@ -1,10 +1,10 @@
 {
   "kit": "arm-2",
-  "date": "2026-11-29",
-  "seconds": 1074.3,
+  "date": "2026-12-06",
+  "seconds": 1636.7,
   "seed": 20261125,
   "copies": 4,
-  "config_sha256": "ccca5069b6c45083aea2021b13af4ba3d1bfa4fcdbd38ec7d61b8079ea8e7d7a",
+  "config_sha256": "b458634190b5755db06dddf3923484be9c679891d6717e86404eef7592150a72",
   "candidates": {
     "drop_drawing": 19,
     "drop_sheet": 38,
@@ -53,7 +53,7 @@
       ]
     }
   },
-  "side_effects": 2,
+  "side_effects": 4,
   "sheets_by_files": {
     "2": {
       "found": 0,
