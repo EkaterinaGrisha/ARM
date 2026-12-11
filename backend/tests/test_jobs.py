@@ -34,7 +34,7 @@ def wait(store: JobStore, job_id: str, timeout: float = 30):
 
 def store_with(tmp_path: Path, *pipelines: ProcessPipeline) -> JobStore:
     queue = iter(pipelines)
-    return JobStore(tmp_path, lambda: next(queue), workers=1)
+    return JobStore(tmp_path, lambda vlm: next(queue), workers=1)
 
 
 def upload(store: JobStore, name: str):
@@ -156,6 +156,21 @@ def test_default_pipeline_is_the_core_in_a_process(monkeypatch):
     assert (get_pipeline().timeout_sec, get_pipeline().memory_mb) == (60, None)
     monkeypatch.setenv("ARM_INPROCESS", "1")
     assert isinstance(get_pipeline(), BaselinePipeline)
+
+
+def test_a_job_asks_the_model_only_when_its_upload_chose_it(monkeypatch, tmp_path):
+    for var in ("ARM_PIPELINE_CMD", "ARM_INPROCESS", "ARM_CONFIG_DIR"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("ARM_VLM", "1")
+    assert get_pipeline().env == {"ARM_VLM": "0"}
+    assert get_pipeline(vlm=True).env == {"ARM_VLM": "1"}
+    asked: list[bool] = []
+    store = JobStore(tmp_path, lambda vlm: asked.append(vlm) or pipeline(), workers=1)
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7\n")
+    with (tmp_path / "a.pdf").open("rb") as f:
+        job = store.create("с моделью", [("a.pdf", f)], vlm=True)
+    assert wait(store, job.id).status == "done"
+    assert asked == [True] and store.get(job.id).vlm
 
 
 def test_jobs_keep_no_readings_unless_a_cache_folder_is_set(monkeypatch, tmp_path):

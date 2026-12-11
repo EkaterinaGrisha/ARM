@@ -25,6 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from kdcheck.render import RenderError, render_page
 from kdcheck.report import to_csv, to_html, to_xlsx
 from kdcheck.run import Settings, load_settings, ocr_available
+from kdcheck.vlm.client import VlmClient, load_prompt
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
@@ -67,16 +68,25 @@ def _core() -> Settings:
     return load_settings(config_dir())
 
 
+def _model(settings: Settings) -> dict:
+    """The model a job may ask, and why it cannot now. The server gets 2 s: the page waits for the answer."""
+    engine = settings.models.vlm
+    problem = VlmClient(engine.model_copy(update={"timeout_sec": 2}), load_prompt(engine.prompt)).unavailable()
+    return {"model": engine.model, "problem": problem}
+
+
 @app.get("/api/health")
 def health() -> dict:
     pipeline = get_pipeline()
     api = api_settings()
+    core = _core()
     return {
         "status": "ok",
         "version": __version__,
         "pipeline": pipeline.name,
         "pipeline_version": pipeline.version,
-        "ocr": ocr_available(_core()),
+        "ocr": ocr_available(core),
+        "vlm": _model(core) if pipeline.name == "baseline" else None,
         "max_upload_mb": api.max_upload_mb,
         "max_files": api.max_files,
     }
@@ -108,6 +118,7 @@ UPLOAD_FORM = {
                             "description": "Относительные пути файлов (в том же порядке)",
                         },
                         "name": {"type": "string"},
+                        "vlm": {"type": "boolean", "description": "Растры и сканы дочитывает модель"},
                     },
                 }
             }
@@ -141,13 +152,14 @@ async def create_job(request: Request) -> Job:
             )
         paths = [p if isinstance(p, str) else "" for p in form.getlist("paths")]
         name = form.get("name")
+        vlm = form.get("vlm") in ("1", "true")
         items = []
         for i, f in enumerate(files):
             rel = paths[i] if i < len(paths) and paths[i] else (f.filename or f"file_{i}")
             items.append((rel, f.file))
         try:
             return await run_in_threadpool(
-                store.create, name if isinstance(name, str) else "", items, max_bytes=max_mb * 1024 * 1024
+                store.create, name if isinstance(name, str) else "", items, max_bytes=max_mb * 1024 * 1024, vlm=vlm
             )
         except UploadTooLarge:
             raise HTTPException(413, too_large) from None
@@ -261,4 +273,5 @@ if FRONTEND_DIST.is_dir():
         candidate = (FRONTEND_DIST / path).resolve()
         if path and FRONTEND_DIST.resolve() in candidate.parents and candidate.is_file():
             return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        # the page names the bundle by its hash: a browser keeping an old page keeps the old interface after an update
+        return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-cache"})

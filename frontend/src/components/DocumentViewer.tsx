@@ -4,11 +4,21 @@ import { documentFileUrl, pageImageUrl } from "../api/client";
 import type { BBox } from "../api/types";
 import { formatBytes, formatPercent } from "../lib/format";
 import { DOCUMENT_KIND, METHOD, ORIGIN } from "../lib/labels";
-import { sameBox, sheetFiles, sheetPages, type SourceEntry } from "../lib/report";
+import { sameBox, sheetFiles, sheetPages, type Mark, type SourceEntry } from "../lib/report";
 import { useReport } from "../report/ReportContext";
 import { DocStatusBadge } from "./common";
 
 const ZOOMS = [1, 1.5, 2, 3, 4];
+
+const MARK_HINT: Record<Mark, string> = {
+  review: "проверить по листу",
+  conflict: "источники дали разные значения",
+};
+
+function boxMark(list: SourceEntry[]): Mark | undefined {
+  if (list.some((e) => e.mark === "conflict")) return "conflict";
+  if (list.some((e) => e.mark === "review")) return "review";
+}
 
 /** A zoom at which the highlighted region is plain to see with some of the sheet around it. */
 function autoZoom(box: BBox | null): number {
@@ -172,18 +182,19 @@ export function DocumentViewer() {
               {boxes.map(({ box, entries: list }) => {
                 const isActive = sameBox(box, activeBox);
                 const isHover = list.some((e) => e.key === hoverKey);
+                const mark = boxMark(list);
                 return (
                   <div
                     key={box.join(",")}
                     ref={isActive ? activeRef : undefined}
-                    className={`box ${isActive ? "active" : ""} ${isHover ? "hover" : ""}`}
+                    className={`box ${mark ?? ""} ${isActive ? "active" : ""} ${isHover ? "hover" : ""}`}
                     style={{
                       left: `${box[0] * 100}%`,
                       top: `${box[1] * 100}%`,
                       width: `${Math.max(0.002, box[2] - box[0]) * 100}%`,
                       height: `${Math.max(0.002, box[3] - box[1]) * 100}%`,
                     }}
-                    title={list.map((e) => `${e.label}: ${e.value}`).join("\n")}
+                    title={list.map((e) => `${e.label}: ${e.value}${e.mark ? ` — ${MARK_HINT[e.mark]}` : ""}`).join("\n")}
                     onClick={() => openSource(list[0].source)}
                   />
                 );
@@ -219,6 +230,13 @@ export function DocumentViewer() {
             <div className="subtle" style={{ overflowWrap: "anywhere" }}>
               {doc.path}
             </div>
+            {boxes.length > 0 && (
+              <div className="box-legend subtle">
+                <span><i className="box-key" /> принято</span>
+                <span><i className="box-key review" /> проверить</span>
+                <span><i className="box-key conflict" /> разные значения</span>
+              </div>
+            )}
             {files.length > 1 && (
               <div className="muted">
                 Документ лежит по листу в файле, файлов: {files.length}
@@ -245,7 +263,7 @@ export function DocumentViewer() {
                   <button
                     key={e.key}
                     type="button"
-                    className={`src-item ${active ? "active" : ""}`}
+                    className={`src-item ${e.mark ?? ""} ${active ? "active" : ""}`}
                     onMouseEnter={() => setHoverKey(e.key)}
                     onMouseLeave={() => setHoverKey(null)}
                     onClick={() => openSource(e.source)}
@@ -255,6 +273,7 @@ export function DocumentViewer() {
                       {e.label}
                       {e.source.method && <> · {METHOD[e.source.method]}</>}
                       {e.source.confidence !== null && e.source.confidence !== undefined && <> · {formatPercent(e.source.confidence)}</>}
+                      {e.mark && <> · <b className="mark-word">{MARK_HINT[e.mark]}</b></>}
                     </div>
                     <div className="v">{e.value || <span className="subtle">—</span>}</div>
                   </button>

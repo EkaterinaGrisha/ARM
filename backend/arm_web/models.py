@@ -98,3 +98,4 @@ class Job(BaseModel):
     error: str | None = None
     summary: Summary | None = None
     root_designation: str | None = None
+    vlm: bool = False

@@ -54,7 +54,7 @@ uv run python eval/reading_errors.py run --vlm --cache --stress
 
 ## Модель вне macOS
 
-Числа с моделью получены на сборке `lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit` в LM Studio на Apple M5 с 32 ГБ; модель занимает около 20,4 ГБ. Ядро обращается к любому OpenAI-совместимому серверу: адрес — `vlm.base_url` в `configs/models.yaml` или `ARM_VLM_URL`, включение — `ARM_VLM=1`. На Linux с GPU это vLLM или llama.cpp; образ Docker содержит только ядро и API, сервер модели запускается рядом, и контейнеру передаётся его адрес. Другая сборка тех же весов, GGUF или другая квантизация, — другая конфигурация: `scripts/check_model_weights.py` сверяет файлы с хэшами `vlm.weights`, а качество и порог отметки «проверить» нужно измерить заново (`eval/arm_gold.py arm-1 --vlm`, `eval/reading_errors.py run --vlm`, `eval/review_calibration.py`). На Linux с GPU модель не мерилась.
+Числа с моделью получены на сборке `lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit` в LM Studio на Apple M5 с 32 ГБ; модель занимает около 20,4 ГБ. Ядро обращается к любому OpenAI-совместимому серверу: адрес — `vlm.base_url` в `configs/models.yaml` или `ARM_VLM_URL`, включение — `kdcheck run --vlm` или `ARM_VLM=1`, в веб-интерфейсе — флажок при загрузке комплекта. На Linux с GPU это vLLM или llama.cpp; образ Docker содержит только ядро и API, сервер модели запускается рядом, и контейнеру передаётся его адрес. Другая сборка тех же весов, GGUF или другая квантизация, — другая конфигурация: `scripts/check_model_weights.py` сверяет файлы с хэшами `vlm.weights`, а качество и порог отметки «проверить» нужно измерить заново (`eval/arm_gold.py arm-1 --vlm`, `eval/reading_errors.py run --vlm`, `eval/review_calibration.py`). На Linux с GPU модель не мерилась.
 
 ## Чего нет
 
