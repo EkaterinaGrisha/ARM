@@ -273,4 +273,5 @@ if FRONTEND_DIST.is_dir():
         candidate = (FRONTEND_DIST / path).resolve()
         if path and FRONTEND_DIST.resolve() in candidate.parents and candidate.is_file():
             return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        # the page names the bundle by its hash: a browser keeping an old page keeps the old interface after an update
+        return FileResponse(FRONTEND_DIST / "index.html", headers={"Cache-Control": "no-cache"})
