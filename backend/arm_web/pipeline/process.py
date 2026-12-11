@@ -34,6 +34,7 @@ class ProcessPipeline:
         per_file_sec: float = 0,
         memory_mb: int | None = None,
         poll_sec: float,
+        env: dict[str, str] | None = None,
     ):
         """``command`` items may contain ``{input}``, ``{output}``, ``{kit_id}`` and ``{kit_name}``.
 
@@ -47,6 +48,7 @@ class ProcessPipeline:
         self.per_file_sec = per_file_sec
         self.memory_mb = memory_mb
         self.poll_sec = poll_sec
+        self.env = env or {}
 
     def run(self, input_dir: Path, *, kit_id: str, kit_name: str, progress: ProgressCallback = no_progress) -> Report:
         # The process runs in its output folder, so a relative path, such as the default ARM_DATA_DIR, would miss.
@@ -68,7 +70,7 @@ class ProcessPipeline:
             # A session of its own, so a timeout stops the whole group, OCR subprocesses included.
             # onnxruntime may spin for ever at the exit of a process reading files, in the teardown of its telemetry:
             # the job would wait for it until the timeout
-            env = {**os.environ, "ORT_DISABLE_TELEMETRY": os.environ.get("ORT_DISABLE_TELEMETRY", "1")}
+            env = {**os.environ, "ORT_DISABLE_TELEMETRY": os.environ.get("ORT_DISABLE_TELEMETRY", "1"), **self.env}
             proc = subprocess.Popen(
                 args, stdout=log, stderr=subprocess.STDOUT, cwd=output_dir, start_new_session=True, env=env
             )

@@ -40,6 +40,8 @@ function ProcessingView({ job }: { job: Job }) {
         <dd>{job.name}</dd>
         <dt>Файлов</dt>
         <dd>{job.files_count}</dd>
+        <dt>Растры и сканы</dt>
+        <dd>{job.vlm ? "распознаватель и модель" : "распознаватель"}</dd>
         <dt>Загружен</dt>
         <dd>{formatDate(job.created_at)}</dd>
         {elapsed !== null && (

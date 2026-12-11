@@ -61,6 +61,10 @@ export function NewJobPage() {
   const [showAll, setShowAll] = useState(false);
   const [upload, setUpload] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [vlmChoice, setVlmChoice] = useState<boolean | null>(null);
+  const vlmReady = !!health?.vlm && !health.vlm.problem;
+  // the model reads rasters and scans when its server answers, unless the user turned it off
+  const useVlm = vlmReady && (vlmChoice ?? true);
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
 
@@ -97,7 +101,7 @@ export function NewJobPage() {
     setUpload(0);
     setError(null);
     try {
-      const job = await api.createJob(name, files, setUpload);
+      const job = await api.createJob(name, files, useVlm, setUpload);
       navigate(`/jobs/${job.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -133,6 +137,20 @@ export function NewJobPage() {
               <label htmlFor="kit-name">Название комплекта</label>
               <input id="kit-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Например: Редуктор колёсный, ред. 06.2025" />
             </div>
+
+            {health?.vlm && (
+              <div className="field">
+                <label className="check" style={{ fontWeight: 550, color: "var(--text)" }}>
+                  <input type="checkbox" checked={useVlm} disabled={!vlmReady || upload !== null} onChange={(e) => setVlmChoice(e.target.checked)} />
+                  Дочитывать растры и сканы моделью <span className="mono">{health.vlm.model}</span>
+                </label>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {vlmReady
+                    ? "Модель перечитывает ячейки, технические требования и поле чертежа растров и сканов: около 20 с на лист вместо 2 с. Векторные PDF в обоих случаях читаются по текстовому слою."
+                    : `Модель недоступна: ${health.vlm.problem}. Растры и сканы прочитает распознаватель, около 2 с на лист.`}
+                </span>
+              </div>
+            )}
 
             <div
               className={`dropzone ${over ? "over" : ""}`}

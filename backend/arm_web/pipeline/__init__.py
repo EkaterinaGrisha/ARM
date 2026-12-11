@@ -10,7 +10,8 @@ from ..settings import api_settings, config_dir
 from .base import Pipeline, ProgressCallback, no_progress
 
 
-def get_pipeline() -> Pipeline:
+def get_pipeline(vlm: bool = False) -> Pipeline:
+    """``vlm`` asks the model to read rasters and scans in this job, whatever ARM_VLM says."""
     api = api_settings()
     timeout, memory, poll = api.job_timeout_sec, api.job_memory_mb or None, api.progress_poll_sec
     per_file = api.job_timeout_per_file_sec
@@ -22,7 +23,7 @@ def get_pipeline() -> Pipeline:
     from kdcheck.run import BaselinePipeline, load_settings
 
     if os.environ.get("ARM_INPROCESS") == "1":  # rollback to the prototype: the core runs in API threads, no limits
-        return BaselinePipeline(load_settings(config_dir()))
+        return BaselinePipeline(load_settings(config_dir(), use_vlm=vlm))
     from .process import ProcessPipeline
 
     # The job process inherits the environment, so ARM_OCR, ARM_PDF_BACKEND and ARM_MAX_PAGES apply to it as well.
@@ -39,6 +40,7 @@ def get_pipeline() -> Pipeline:
         per_file_sec=per_file,
         memory_mb=memory,
         poll_sec=poll,
+        env={"ARM_VLM": "1" if vlm else "0"},
     )
 
 

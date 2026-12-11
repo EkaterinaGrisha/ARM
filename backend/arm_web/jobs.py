@@ -66,7 +66,7 @@ def _copy(stream: BinaryIO, out: BinaryIO, limit: int | None) -> int:
 
 
 class JobStore:
-    def __init__(self, data_dir: Path, pipeline_factory: Callable[[], Pipeline], workers: int = 1):
+    def __init__(self, data_dir: Path, pipeline_factory: Callable[[bool], Pipeline], workers: int = 1):
         self.root = data_dir / "jobs"
         self.root.mkdir(parents=True, exist_ok=True)
         self.pipeline_factory = pipeline_factory
@@ -136,7 +136,9 @@ class JobStore:
                     return path
         raise JobNotFound(doc_id)
 
-    def create(self, name: str, files: Sequence[tuple[str, BinaryIO]], *, max_bytes: int | None = None) -> Job:
+    def create(
+        self, name: str, files: Sequence[tuple[str, BinaryIO]], *, max_bytes: int | None = None, vlm: bool = False
+    ) -> Job:
         """Store the upload and queue the job; past ``max_bytes`` in total nothing is kept."""
         job_id = uuid.uuid4().hex[:12]
         job_dir = self.root / job_id
@@ -164,6 +166,7 @@ class JobStore:
             files_count=len(files),
             total_bytes=total,
             stage="В очереди",
+            vlm=vlm,
         )
         self._save(job)
         self.executor.submit(self._run, job_id)
@@ -197,7 +200,7 @@ class JobStore:
     def _run(self, job_id: str) -> None:
         try:
             job = self._update(job_id, status="running", started_at=now(), stage="Подготовка", progress=0.0)
-            pipeline = self.pipeline_factory()
+            pipeline = self.pipeline_factory(job.vlm)
 
             def progress(stage: str, value: float, message: str | None = None) -> None:
                 self._update(job_id, stage=stage, progress=round(max(0.0, min(1.0, value)), 3), message=message)

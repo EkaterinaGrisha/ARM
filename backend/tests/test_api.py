@@ -39,6 +39,12 @@ def test_health(client):
     body = client.get("/api/health").json()
     assert body["status"] == "ok" and body["pipeline"] == "baseline"
     assert body["max_upload_mb"] == 2048 and body["max_files"] == 2000
+    assert body["vlm"]["model"] == "qwen3.6-35b-a3b-mlx"
+
+
+def test_health_says_why_the_model_cannot_read(client, monkeypatch):
+    monkeypatch.setenv("ARM_VLM_URL", "http://127.0.0.1:9/v1")
+    assert "не отвечает" in client.get("/api/health").json()["vlm"]["problem"]
 
 
 def test_full_cycle(client, demo_kit):
@@ -49,7 +55,7 @@ def test_full_cycle(client, demo_kit):
     r = client.post("/api/jobs", files=payload, data=data)
     assert r.status_code == 201, r.text
     job = r.json()
-    assert job["files_count"] == len(files)
+    assert job["files_count"] == len(files) and job["vlm"] is False
 
     job = wait_done(client, job["id"])
     assert job["status"] == "done", job.get("error")

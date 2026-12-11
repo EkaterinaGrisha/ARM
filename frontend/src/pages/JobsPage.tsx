@@ -156,7 +156,21 @@ export function JobsPage() {
             rowKey={(j) => j.id}
             onRowClick={(j) => navigate(`/jobs/${j.id}`)}
             columns={[
-              { key: "name", header: "Комплект", sort: (j) => j.name, render: (j) => <b>{j.name}</b> },
+              {
+                key: "name",
+                header: "Комплект",
+                sort: (j) => j.name,
+                render: (j) => (
+                  <span className="row" style={{ gap: 6 }}>
+                    <b>{j.name}</b>
+                    {j.vlm && (
+                      <Badge tone="accent" title="Растры и сканы дочитывала модель">
+                        модель
+                      </Badge>
+                    )}
+                  </span>
+                ),
+              },
               { key: "root", header: "Изделие", sort: (j) => j.root_designation, render: (j) => <span className="mono">{j.root_designation ?? "—"}</span> },
               {
                 key: "files",

@@ -52,9 +52,10 @@ export const api = {
   },
 
   /** Uploads a kit with its progress: fetch does not report the progress of a request body. */
-  createJob(name: string, files: { file: File; path: string }[], onProgress: (share: number) => void): Promise<Job> {
+  createJob(name: string, files: { file: File; path: string }[], vlm: boolean, onProgress: (share: number) => void): Promise<Job> {
     const form = new FormData();
     form.append("name", name);
+    form.append("vlm", vlm ? "1" : "0");
     for (const { file, path } of files) {
       form.append("files", file, file.name);
       form.append("paths", path);

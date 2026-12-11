@@ -58,6 +58,8 @@ export interface Job {
   error?: string | null;
   summary?: Summary | null;
   root_designation?: string | null;
+  /** Rasters and scans of the job were read by the model as well. */
+  vlm?: boolean;
 }
 
 export interface Health {
@@ -66,6 +68,8 @@ export interface Health {
   pipeline: string;
   pipeline_version: string;
   ocr: boolean;
+  /** The model a job may ask and why it cannot read now; none for an external pipeline. */
+  vlm?: { model: string; problem: string | null } | null;
   /** Upload limits; older servers do not report them. */
   max_upload_mb?: number;
   max_files?: number;

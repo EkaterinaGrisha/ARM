@@ -92,12 +92,14 @@ export function Layout() {
                 className="server-pill"
                 title={
                   health
-                    ? `Конвейер: ${health.pipeline} ${health.pipeline_version}; OCR сканов: ${health.ocr ? "включён" : "недоступен"}`
+                    ? `Конвейер: ${health.pipeline} ${health.pipeline_version}; OCR сканов: ${health.ocr ? "включён" : "недоступен"}${
+                        health.vlm ? `; модель ${health.vlm.model}: ${health.vlm.problem ?? "доступна"}` : ""
+                      }`
                     : "API не отвечает: доступны демо-отчёт и просмотр report.json из файла"
                 }
               >
                 <i className={`dot ${offline ? "bad" : "good"}`} />
-                <span className="label">{offline ? "Сервер недоступен" : `Сервер · ${health?.ocr ? "OCR вкл." : "без OCR"}`}</span>
+                <span className="label">{offline ? "Сервер недоступен" : `Сервер · ${health?.ocr ? "OCR вкл." : "без OCR"}${health?.vlm && !health.vlm.problem ? " · модель" : ""}`}</span>
               </span>
             )}
             <button className="btn icon ghost" onClick={() => setTheme(nextTheme[theme])} title={themeLabel} aria-label={themeLabel}>
