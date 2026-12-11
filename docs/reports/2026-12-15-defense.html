@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка комплектности и анализ КД — защита 15.12.2026</title>
+<style>
+:root {
+  --bg: #e9ecf0; --card: #ffffff; --line: #e1e5ea; --grid: #edf0f3;
+  --text: #14171c; --text-2: #48505b; --muted: #747c87;
+  --s1: #2a78d6; --s1-soft: #9cc3f1; --s2: #eb6834; --ok: #1d6b3a; --ok-bg: #ddf3e4;
+  --part: #8a5a00; --part-bg: #fdf0d2; --no: #a1281d; --no-bg: #fbe1de; --chip: #1c5cab; --chip-bg: #e6f0fc;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+body { overflow: hidden; }
+#deck { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--card); border-radius: 6px; box-shadow: 0 6px 30px rgba(20, 23, 28, 0.12);
+  padding: 46px 64px 54px; display: none; flex-direction: column; font-size: 21px; line-height: 1.42; }
+.slide.on { display: flex; }
+.kicker { font-size: 15px; font-weight: 600; color: var(--s1); letter-spacing: 0.02em; margin-bottom: 6px; }
+h1 { font-size: 46px; line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.015em; }
+h2 { font-size: 34px; line-height: 1.15; margin: 0 0 22px; letter-spacing: -0.01em; }
+h3 { font-size: 20px; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+.lead { color: var(--text-2); font-size: 23px; max-width: 58ch; }
+.muted { color: var(--muted); }
+.small { font-size: 16px; }
+.foot { position: absolute; left: 64px; right: 64px; bottom: 20px; display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--muted); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; min-height: 0; }
+.cols.w37 { grid-template-columns: 3fr 7fr; }
+.cols.w64 { grid-template-columns: 6fr 4fr; }
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.kpi { border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+.kpi b { display: block; white-space: nowrap; font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--s1); }
+.kpi span { display: block; margin-top: 6px; font-size: 17px; color: var(--text-2); line-height: 1.35; }
+ul.plain { margin: 0; padding-left: 22px; }
+ul.plain li { margin-bottom: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 14px; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.state { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.state.ok { color: var(--ok); background: var(--ok-bg); } .state.part { color: var(--part); background: var(--part-bg); }
+.state.no { color: var(--no); background: var(--no-bg); }
+.items { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 26px; font-size: 16px; }
+.items h3 { font-size: 16px; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+.items div.i { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.pic { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.pic img { display: block; width: 100%; height: auto; }
+.cap { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.chart { display: grid; grid-template-columns: 250px 1fr 120px; column-gap: 14px; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.chart .lab { padding: 7px 0; color: var(--text-2); line-height: 1.25; }
+.chart .lab.total { color: var(--text); font-weight: 600; }
+.chart .plot { position: relative; padding: 7px 0; display: flex; flex-direction: column; gap: 3px;
+  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: 25% 100%; border-right: 1px solid var(--grid); }
+.chart .val { padding: 7px 0; text-align: right; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+.chart .val div { height: 15px; line-height: 15px; font-size: 14px; }
+.bar { height: 15px; border-radius: 0 3px 3px 0; }
+.bar.a { background: var(--s1-soft); } .bar.b { background: var(--s1); }
+.target { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--s2); }
+.axis { display: contents; }
+.axis span { font-size: 13px; color: var(--muted); }
+.ticks { position: relative; height: 18px; }
+.ticks span { position: absolute; transform: translateX(-50%); font-size: 13px; color: var(--muted); }
+.ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
+.legend { display: flex; gap: 22px; font-size: 15px; color: var(--text-2); margin: 4px 0 10px; }
+.legend i { display: inline-block; width: 14px; height: 11px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.legend i.a { background: var(--s1-soft); } .legend i.b { background: var(--s1); }
+.legend i.t { width: 0; height: 13px; border-left: 2px dashed var(--s2); border-radius: 0; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; font-size: 17px; }
+.card .big { font-size: 34px; font-weight: 650; color: var(--s1); letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card p { margin: 6px 0 0; color: var(--text-2); }
+.timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 6px; }
+.timeline div { border-top: 4px solid var(--s1); padding-top: 10px; font-size: 16px; color: var(--text-2); }
+.timeline b { display: block; color: var(--text); font-size: 18px; margin-bottom: 4px; }
+.demo { counter-reset: d; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.demo li { counter-increment: d; display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; font-size: 19px; }
+.demo li::before { content: counter(d); width: 36px; height: 36px; border-radius: 50%; background: var(--chip-bg); color: var(--chip);
+  display: grid; place-items: center; font-weight: 650; font-size: 18px; }
+.demo li span { color: var(--muted); display: block; font-size: 16px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; background: #f1f3f6; padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; background: #f4f6f8; border: 1px solid var(--line);
+  border-radius: 8px; padding: 14px 16px; line-height: 1.55; white-space: pre-wrap; }
+.title-slide { justify-content: center; }
+.title-slide .sub { font-size: 24px; color: var(--text-2); margin-top: 6px; }
+.title-slide .meta { margin-top: 44px; font-size: 18px; color: var(--muted); }
+.band { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: #f4f6f8; color: var(--text-2); font-size: 16px; }
+#nav { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 6px; opacity: 0.25; transition: opacity 0.15s; }
+#nav:hover { opacity: 1; }
+#nav button { border: 1px solid #c9cfd6; background: #fff; border-radius: 6px; width: 30px; height: 28px; cursor: pointer; font-size: 15px; color: var(--text-2); }
+#nav button:hover { background: #f4f6f8; }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  body { overflow: visible; background: #fff; }
+  #deck { position: static; transform: none !important; width: 1280px; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1280px; height: 720px; box-shadow: none; border-radius: 0; page-break-after: always; break-after: page; }
+  #nav { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide title-slide">
+  <div class="kicker">Кейс ООО «Априорные Решения Машин»</div>
+  <h1>Проверка комплектности и анализ<br>конструкторской документации</h1>
+  <div class="sub">Итог работы: что сделано, как работает, какое качество получено</div>
+  <div class="meta">Защита 15.12.2026</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Задача и результат</div>
+  <h2>Технолог получает отчёт по комплекту без ручной сверки</h2>
+  <div class="cols">
+    <div>
+      <p class="lead">На входе папка с комплектом КД: векторные PDF, растры и сканы. На выходе отчёт по двум блокам кейса.</p>
+      <ul class="plain small">
+        <li>Блок 1: дерево изделия по спецификациям и расхождения комплекта пяти видов кейса.</li>
+        <li>Блок 2: поля основных надписей и спецификаций, параметры технических требований в единой таблице, критичные параметры с причиной.</li>
+        <li>Каждое значение открывается на исходном листе с подсветкой области.</li>
+      </ul>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>0,969</b><span>полнота проверки комплектности на отложенном корпусе v3: 1460 из 1507 расхождений с моделью, 1438 без неё</span></div>
+      <div class="kpi"><b>95 %</b><span>полей основных надписей настроечного комплекта, 53 растровых листа: 272 из 286 с моделью, 269 без</span></div>
+      <div class="kpi"><b>91 %</b><span>пунктов технических требований того же комплекта: 85 из 93 с моделью, 56 без</span></div>
+      <div class="kpi"><b>277 из 277</b><span>проблемных файлов корпуса v3 получили верный статус, обработка не прерывается</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1. Что сделано из задания</div>
+  <h2>18 пунктов кейса из 20 сделаны полностью, 2 частично</h2>
+  <div class="items">
+    <div>
+      <h3>Блок 1. Комплектность</h3>
+      <div class="i">Дерево изделия, рекурсивно <span class="state ok">сделано</span></div>
+      <div class="i">Позиции ↔ чертежи по обозначению <span class="state ok">сделано</span></div>
+      <div class="i">Нет чертежа при позиции <span class="state ok">сделано</span></div>
+      <div class="i">Чертёж вне спецификаций <span class="state ok">сделано</span></div>
+      <div class="i">Расхождение наименования <span class="state ok">сделано</span></div>
+      <div class="i">Дубль обозначения <span class="state ok">сделано</span></div>
+      <div class="i">Литера, номер изменения <span class="state ok">сделано</span></div>
+    </div>
+    <div>
+      <h3>Блок 2. Анализ документов</h3>
+      <div class="i">Поля спецификаций <span class="state ok">сделано</span></div>
+      <div class="i">Поля основной надписи <span class="state ok">сделано</span></div>
+      <div class="i">Параметры ТТ и поля чертежа <span class="state part">частично</span></div>
+      <div class="i">Единая структура параметров <span class="state ok">сделано</span></div>
+      <div class="i">Критичные параметры <span class="state part">частично</span></div>
+      <p class="small muted" style="margin-top:12px">Допуски формы на поле растров найдены у 4 из 17. Правила критичности не проверены технологом заказчика.</p>
+    </div>
+    <div>
+      <h3>Требования к решению</h3>
+      <div class="i">Пакетный режим <span class="state ok">сделано</span></div>
+      <div class="i">Отчёт JSON, Excel, HTML, веб <span class="state ok">сделано</span></div>
+      <div class="i">Устойчивость к плохим файлам <span class="state ok">сделано</span></div>
+      <div class="i">Прослеживаемость значений <span class="state ok">сделано</span></div>
+      <div class="i">Демонстрация на реальном комплекте <span class="state ok">сделано</span></div>
+      <div class="i">Обоснование стека <span class="state ok">сделано</span></div>
+      <div class="i">Оценка качества <span class="state ok">сделано</span></div>
+      <div class="i">Передача: код, модели, инструкция <span class="state ok">сделано</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">2. Как работает решение</div>
+  <h2>Восемь стадий, сбой файла или листа не останавливает комплект</h2>
+  <svg id="fig-pipeline" viewBox="0 0 1152 414" width="1152" height="414" role="img" aria-label="Конвейер из восьми стадий">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a929c"/></marker>
+    </defs>
+    <style>
+      .bx { fill: #fff; stroke: #c9d3df; stroke-width: 1.5; }
+      .bx.hi { fill: #eef5fd; stroke: #2a78d6; }
+      .nm { font: 600 18px -apple-system, "Segoe UI", sans-serif; fill: #14171c; }
+      .ds { font: 14.5px -apple-system, "Segoe UI", sans-serif; fill: #48505b; }
+      .no { font: 700 14px -apple-system, "Segoe UI", sans-serif; fill: #2a78d6; }
+      .ln { stroke: #8a929c; stroke-width: 1.8; fill: none; }
+    </style>
+    <g>
+      <rect class="bx" x="0" y="10" width="264" height="134" rx="10"/>
+      <text class="no" x="16" y="36">1</text><text class="nm" x="34" y="37">Приём файлов</text>
+      <text class="ds" x="16" y="64">формат по сигнатуре;</text>
+      <text class="ds" x="16" y="84">статус каждого файла:</text>
+      <text class="ds" x="16" y="104">повреждённый, посторонний,</text>
+      <text class="ds" x="16" y="124">нечитаемый скан, копия</text>
+    </g>
+    <g>
+      <rect class="bx" x="296" y="10" width="264" height="134" rx="10"/>
+      <text class="no" x="312" y="36">2</text><text class="nm" x="330" y="37">Вид листа</text>
+      <text class="ds" x="312" y="64">вектор: текстовый слой PDF;</text>
+      <text class="ds" x="312" y="84">растр и скан: распознавание</text>
+    </g>
+    <g>
+      <rect class="bx" x="592" y="10" width="264" height="134" rx="10"/>
+      <text class="no" x="608" y="36">3</text><text class="nm" x="626" y="37">Области листа</text>
+      <text class="ds" x="608" y="64">основная надпись, таблица</text>
+      <text class="ds" x="608" y="84">спецификации, блок ТТ —</text>
+      <text class="ds" x="608" y="104">по линиям бланка ГОСТ;</text>
+      <text class="ds" x="608" y="124">каждая ячейка отдельно</text>
+    </g>
+    <g>
+      <rect class="bx hi" x="888" y="10" width="264" height="134" rx="10"/>
+      <text class="no" x="904" y="36">4</text><text class="nm" x="922" y="37">Чтение</text>
+      <text class="ds" x="904" y="64">PP-OCRv5: ячейки и строки;</text>
+      <text class="ds" x="904" y="84">словарь правит буквы ГОСТ;</text>
+      <text class="ds" x="904" y="104">с моделью Qwen3.6 читает</text>
+      <text class="ds" x="904" y="124">ячейки, ТТ и поле чертежа</text>
+    </g>
+    <path class="ln" d="M264 76 H292" marker-end="url(#ar)"/>
+    <path class="ln" d="M560 76 H588" marker-end="url(#ar)"/>
+    <path class="ln" d="M856 76 H884" marker-end="url(#ar)"/>
+    <path class="ln" d="M1020 144 V170 H132 V194" marker-end="url(#ar)"/>
+    <g>
+      <rect class="bx" x="0" y="198" width="264" height="134" rx="10"/>
+      <text class="no" x="16" y="224">5</text><text class="nm" x="34" y="225">Нормализация</text>
+      <text class="ds" x="16" y="252">обозначения по грамматикам</text>
+      <text class="ds" x="16" y="272">ГОСТ 2.201 и систем АРМ;</text>
+      <text class="ds" x="16" y="292">у значения источник</text>
+      <text class="ds" x="16" y="312">и уверенность</text>
+    </g>
+    <g>
+      <rect class="bx" x="296" y="198" width="264" height="134" rx="10"/>
+      <text class="no" x="312" y="224">6</text><text class="nm" x="330" y="225">Дерево изделия</text>
+      <text class="ds" x="312" y="252">спецификации раскрываются</text>
+      <text class="ds" x="312" y="272">от корня рекурсивно,</text>
+      <text class="ds" x="312" y="292">позиции ищутся среди</text>
+      <text class="ds" x="312" y="312">документов комплекта</text>
+    </g>
+    <g>
+      <rect class="bx hi" x="592" y="198" width="264" height="134" rx="10"/>
+      <text class="no" x="608" y="224">7</text><text class="nm" x="626" y="225">Комплектность</text>
+      <text class="ds" x="608" y="252">22 правила, все пять</text>
+      <text class="ds" x="608" y="272">видов расхождений кейса;</text>
+      <text class="ds" x="608" y="292">находка называет</text>
+      <text class="ds" x="608" y="312">обе стороны</text>
+    </g>
+    <g>
+      <rect class="bx hi" x="888" y="198" width="264" height="134" rx="10"/>
+      <text class="no" x="904" y="224">8</text><text class="nm" x="922" y="225">Параметры</text>
+      <text class="ds" x="904" y="252">таблица «деталь × параметр»;</text>
+      <text class="ds" x="904" y="272">семь правил критичности,</text>
+      <text class="ds" x="904" y="292">у каждой отметки причина</text>
+    </g>
+    <path class="ln" d="M264 264 H292" marker-end="url(#ar)"/>
+    <path class="ln" d="M560 264 H588" marker-end="url(#ar)"/>
+    <path class="ln" d="M856 264 H884" marker-end="url(#ar)"/>
+    <path class="ln" d="M1020 332 V354" marker-end="url(#ar)"/>
+    <rect x="592" y="358" width="560" height="54" rx="10" fill="#14171c"/>
+    <text x="612" y="391" style="font: 600 17px -apple-system, 'Segoe UI', sans-serif; fill: #fff">Отчёт: JSON по схеме, Excel, HTML, CSV, веб с листами</text>
+    <text x="0" y="378" class="ds">Сбой файла, листа или стадии пишется в журнал отчёта,</text>
+    <text x="0" y="400" class="ds">раздел стадии остаётся пустым, остальной отчёт строится.</text>
+  </svg>
+</section>
+
+<section class="slide">
+  <div class="kicker">2. Как работает решение</div>
+  <h2>Два профиля чтения: без модели на любом процессоре и с моделью</h2>
+  <table>
+    <tr><th style="width:17%">Вид входа</th><th style="width:33%">Без модели</th><th style="width:33%">Что добавляет модель</th><th class="n">Время на лист</th></tr>
+    <tr><td>Векторный PDF</td><td>текстовый слой PDF с координатами слов</td><td>модель не вызывается</td><td class="n">0,22 с</td></tr>
+    <tr><td>Растр и скан</td><td>ячейки бланка читает PP-OCRv5, строки ТТ и поля находит детектор PP-OCRv5; словарь исправляет буквы шрифта ГОСТ</td><td>перечитывает ячейки, блок ТТ и поле чертежа; ответ проходит те же правила словаря</td><td class="n">2,2 с<br>с моделью 20,2 с</td></tr>
+  </table>
+  <div class="cols" style="margin-top:22px; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: none">
+    <div class="card"><h3>PP-OCRv5 det и rec</h3><p>1,2 и 1,95 млн параметров, ONNX на CPU, Apache-2.0. Читает ячейки вдвое точнее Tesseract: доля неверных знаков 0,064 против 0,126.</p></div>
+    <div class="card"><h3>Словарь Hunspell ru_RU</h3><p>1,4 млн словоформ, BSD. Пары букв б–д, а–о, у–ц, т–п: строки спецификаций настроечного комплекта 219 из 249 вместо 190.</p></div>
+    <div class="card"><h3>Qwen3.6-35B-A3B</h3><p>36 млрд параметров, 3 активных, MLX 4 бита, 20,4 ГБ, Apache-2.0. Нужна машина с 32 ГБ памяти; сервер на этой же машине.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:14px">В веб-приложении профиль выбирается при загрузке: флажок модели включён, когда её сервер отвечает. Время — настроечный комплект, один процесс, без кэша.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">2. Прослеживаемость</div>
+  <h2>Каждое значение и каждая находка видны на исходном листе</h2>
+  <div class="cols" style="grid-template-columns: 1.15fr 1fr">
+    <div>
+      <div class="pic"><img src="../img/finding-sides.png" alt="Находка расхождения наименования с двумя сторонами"></div>
+      <div class="cap">Находка называет обе стороны: строку спецификации с разделом и позицией и графу «Наименование» чертежа; слова, которыми они различаются, подсвечены.</div>
+    </div>
+    <div>
+      <ul class="plain small">
+        <li>У значения записаны файл, лист, область на листе, способ чтения, версия модели и уверенность.</li>
+        <li>Отметка «проверить»: порог 0,75 выбран на половине размеченных значений и проверен на другой. Без отметки остаются 961 значение растров из 1425, неверных среди них 0,9 % (0,3–1,6 %).</li>
+        <li>Пункт ТТ, который модель и распознаватель прочли одинаково, идёт без отметки: 86 таких пунктов, неверных 0.</li>
+        <li>Рамка на листе окрашена по статусу значения: принято, «проверить», источники разошлись.</li>
+        <li>В отчёт пишутся хэш настроек и версии движков: отчёт сверяется с замороженной конфигурацией.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Демонстрация</div>
+  <h2>Прогон на комплекте заказчика в веб-приложении</h2>
+  <ol class="demo">
+    <li><div>Загрузка папки комплекта<span>выбор профиля чтения, ход обработки, проблемные файлы</span></div></li>
+    <li><div>Сводка и дерево изделия<span>укомплектованность, позиции без чертежей, статус каждого узла</span></div></li>
+    <li><div>Верные находки<span>отсутствующий чертёж, расхождение наименования, дубль обозначения; обе стороны на листах</span></div></li>
+    <li><div>Ошибочные находки и их причины<span>исполнение «-10», показанное надписью на базовом чертеже; обозначение, прочитанное не полностью</span></div></li>
+    <li><div>Параметры деталей и критичные<span>таблица «деталь × параметр», правила и причины отметок</span></div></li>
+    <li><div>Значение на листе и выгрузки<span>рамка значения, отметка «проверить», Excel и JSON</span></div></li>
+  </ol>
+  <div class="band">Листы показываются в обезличенных копиях: графы подписей закрыты маской.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">2. Критичные параметры</div>
+  <h2>Семь правил: пять инженерных порогов и два по комплекту</h2>
+  <table>
+    <tr><th>Правило</th><th>Когда параметр отмечается</th><th>Причина в отчёте</th></tr>
+    <tr><td>Точная посадка</td><td>квалитет IT6 и точнее</td><td>чистовая обработка, шлифование, контроль калибрами</td></tr>
+    <tr><td>Низкая шероховатость</td><td>Ra ≤ 0,8 мкм или Rz ≤ 6,3 мкм</td><td>финишная обработка: шлифование, хонингование</td></tr>
+    <tr><td>Высокая твёрдость</td><td>от 45 HRC</td><td>закалка, обработка твёрдых поверхностей, риск коробления</td></tr>
+    <tr><td>Химико-термическая обработка</td><td>цементация, нитроцементация, азотирование</td><td>длительная операция в специализированной печи</td></tr>
+    <tr><td>Жёсткий допуск формы</td><td>≤ 0,02 мм</td><td>обработка с одной установки или на координатном оборудовании</td></tr>
+    <tr><td>Хвост комплекта</td><td>10 % самых жёстких значений признака, если их не меньше 10</td><td>требование строже, чем у остальных деталей комплекта</td></tr>
+    <tr><td>Редкое покрытие</td><td>покрытие одной детали в комплекте от трёх деталей</td><td>отдельный передел или кооперация</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:14px">Отметок без модели и с моделью: настроечный комплект 11 на 8 деталях и 18 на 14 из 37; растровый контрольный 28 на 21 и 30 на 24 из 219. Пороги — в <code>configs/criticality.yaml</code>.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">3. Исследования</div>
+  <h2>Двенадцать замеров, кандидаты на одних и тех же данных</h2>
+  <table style="font-size:15px">
+    <tr><th style="width:24%">Исследование</th><th>Результат</th><th style="width:26%">Решение</th></tr>
+    <tr><td>Поиск областей на листе</td><td>доля верных полей основной надписи растров: лист целиком 0,09, по линиям бланка 0,25, по ячейкам с проверкой ГОСТ 0,77</td><td>сетка бланка, каждая ячейка отдельно</td></tr>
+    <tr><td>Распознаватель ячеек</td><td>доля неверных знаков на 672 вырезках: Tesseract 0,126, PP-OCRv5 0,064; 16 и 4 мс на ячейку</td><td>PP-OCRv5 через onnxruntime</td></tr>
+    <tr><td>12 мультимодальных моделей</td><td>Qwen3.6-35B-A3B: 36 полей из 50 на 17 настоящих сканах, 52 параметра ТТ из 61, 99 ячеек из 112, 0,8 с на ячейку</td><td>Qwen3.6-35B-A3B</td></tr>
+    <tr><td>Поле чертежа, 4 способа</td><td>F1 параметров растров: Tesseract 0,722, PP-OCRv5 0,828, модель по фрагментам 0,988, dots.mocr 0,873</td><td>строки листа; с моделью фрагменты</td></tr>
+    <tr><td>Строки листа</td><td>пункты ТТ: детектор PP-OCRv5 84 из 128 растров и 94 из 190 сканов, Tesseract 66 и 78</td><td>детектор PP-OCRv5</td></tr>
+    <tr><td>Словарь букв ГОСТ</td><td>основные надписи настроечного комплекта 242 из 286 против 232</td><td>Hunspell ru_RU</td></tr>
+    <tr><td>Калибровка «проверить»</td><td>порог 0,75: без отметки 67 % значений растров, неверных среди них 0,9 %</td><td>порог в настройках</td></tr>
+    <tr><td>Библиотека PDF</td><td>pypdfium2 и PyMuPDF читают одинаково, PyMuPDF под AGPL</td><td>pypdfium2</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:10px">Ещё четыре: обзор 45 моделей и готовых решений, ответы модели через правила словаря, классы качества сканов, корпус открытых чертежей (82 документа). Все — в разделе 3 отчёта.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">4. Как оценивалось качество</div>
+  <h2>Правки выбирались по одним данным, качество мерилось на других</h2>
+  <div class="cols w64">
+    <div>
+      <table style="font-size:15px">
+        <tr><th>Данные</th><th>Объём</th><th>Роль</th></tr>
+        <tr><td>Синтетика, сид 1</td><td>20 комплектов, 148 расхождений</td><td>настройка</td></tr>
+        <tr><td>Отложенные корпуса v1, v2, v3</td><td>120, 150, 210 комплектов; v3 — 1507 расхождений</td><td>по одному замеру на тег</td></tr>
+        <tr><td>Корпус ошибок чтения</td><td>3012 размеченных значений</td><td>разбор ошибок, калибровка</td></tr>
+        <tr><td>Настроечный комплект</td><td>53 растровых листа, размечен целиком</td><td>настройка</td></tr>
+        <tr><td>Растровый контрольный</td><td>332 листа, 2 выборки по 12 документов</td><td>контрольный прогон 24.11</td></tr>
+        <tr><td>Векторный контрольный</td><td>119 PDF, 2 выборки по 12 документов</td><td>то же</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:10px">Эталон размечен по обезличенным копиям. Основные надписи настроечного комплекта размечены дважды: согласие 317 из 344, 0,92. Интервалы — бутстреп по комплектам и документам.</p>
+    </div>
+    <div>
+      <h3>Три заморозки</h3>
+      <div class="timeline" style="grid-template-columns:1fr">
+        <div><b>24.11 · freeze-2026-11-24</b>единственный прогон контрольных комплектов, корпус v1</div>
+        <div><b>29.11 · freeze-2026-11-29</b>правки по пяти типам оформления; корпус v2, вторая выборка</div>
+        <div><b>05.12 · freeze-2026-12-05</b>правки по реальным листам; корпус v3, замороженный манифестом до прогона</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">5. Результаты</div>
+  <h2>Цели плана: извлечение выполнено, точность Блока 1 ниже цели</h2>
+  <table style="font-size:15.5px">
+    <tr><th>Показатель</th><th class="n">Цель</th><th>Без модели</th><th>С моделью</th><th></th></tr>
+    <tr><td>Полнота Блока 1 по каждому виду, синтетика</td><td class="n">≥ 0,95</td><td>3 вида из 5</td><td>4 вида из 5</td><td><span class="state part">частично</span></td></tr>
+    <tr><td>Точность Блока 1, синтетика</td><td class="n">≥ 0,9</td><td>0,72 (0,68–0,76)</td><td>0,82 (0,79–0,84)</td><td><span class="state no">нет</span></td></tr>
+    <tr><td>Поля основной надписи, вектор</td><td class="n">≥ 95 %</td><td>синтетика 100 %; заказчик 88 % и 92 %</td><td>не вызывается</td><td><span class="state part">частично</span></td></tr>
+    <tr><td>Поля основной надписи, сканы</td><td class="n">≥ 85 %</td><td>87,9 %</td><td>94,5 %</td><td><span class="state ok">да</span></td></tr>
+    <tr><td>F1 параметров ТТ, настроечный комплект</td><td class="n">≥ 0,8</td><td>0,91</td><td>1,00</td><td><span class="state ok">да</span></td></tr>
+    <tr><td>F1 параметров поля чертежа, настроечный</td><td class="n">≥ 0,8</td><td>0,70</td><td>0,84</td><td><span class="state part">с моделью</span></td></tr>
+    <tr><td>Критичные параметры с обоснованием</td><td class="n">список</td><td colspan="2">семь правил, причина у каждой отметки</td><td><span class="state ok">да</span></td></tr>
+    <tr><td><code>docker run</code> на демо-комплекте</td><td class="n">да</td><td colspan="2">образ без кэша, 4–6 с, значения равны снимку</td><td><span class="state ok">да</span></td></tr>
+  </table>
+  <p class="small muted" style="margin-top:10px">Векторный контрольный комплект: 4 из 8 неверных значений — графа «Листов», пустая на листе. Поле чертежа без модели: отклонения в два этажа генератор не рисует.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">5.2. Контроль комплектности</div>
+  <h2>Корпус v3: полнота по видам расхождений кейса</h2>
+  <div id="fig-v3"><div class="legend"><span><i class="a"></i>без модели</span><span><i class="b"></i>с моделью</span><span><i class="t"></i>цель плана 0,95</span></div>
+  <div class="chart">
+    <span class="axis"><span>Вид расхождения</span><div class="ticks"><span style="left:0">0</span><span style="left:25%">0,25</span><span style="left:50%">0,5</span><span style="left:75%">0,75</span><span style="left:100%">1</span></div><span style="text-align:right">полнота</span></span>
+    <div class="lab">Чертёж отсутствует, 570</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:92.8%"></div><div class="bar b" style="width:95.1%"></div></div><div class="val"><div>529 · 0,93</div><div>542 · 0,95</div></div>
+    <div class="lab">Чертёж вне спецификаций, 189</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:97.9%"></div><div class="bar b" style="width:97.9%"></div></div><div class="val"><div>185 · 0,98</div><div>185 · 0,98</div></div>
+    <div class="lab">Наименование расходится, 194</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:97.4%"></div><div class="bar b" style="width:99.5%"></div></div><div class="val"><div>189 · 0,97</div><div>193 · 0,99</div></div>
+    <div class="lab">Обозначение дублируется, 233</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:100%"></div><div class="bar b" style="width:100%"></div></div><div class="val"><div>233 · 1,00</div><div>233 · 1,00</div></div>
+    <div class="lab">Литера или версия, 66</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:84.8%"></div><div class="bar b" style="width:90.9%"></div></div><div class="val"><div>56 · 0,85</div><div>60 · 0,91</div></div>
+    <div class="lab total">Все 22 правила, 1507</div><div class="plot"><div class="target" style="left:95%"></div><div class="bar a" style="width:95.4%"></div><div class="bar b" style="width:96.9%"></div></div><div class="val"><div>1438 · 0,954</div><div>1460 · 0,969</div></div>
+  </div></div>
+  <p class="small" style="margin-top:14px">Отложенный корпус v3: 210 комплектов, 1507 заложенных расхождений. Точность 0,72 без модели и 0,82 с моделью. Из 551 лишней находки без модели 290 дают четыре структуры документов: спецификация на следующих страницах PDF сборочного чертежа, код «СП», буквенный суффикс, исполнение «-NN» на базовом чертеже; 94 — обозначения, искажённые на сканах.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">5.2. Контроль комплектности на комплектах заказчика</div>
+  <h2>Каждая находка контрольных комплектов разобрана по листам</h2>
+  <div class="cards">
+    <div class="card"><h3>Настроечный, 53 листа</h3><div class="big">7 из 8</div><p>расхождений эталона найдены в обоих профилях, лишних 3, одна из них не проверяема из-за маски</p></div>
+    <div class="card"><h3>Растровый, 332 листа</h3><div class="big">52 из 67</div><p>находок верны без модели, 57 из 70 с моделью. До правок, 24.11: 27 верных из 98</p></div>
+    <div class="card"><h3>Векторный, 119 PDF</h3><div class="big">5 из 5</div><p>находок верны. До правок, 24.11: 0 верных из 16</p></div>
+  </div>
+  <div class="cols" style="margin-top:20px; flex:none">
+    <div>
+      <h3>Ошибочные находки, без модели / с моделью</h3>
+      <table style="font-size:15px">
+        <tr><td>Исполнение «-10» надписью на базовом чертеже, находка предварительная</td><td class="n">5 / 5</td></tr>
+        <tr><td>Обозначение прочитано не полностью или без точки</td><td class="n">5 / 6</td></tr>
+        <tr><td>Наименование искажено при чтении</td><td class="n">4 / 1</td></tr>
+        <tr><td>Сборочный чертёж со спецификацией на А4 принят за деталь</td><td class="n">1 / 1</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Файловые мутации: растровый / векторный</h3>
+      <table style="font-size:15px">
+        <tr><td>Удалён чертёж детали из спецификации</td><td class="n">18 из 19 / 20 из 20</td></tr>
+        <tr><td>Положена побайтовая копия чертежа</td><td class="n">10 из 10 / 10 из 10</td></tr>
+        <tr><td>Подложен посторонний PDF</td><td class="n">3 из 3 / 3 из 3</td></tr>
+        <tr><td>Удалён файл листа 2 документа</td><td class="n">1 из 10 / —</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">5.3. Извлечение данных</div>
+  <h2>Вектор читается без ошибок, модель вытягивает ТТ растров и сканов</h2>
+  <div class="cols" style="grid-template-columns: 1.25fr 1fr">
+    <div>
+      <div id="fig-reading"><div class="legend"><span><i class="a"></i>без модели</span><span><i class="b"></i>с моделью</span></div>
+      <div class="chart" style="grid-template-columns: 150px 1fr 70px; font-size:15px">
+        <span class="axis"><span>Пункты ТТ</span><div class="ticks"><span style="left:0">0</span><span style="left:50%">0,5</span><span style="left:100%">1</span></div><span style="text-align:right">доля</span></span>
+        <div class="lab">Вектор</div><div class="plot"><div class="bar a" style="width:100%"></div><div class="bar b" style="width:100%"></div></div><div class="val"><div>1,00</div><div>1,00</div></div>
+        <div class="lab">Растр</div><div class="plot"><div class="bar a" style="width:70.3%"></div><div class="bar b" style="width:98.4%"></div></div><div class="val"><div>0,70</div><div>0,98</div></div>
+        <div class="lab">Скан</div><div class="plot"><div class="bar a" style="width:55.8%"></div><div class="bar b" style="width:87.4%"></div></div><div class="val"><div>0,56</div><div>0,87</div></div>
+        <div class="lab">Плохой скан</div><div class="plot"><div class="bar a" style="width:15.5%"></div><div class="bar b" style="width:62.1%"></div></div><div class="val"><div>0,16</div><div>0,62</div></div>
+        <div class="lab">Стресс Augraphy</div><div class="plot"><div class="bar a" style="width:20.5%"></div><div class="bar b" style="width:44.2%"></div></div><div class="val"><div>0,21</div><div>0,44</div></div>
+      </div></div>
+      <p class="small muted" style="margin-top:8px">Корпус ошибок чтения: 464 пункта ТТ. Поля основной надписи сканов 0,88 и 0,95, плохих сканов 0,80 и 0,91.</p>
+    </div>
+    <div>
+      <h3>Комплекты заказчика, тег 05.12</h3>
+      <table style="font-size:15px">
+        <tr><th>Комплект</th><th class="n">Осн. надписи</th><th class="n">Пункты ТТ</th></tr>
+        <tr><td>Настроечный</td><td class="n">269 / 272 из 286</td><td class="n">56 / 85 из 93</td></tr>
+        <tr><td>Растровый, 2-я выборка</td><td class="n">61 / 64 из 69</td><td class="n">10 / 15 из 21</td></tr>
+        <tr><td>Векторный, 2-я выборка</td><td class="n">61 из 66</td><td class="n">20 из 20</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">Строки спецификаций настроечного комплекта 240 / 243 из 249. Вторые выборки правки не видели.</p>
+      <p class="small muted">Через косую черту: без модели / с моделью.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">5.4. Устойчивость и воспроизводимость</div>
+  <h2>Плохой файл не останавливает комплект, отчёт повторяется</h2>
+  <div class="cards">
+    <div class="card"><h3>Проблемные файлы</h3><div class="big">277 из 277</div><p>на корпусе v3 и 196 из 196 на v2: повреждённый, зашифрованный, посторонний, нечитаемый скан, копия</p></div>
+    <div class="card"><h3>Снимки отчётов</h3><div class="big">0 расхождений</div><p>второй прогон повторяет каждое значение демо-комплекта, 20 синтетических и настроечного комплекта в обоих профилях</p></div>
+    <div class="card"><h3>Docker</h3><div class="big">4–6 с</div><p>образ, собранный без кэша, читает демо-комплект через API в контейнере с пустым томом; значения равны снимку</p></div>
+  </div>
+  <ul class="plain small" style="margin-top:22px">
+    <li>Время на растровый лист настроечного комплекта: 2,2 с без модели, 20,2 с с моделью, один процесс без кэша.</li>
+    <li>Веса модели сверяются с закреплёнными хэшами; тег git закрепляет код, настройки и промпты.</li>
+    <li>CI на Linux и macOS: линтеры, типы, лицензии зависимостей (AGPL в поставке нет), тесты; у каждого правила тест на срабатывание и на молчание.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">6. Недостатки</div>
+  <h2>Что работает хуже, чем нужно</h2>
+  <table style="font-size:15.5px">
+    <tr><th style="width:36%">Недостаток</th><th style="width:28%">Число</th><th>Причина</th></tr>
+    <tr><td>Точность Блока 1 на синтетике ниже цели 0,9</td><td>0,72 и 0,82</td><td>четыре структуры документов дают 290 лишних находок из 551</td></tr>
+    <tr><td>Пункты ТТ растров без модели</td><td>56 из 93 на настроечном</td><td>распознаватель теряет знаки и слова вне сетки бланка; с моделью 85</td></tr>
+    <tr><td>Допуски формы на поле растров</td><td>0 и 4 из 17</td><td>рамку допуска со знаком распознаватель не разбирает</td></tr>
+    <tr><td>Модель исправляет опечатки автора</td><td>6 из 8 неверных пунктов</td><td>эталон пишет пункт как на листе; все 8 отмечены «проверить»</td></tr>
+    <tr><td>Модель медленная и тяжёлая</td><td>20,2 с на лист, 32 ГБ</td><td>36 млрд параметров; измерено только на Apple Silicon</td></tr>
+    <tr><td>Нет настоящих сканов заказчика</td><td>0 в трёх комплектах</td><td>растры выгружены из САПР; сканы проверены на синтетике</td></tr>
+    <tr><td>Критичность не проверена технологом</td><td>7 правил</td><td>консультаций с заказчиком не было</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="kicker">7. Что не успели и что планируем</div>
+  <h2>Исследования и доработки на следующий шаг</h2>
+  <div class="cols">
+    <div>
+      <h3>Исследования, на которые не хватило времени</h3>
+      <ul class="plain small">
+        <li>Сравнение моделей на ТТ и поле чертежа комплектов заказчика: модель выбрана на открытых сканах и синтетике.</li>
+        <li>Дообучение распознавателя на шрифтах ГОСТ; сейчас буквы исправляет словарь.</li>
+        <li>Модель на GPU под Linux, сборки GGUF и vLLM: другая сборка требует нового замера.</li>
+        <li>Проверка правил критичности технологом и вторая разметка контрольных выборок.</li>
+        <li>Настоящие сканы комплекта заказчика.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Доработки</h3>
+      <ul class="plain small">
+        <li>Четыре структуры документов на корпусе v3: 290 лишних находок из 551.</li>
+        <li>Основная надпись и спецификация при неполной сетке бланка: 3 несведённых файла из 61 на корпусе v2.</li>
+        <li>Общие допуски, записанные одними обозначениями «H14, h14, ±IT14/2»: 6 пунктов из 10 на векторном комплекте.</li>
+        <li>Материал из листового проката в ответе модели: 12 материалов настроечного комплекта.</li>
+        <li>Наименование в две строки: 4 значения.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">8. Передача</div>
+  <h2>Что получает заказчик</h2>
+  <div class="cols w64">
+    <div>
+      <ul class="plain small">
+        <li>Репозиторий с кодом под Apache-2.0: ядро <code>kdcheck</code> с командной строкой, API, веб-приложение, генератор синтетики, скрипты оценки.</li>
+        <li>Настройки, пороги и словари в <code>configs/</code>, промпты версионированными файлами в <code>prompts/</code>, сборка весов модели закреплена хэшами.</li>
+        <li>Образ Docker без прав администратора: ядро, API, PP-OCRv5, словарь; сервер модели запускается рядом.</li>
+        <li>Документация: запуск и сопровождение, архитектура и записи решений, формат отчёта и JSON Schema, методика и результаты оценки, итоговый отчёт.</li>
+        <li>Код ядра тот же, что у тега <code>freeze-2026-12-07</code>: числа отчёта относятся к поставке.</li>
+      </ul>
+    </div>
+    <div>
+<pre>docker build -t arm-kd .
+docker run -p 127.0.0.1:8000:8000 \
+  -v arm-data:/data arm-kd
+
+# или командная строка
+uv run kdcheck run ПАПКА -o out
+uv run kdcheck run ПАПКА --vlm</pre>
+      <p class="small muted" style="margin-top:10px">Отчёт: <code>out/report.json</code>, <code>report.xlsx</code>, <code>report.html</code>, <code>report.csv</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide title-slide">
+  <div class="kicker">Спасибо</div>
+  <h1>Вопросы</h1>
+  <div class="sub">Итоговый отчёт: <code>docs/reports/2026-12-15-final.md</code><br>Оценка качества: <code>docs/EVALUATION.md</code> · Запуск: <code>docs/HANDOVER.md</code></div>
+</section>
+
+</div>
+<div id="nav"><button id="prev" aria-label="Назад">‹</button><button id="next" aria-label="Вперёд">›</button></div>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+const deck = document.getElementById("deck");
+slides.forEach((s, i) => {
+  if (i === 0) return;
+  const foot = document.createElement("div");
+  foot.className = "foot";
+  foot.innerHTML = `<span>Проверка комплектности и анализ КД · 15.12.2026</span><span>${i + 1} / ${slides.length}</span>`;
+  s.appendChild(foot);
+});
+let at = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), slides.length - 1);
+function show(i) {
+  at = Math.min(Math.max(i, 0), slides.length - 1);
+  slides.forEach((s, k) => s.classList.toggle("on", k === at));
+  history.replaceState(null, "", `#${at + 1}`);
+}
+function fit() {
+  const k = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.96;
+  deck.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+document.addEventListener("keydown", (e) => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(at + 1); }
+  if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(at - 1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(slides.length - 1);
+  if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+document.getElementById("prev").onclick = () => show(at - 1);
+document.getElementById("next").onclick = () => show(at + 1);
+window.addEventListener("resize", fit);
+window.addEventListener("hashchange", () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+fit();
+show(at);
+</script>
+</body>
+</html>
