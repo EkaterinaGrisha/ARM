@@ -1251,6 +1251,19 @@ textarea {
   border-color: #2a78d6;
   background: rgba(42, 120, 214, 0.16);
 }
+.box.review {
+  border-color: rgba(214, 140, 0, 0.75);
+  background: rgba(250, 178, 25, 0.12);
+}
+.box.conflict {
+  border: 1.5px dashed rgba(208, 59, 59, 0.85);
+  background: rgba(208, 59, 59, 0.08);
+}
+.box.review:hover,
+.box.review.hover {
+  border-color: #d68c00;
+  background: rgba(250, 178, 25, 0.24);
+}
 .box.active {
   border: 2px solid #d03b3b;
   background: rgba(208, 59, 59, 0.12);
@@ -1289,6 +1302,46 @@ textarea {
 .src-item .l {
   font-size: 12px;
   color: var(--text-2);
+}
+.src-item.review:not(.active) {
+  border-left-color: var(--warning);
+}
+.src-item.conflict:not(.active) {
+  border-left-color: var(--critical);
+  border-left-style: dashed;
+}
+.src-item .mark-word {
+  font-weight: 550;
+  color: var(--warning-ink);
+}
+.src-item.conflict .mark-word {
+  color: var(--critical-ink);
+}
+.box-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.box-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.box-key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border: 1.5px solid rgba(42, 120, 214, 0.6);
+  background: rgba(42, 120, 214, 0.08);
+  border-radius: 2px;
+}
+.box-key.review {
+  border-color: rgba(214, 140, 0, 0.85);
+  background: rgba(250, 178, 25, 0.16);
+}
+.box-key.conflict {
+  border: 1.5px dashed rgba(208, 59, 59, 0.85);
+  background: rgba(208, 59, 59, 0.08);
 }
 .src-item .v {
   overflow-wrap: anywhere;

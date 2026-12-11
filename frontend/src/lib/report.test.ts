@@ -6,6 +6,7 @@ import {
   branchIds,
   buildIndex,
   filterTree,
+  markOf,
   matchesQuery,
   otherSources,
   sameBox,
@@ -67,6 +68,16 @@ describe("индекс отчёта", () => {
     const old = { ...demo.discrepancies[0], sides: undefined } as unknown as Report["discrepancies"][number];
     expect(sidesOf(old)).toEqual([]);
     expect(otherSources(old)).toEqual(old.sources);
+  });
+
+  it("значение, которое ядро отметило «проверить», несёт отметку на листе", () => {
+    const entries = [...index.sourcesByDoc.values()].flat().filter((e) => e.group === "Основная надпись");
+    const marked = demo.parts.flatMap((p) => Object.values(p.title_block)).filter((ex) => ex?.source && ex.status === "low_confidence");
+    expect(marked.length).toBeGreaterThan(0);
+    expect(entries.filter((e) => e.mark === "review").length).toBeGreaterThanOrEqual(marked.length);
+    expect(markOf("ok", "low_confidence")).toBe("review");
+    expect(markOf("low_confidence", "conflict")).toBe("conflict");
+    expect(markOf("ok", null)).toBeUndefined();
   });
 
   it("находит документы по обозначению", () => {

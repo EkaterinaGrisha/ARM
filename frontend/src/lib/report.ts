@@ -14,6 +14,9 @@ import type {
 import { extractedText, rowQuantity } from "./format";
 import { DISCREPANCY_TYPES, PARAMETER_CATEGORY, TITLE_FIELD_LABELS } from "./labels";
 
+/** How sure the core is of a value: `review` — check it by the sheet, `conflict` — sources gave different values. */
+export type Mark = "review" | "conflict";
+
 /** A value of the report tied to a region of a page, for the document viewer. */
 export interface SourceEntry {
   key: string;
@@ -21,6 +24,14 @@ export interface SourceEntry {
   label: string;
   value: string;
   source: SourceRef;
+  mark?: Mark;
+}
+
+/** The worst mark of the values: a conflict outweighs a value to check. */
+export function markOf(...statuses: (string | null | undefined)[]): Mark | undefined {
+  if (statuses.includes("conflict")) return "conflict";
+  if (statuses.includes("low_confidence")) return "review";
+  return undefined;
 }
 
 export interface ReportIndex {
@@ -41,14 +52,14 @@ export function sameBox(a: BBox | null | undefined, b: BBox | null | undefined, 
 export function buildIndex(report: Report): ReportIndex {
   const sourcesByDoc = new Map<string, SourceEntry[]>();
   let n = 0;
-  const push = (group: string, label: string, value: string, source: SourceRef | null | undefined) => {
+  const push = (group: string, label: string, value: string, source: SourceRef | null | undefined, mark?: Mark) => {
     if (!source || !source.document_id) return;
     const list = sourcesByDoc.get(source.document_id) ?? [];
-    list.push({ key: `s${n++}`, group, label, value, source });
+    list.push({ key: `s${n++}`, group, label, value, source, mark });
     sourcesByDoc.set(source.document_id, list);
   };
   const pushExtracted = (group: string, label: string, ex: Extracted | null | undefined) => {
-    if (ex?.source) push(group, label, extractedText(ex) || ex.raw || "", ex.source);
+    if (ex?.source) push(group, label, extractedText(ex) || ex.raw || "", ex.source, markOf(ex.status));
   };
 
   for (const part of report.parts) {
@@ -57,7 +68,7 @@ export function buildIndex(report: Report): ReportIndex {
     }
     part.requirements.forEach((req, i) => pushExtracted("Технические требования", `п. ${i + 1}`, req));
     for (const p of part.parameters) {
-      push("Параметры", PARAMETER_CATEGORY[p.category] ?? p.category, p.name, p.source);
+      push("Параметры", PARAMETER_CATEGORY[p.category] ?? p.category, p.name, p.source, markOf(p.status));
     }
   }
   for (const spec of report.specifications) {
@@ -70,7 +81,8 @@ export function buildIndex(report: Report): ReportIndex {
       const value = [extractedText(row.designation), extractedText(row.name), rowQuantity(row) && `× ${rowQuantity(row)}`]
         .filter(Boolean)
         .join(" ");
-      push("Спецификация", label, value, row.source);
+      const cells = [row.position, row.designation, row.name, row.quantity];
+      push("Спецификация", label, value, row.source, markOf(...cells.map((c) => c?.status)));
     }
   }
   for (const d of report.discrepancies) {
